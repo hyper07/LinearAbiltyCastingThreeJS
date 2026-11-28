@@ -52,10 +52,12 @@ test('the square\'s racing lane runs past the admiral\'s plinth on its west, up 
   const walls = new Walls();
   for (const r of plazaRings('gwanghwamun')) walls.addRing(r.xs, r.zs);
   for (let z = lane[0][1]; z > lane.at(-1)[1]; z -= 2) {
-    const { i, t } = toLine(lane, -100, z);
+    // (the lane's middle at this z: it runs north all the way, so one segment spans it)
+    const i = lane.findIndex((q, k) => k < lane.length - 1 && q[1] >= z && lane[k + 1][1] <= z);
+    const t = (lane[i][1] - z) / (lane[i][1] - lane[i + 1][1]);
     const x = lane[i][0] + (lane[i + 1][0] - lane[i][0]) * t;
     const L = toLine(lane, x, z);
-    assert.ok(L.d < 6);
+    assert.ok(L.d < 0.5);
     assert.ok(!walls.hits(x, z, 1), `the lane's middle clear at z ${z}`);
   }
   // within a few metres of the admiral's (giant) plinth — it goes round it — and of King Sejong's pedestal
@@ -73,7 +75,7 @@ test('the square\'s racing lane runs past the admiral\'s plinth on its west, up 
   const posts = plazaBollards(square);
   assert.ok(posts.length > 20);
   for (const [x, z] of posts) assert.ok(toLine(lane, x, z).d > square.width / 2, `a bollard at ${x.toFixed(1)}, ${z.toFixed(1)}`);
-  assert.ok(inPlazaLane(-104, -620) && !inPlazaLane(-60, -620));
+  assert.ok(inPlazaLane(-118, -620) && !inPlazaLane(-60, -620) && !inPlazaLane(SQUARE.stairs.x, SQUARE.stairs.z, 0));
   // people about, out of the lane and on the paving — a dozen and more among the jets either side of the walkway
   const folk = plazaFolk('gwanghwamun');
   for (const f of folk) assert.ok(!inPlazaLane(f.x, f.z) && plazaAt(f.x, f.z), `someone in the lane, or off the square, at ${f.x}, ${f.z}`);
