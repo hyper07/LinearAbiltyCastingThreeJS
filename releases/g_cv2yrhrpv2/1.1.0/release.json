@@ -1,0 +1,181 @@
+{
+  "format": 1,
+  "code": "g_cv2yrhrpv2",
+  "id": "official:seoul",
+  "slug": "kickrani",
+  "title": "Kickrani",
+  "version": "1.1.0",
+  "api": 1,
+  "date": "2026-11-28T21:40:00.035Z",
+  "deployedBy": "kibaek (cli)",
+  "notes": "Gwanghwamun Square: giant statues, the King Sejong scan, a big fountain show; the Gwanghwamun Palace Run (Easy); the Heritage Run finishes between the statues; banner says FINISH; landmarks larger; traffic junction fixes; fewer draw calls. Built from the draft with the level roads (f10b4ce, ef4295c) reverted (branch release/kickrani-1.1.0).",
+  "previous": "1.0.0",
+  "source": {
+    "mode": "commit",
+    "base": "ab99076947ffad1c65cffb21e96aac104d53238d",
+    "picks": [],
+    "head": "382d0666e8038df7ce27eb54c27692e62e3014ac"
+  },
+  "added": [
+    {
+      "hash": "ab99076947ffad1c65cffb21e96aac104d53238d",
+      "subject": "Revert \"Kickrani (draft): every street lies level from side to side, on retaining walls over the drops; ride off one and you fall, and are put back on the course\"",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T16:39:42-05:00"
+    },
+    {
+      "hash": "c6d3ce0f70f629e94e91b8f4e6780169de9fe9f6",
+      "subject": "Revert \"Kickrani level roads: a rider set down somewhere new is not taken for one riding off a drop\"",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T16:39:32-05:00"
+    },
+    {
+      "hash": "382d0666e8038df7ce27eb54c27692e62e3014ac",
+      "subject": "Kickrani: README names sejongStatue.js; Palace Run radius inside a neighbourhood's (590 m, same route); its shape isn't held to an Easy loop's",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T16:38:53-05:00"
+    },
+    {
+      "hash": "6b4791635aa492ca2949f6089f1b38a241a13494",
+      "subject": "Kickrani draft: Heritage Run starts and finishes on Gwanghwamun Square between King Sejong and Admiral Yi; banner says FINISH only",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T10:40:56-05:00"
+    },
+    {
+      "hash": "8be23f0a2ec4b3edd7e0bfb1cafac812e9e60081",
+      "subject": "Kickrani draft: Gwanghwamun Palace Run replaces the figure eight; landmarks one bigger size at every distance",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T08:59:04-05:00"
+    },
+    {
+      "hash": "080af771722336c7199b0e1d39b06cdf75676c66",
+      "subject": "Kickrani draft: landmarks larger than life, more so the further off — they read on the horizon",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T00:27:52-05:00"
+    },
+    {
+      "hash": "2db2893f36f1d95777e4e782aee3417489613f8c",
+      "subject": "Kickrani draft: only people in the picture (or just outside it) cast the sun's shadow",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T00:27:52-05:00"
+    },
+    {
+      "hash": "e116eb171865bc38e52981ba64a4b10eca5102bf",
+      "subject": "Kickrani draft: lamp posts and garden walls only near; small facade batches folded together",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T00:16:04-05:00"
+    },
+    {
+      "hash": "b25f2ad310084b9c319e5e064b6a512ff4401304",
+      "subject": "Kickrani draft: riders' tiny parts cast no shadow, and a bot's sub-pixel parts aren't drawn",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T00:16:04-05:00"
+    },
+    {
+      "hash": "81597b387e73505ca355fff6d2c96b5470456bb6",
+      "subject": "Kickrani draft: drawcost.js — the palace, Cheong Wa Dae and Namsan Tower in a handful of draws",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T00:16:04-05:00"
+    },
+    {
+      "hash": "dffb5c28362e67c7c936211fe5261c2f68332c32",
+      "subject": "Kickrani draft: people on the pavements culled like anything else, the sun's shadow only from the near ones",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T00:16:03-05:00"
+    },
+    {
+      "hash": "c827f42e7e61d89fcf0b4144d1eb6bfdc00de4d1",
+      "subject": "Kickrani draft: Gwanghwamun Square big — giant statues, a wide square, a big fountain show to ride through",
+      "author": "Kibaek Kim",
+      "date": "2026-11-27T23:05:22-05:00"
+    },
+    {
+      "hash": "68b3afba0479dc0c92f145b485af5fa834acda2e",
+      "subject": "Kickrani draft: King Sejong is a photo scan of the real monument (CC BY 4.0), throne, book and 세종대왕 pedestal",
+      "author": "Kibaek Kim",
+      "date": "2026-11-27T20:55:10-05:00"
+    },
+    {
+      "hash": "b4b4132d349fb50a1817a298d85ccebab2e42164",
+      "subject": "Kickrani fountain at night: a glow in the wet stone, not a lit slab",
+      "author": "Kibaek Kim",
+      "date": "2026-11-27T17:00:23-05:00"
+    },
+    {
+      "hash": "ef4295c0513f8cefe34e45fd808e5d8f1512103f",
+      "subject": "Kickrani level roads: a rider set down somewhere new is not taken for one riding off a drop",
+      "author": "Kibaek Kim",
+      "date": "2026-11-27T16:54:27-05:00"
+    },
+    {
+      "hash": "0fa7c05e7a5c2e9c6fc90d67c7bf930393e4e686",
+      "subject": "Kickrani courses: the Figure Eight and the Fountain Run plan again; landmark-view thresholds set to what was measured",
+      "author": "Kibaek Kim",
+      "date": "2026-11-27T16:13:08-05:00"
+    },
+    {
+      "hash": "3d67c27bc4d855872ed99c0f527ba9fe7d70b6d1",
+      "subject": "Kickrani traffic: junctions found across long straights, no box locked by a turning car, no endless re-queue at the line",
+      "author": "Kibaek Kim",
+      "date": "2026-11-27T16:12:59-05:00"
+    },
+    {
+      "hash": "5cb6b40daaed387d8cde69828ec2973f5c3ed3c4",
+      "subject": "Kickrani landmarks: Gwanghwamun Square is part of the race — the grid before Admiral Yi, a countdown sweep round him and the fountain, a real fountain show by day and night; the Fountain Run and the 63 Riverside Loop; the Figure Eight up the square and across Cheong Wa Dae's lawn",
+      "author": "Kibaek Kim",
+      "date": "2026-11-27T16:03:12-05:00"
+    },
+    {
+      "hash": "281912cfae0a79614b69bce85a726d19b10d64c3",
+      "subject": "Kickrani traffic: junctions take turns (lights and a box nobody stops in), queues follow straight, parked cars only where the lanes stay clear",
+      "author": "Kibaek Kim",
+      "date": "2026-11-27T14:47:16-05:00"
+    },
+    {
+      "hash": "e60dfba38b0f2abc45ac0b9f2e16c3326b1a6cbc",
+      "subject": "Kickrani package test: JSDoc type imports are not imports (comments stripped before the import-rule check)",
+      "author": "Kibaek Kim",
+      "date": "2026-11-27T14:45:34-05:00"
+    },
+    {
+      "hash": "3a5504b9fd480e092f56b07e710a74d645c2c69b",
+      "subject": "Kickrani (draft): straight into a scene from the address — race, course, laps, time, weather, autopilot, hour, camera mode",
+      "author": "Kibaek Kim",
+      "date": "2026-11-27T14:44:40-05:00"
+    },
+    {
+      "hash": "f10b4ceff3b36939966a0378eb47a473d4e938ae",
+      "subject": "Kickrani (draft): every street lies level from side to side, on retaining walls over the drops; ride off one and you fall, and are put back on the course",
+      "author": "Kibaek Kim",
+      "date": "2026-11-27T14:44:00-05:00"
+    }
+  ],
+  "entry": "game.js",
+  "css": [
+    "game.css"
+  ],
+  "files": [
+    {
+      "path": "game.css",
+      "bytes": 2345290,
+      "sha256": "f7327f926155d289f3b8ab147165b9f0d4e43caad47508152769a87f03442717"
+    },
+    {
+      "path": "game.js",
+      "bytes": 1980495,
+      "sha256": "c6d80f6cb8fd0b8873901eb561a1a53522b2a3acf4d5a499857f46b703446e84"
+    }
+  ],
+  "builtWith": {
+    "node": "v26.7.0",
+    "vite": "8.1.5"
+  },
+  "checks": {
+    "tests": {
+      "ok": true,
+      "files": 35
+    },
+    "smoke": null,
+    "forced": false
+  }
+}
