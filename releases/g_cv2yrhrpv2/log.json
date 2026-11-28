@@ -12,5 +12,12 @@
     "version": "1.1.0",
     "from": "1.0.0",
     "by": "kibaek (cli)"
+  },
+  {
+    "at": "2026-11-28T22:09:45.615Z",
+    "action": "deploy",
+    "version": "1.1.1",
+    "from": "1.1.0",
+    "by": "kibaek (cli)"
   }
 ]

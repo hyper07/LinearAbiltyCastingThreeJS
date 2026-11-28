@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "code": "g_cv2yrhrpv2",
+  "id": "official:seoul",
+  "slug": "kickrani",
+  "title": "Kickrani",
+  "version": "1.1.1",
+  "api": 1,
+  "date": "2026-11-28T22:09:29.334Z",
+  "deployedBy": "kibaek (cli)",
+  "notes": "Gwanghwamun Square as it is: the fountain in front of Admiral Yi, the stairs down between him and King Sejong; the Heritage Run one way from beside the admiral to beside the stairs; the Palace Run and Fountain Run start in the fountain. Branch release/kickrani-1.1.0 (level roads still held back).",
+  "previous": "1.1.0",
+  "source": {
+    "mode": "commit",
+    "base": "b959e4929d1e8cf01d79b0d52be3eaf169b338f2",
+    "picks": [],
+    "head": "a851447c1977a43d2f3f284bc98b04281a0ca768"
+  },
+  "added": [
+    {
+      "hash": "b959e4929d1e8cf01d79b0d52be3eaf169b338f2",
+      "subject": "Kickrani: the lane bends round the admiral's plinth beside it, not across the fountain; people among the jets stay in the field; the lane test reads the lane's middle at each z; square starts allowed a short run to the plinth",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T17:09:19-05:00"
+    },
+    {
+      "hash": "b166d6996d0624a189e5d3e0957b4c9bc0e88a9f",
+      "subject": "Kickrani: the fountain 60 m and on the paving; the lane round the admiral's plinth in gentle bends; the Palace Run's fountain start not held to a loop's 250 m run to the first corner",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T17:06:38-05:00"
+    },
+    {
+      "hash": "0aed4871d9e44bd7ec43af9377a05b033844c2b5",
+      "subject": "Kickrani draft: Gwanghwamun Square laid out as it is — the fountain in front of Admiral Yi, the stairs down between him and King Sejong; Heritage Run starts beside the admiral, finishes beside the stairs",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T16:55:58-05:00"
+    }
+  ],
+  "entry": "game.js",
+  "css": [
+    "game.css"
+  ],
+  "files": [
+    {
+      "path": "game.css",
+      "bytes": 2345290,
+      "sha256": "f7327f926155d289f3b8ab147165b9f0d4e43caad47508152769a87f03442717"
+    },
+    {
+      "path": "game.js",
+      "bytes": 1982212,
+      "sha256": "74b823cb0e1f73c9fe88362b412e385ca9ad3c14c5b28f0f93acac6cc076fbe5"
+    }
+  ],
+  "builtWith": {
+    "node": "v26.7.0",
+    "vite": "8.1.5"
+  },
+  "checks": {
+    "tests": {
+      "ok": true,
+      "files": 35
+    },
+    "smoke": null,
+    "forced": false
+  }
+}
