@@ -747,7 +747,18 @@ export class Race {
     this.count = 3.99;
     // (the grid before a landmark: the camera sweeps round it first — SWEEP)
     const sweepAt = SKYLINE.find((l) => l.id === course.def?.sweep);
-    this.sweep = sweepAt ? { l: sweepAt, t: 0, dur: this.session?.room ? SWEEP.room : SWEEP.dur, hold: !this.session?.room, keys: new Set(this.g.keys), drag: this.g.dragAt ?? 0 } : null;
+    const sweepClock = { t: 0, dur: this.session?.room ? SWEEP.room : SWEEP.dur, hold: !this.session?.room, keys: new Set(this.g.keys), drag: this.g.dragAt ?? 0 };
+    this.sweep = sweepAt ? { l: sweepAt, ...sweepClock } : null;
+    // (a grid with a landmark behind it — `sweepView`: the Heritage Run's, Gwanghwamun Gate at its back — the camera
+    // looks at the landmark first, then turns round to the way the race goes)
+    const view = course.def?.sweepView;
+    if (!this.sweep && view) {
+      const i0 = course.open ? course.startI : 0;
+      const p = course.points[i0];
+      const q = course.points[Math.min(course.points.length - 1, i0 + 4)];
+      const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+      this.sweep = { view: { at: view.at, x: p[0], z: p[1], fx: (q[0] - p[0]) / L, fz: (q[1] - p[1]) / L }, ...sweepClock };
+    }
     this.clock = 0;
     this.sent = 0;
     this.stop = 0;
@@ -4210,6 +4221,7 @@ export class Race {
   _sweepPose() {
     const sw = this.sweep;
     if (!sw) return null;
+    if (sw.view) return this._viewPose(sw);
     const l = sw.l;
     // (round a point north of the statue, over the fountain: on the square's paving; from high over the crossing
     // in front of it, down and round to behind the grid)
@@ -4224,6 +4236,39 @@ export class Race {
     const pos = new THREE.Vector3(l.x + Math.sin(a) * rr, base + H * mix([SWEEP.high, SWEEP.low]), cz + Math.cos(a) * rr);
     // (from the fountain behind him, over his shoulder, to the whole of him from his feet to his head)
     const look = new THREE.Vector3(l.x, base + H * mix(SWEEP.look), l.z + mix(SWEEP.lookAt));
+    const s = Math.max(0, Math.min(1, (sw.t - sw.dur) / SWEEP.settle));
+    return { pos, look, k: 1 - s * s * (3 - 2 * s) };
+  }
+
+  /**
+   * The countdown's look at a landmark behind the grid (`sweepView`): raised over the grid, the camera holds on the
+   * landmark (its middle) for a while, then turns round — level and lower — to look down the road the race takes,
+   * eased into the chase view as it ends. { pos, look, k } as _sweepPose's.
+   */
+  _viewPose(sw) {
+    const v = sw.view;
+    const ground = (x, z) => this.g.groundAt?.(x, z) ?? 0;
+    const g0 = ground(v.x, v.z);
+    const [ax, az, ah] = v.at;
+    const u = Math.min(1, sw.t / sw.dur);
+    const ease = (x) => {
+      const t = Math.max(0, Math.min(1, x));
+      return t * t * (3 - 2 * t);
+    };
+    const e = ease(u);
+    // behind the grid (the landmark's side of it), from high to low
+    const back = 8 + 8 * e;
+    const pos = new THREE.Vector3(v.x - v.fx * back, g0 + 10 - 6 * e, v.z - v.fz * back);
+    // the look: at the landmark, held for the first 40 %, then round (through the west: the square's side) to the road ahead
+    const turn = ease((u - 0.4) / 0.6);
+    const yaw0 = Math.atan2(ax - pos.x, az - pos.z);
+    const yaw1 = Math.atan2(v.fx, v.fz);
+    let d = Math.atan2(Math.sin(yaw1 - yaw0), Math.cos(yaw1 - yaw0));
+    if (Math.abs(Math.abs(d) - Math.PI) < 0.6) d = Math.sign(Math.sin(yaw0)) >= 0 ? -Math.abs(d) : Math.abs(d);
+    const yaw = yaw0 + d * turn;
+    const dist0 = Math.hypot(ax - pos.x, az - pos.z) || 1;
+    const pitch = ((ground(ax, az) + ah * 0.5 - pos.y) / dist0) * (1 - turn) + ((g0 + 1 - pos.y) / 40) * turn;
+    const look = pos.clone().add(new THREE.Vector3(Math.sin(yaw) * 40, pitch * 40, Math.cos(yaw) * 40));
     const s = Math.max(0, Math.min(1, (sw.t - sw.dur) / SWEEP.settle));
     return { pos, look, k: 1 - s * s * (3 - 2 * s) };
   }
