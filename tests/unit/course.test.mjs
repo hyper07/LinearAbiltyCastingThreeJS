@@ -389,13 +389,13 @@ test('Gwanghwamun Square is part of the race: the Palace Run and the Fountain Ru
     const near = (x, z) => Math.min(...c.points.map((p) => Math.hypot(p[0] - x, p[1] - z)));
     assert.ok(near(yi.x, yi.z) < 6.5 * MONUMENT_SCALE + 14, `${id}: ${Math.round(near(yi.x, yi.z))} m from the admiral`);
     assert.ok(near(yi.sejong.x, yi.sejong.z) < 5.7 * MONUMENT_SCALE + 16, `${id}: ${Math.round(near(yi.sejong.x, yi.sejong.z))} m from King Sejong`);
-    // up the fountain's walkway between its jets: 60 m and more of it along its middle (measured: 78 m)
+    // up the fountain's walkway between its jets, in front of the admiral: 40 m and more of it along its middle
     const walk = c.points.filter((p) => p[1] < F.z0 && p[1] > F.z1 && Math.abs(p[0] - F.x) < 3);
-    assert.ok(walk.length * 6 >= 60, `${id}: ${walk.length * 6} m up the fountain's walkway`);
-    // the start line on the square, before the statue (the Palace Run's: just before the fountain), the way on north toward them
+    assert.ok(walk.length * 6 >= 40, `${id}: ${walk.length * 6} m up the fountain's walkway`);
+    // the start line on the square, in the fountain in front of the statue, the way on north toward him
     const i0 = c.open ? c.startI : 0;
     const [s0, s1] = [c.points[i0], c.points[i0 + 3]];
-    assert.ok(plazaAt(s0[0], s0[1], 'gwanghwamun') && s0[1] > (c.open ? F.z0 : yi.z) && s1[1] < s0[1], `${id}: the grid on the square, facing the statue`);
+    assert.ok(plazaAt(s0[0], s0[1], 'gwanghwamun') && s0[1] > yi.z && s1[1] < s0[1], `${id}: the grid on the square, facing the statue`);
     // nowhere through the plinths (centreLine keeps the line off them)
     assert.ok(c.points.every((p) => !walls.inside(p[0], p[1])), `${id}: through something solid`);
     assert.ok(fountain.lane.length > 5);

@@ -50,7 +50,7 @@ export const LANDMARKS = [
   { name: 'Namsan Tower', ko: '남산타워', x: 897, z: 1682, icon: 'tower', big: true, text: 'On top of Namsan, 237 m: the Namsan Tower Downhill starts at its plaza, and it stands over most of the courses in the middle of the city.' },
   { name: 'Gyeongbokgung', ko: '경복궁', x: -82, z: -1479, icon: 'palace', big: true, text: 'The great palace of the Joseon kings, under Bugaksan: the Gwanghwamun Palace Run goes all the way round its walls.' },
   { name: 'Cheong Wa Dae', ko: '청와대', x: -268, z: -2250, icon: 'palace', text: 'The blue-roofed hall at the foot of Bugaksan, north of the palace: across its lawn on the Gwanghwamun Palace Run.' },
-  { name: 'Admiral Yi Sun-sin', ko: '이순신 장군 동상', x: -92, z: -517, icon: 'hall', text: 'The admiral in bronze on his tall plinth on Gwanghwamun Square, King Sejong seated behind him: by the grid of the Fountain Run and the Palace Run.' },
+  { name: 'Admiral Yi Sun-sin', ko: '이순신 장군 동상', x: -98, z: -560, icon: 'hall', text: 'The admiral in bronze on his tall plinth on Gwanghwamun Square, King Sejong seated behind him: by the grid of the Fountain Run and the Palace Run.' },
   { name: 'Jamsil Sky Tower', ko: '잠실 타워', x: 11012, z: 5953, icon: 'tower', big: true, text: 'Korea\'s tallest tower, 555 m, by Seokchon Lake: the Jamsil Sky Tower course runs in its shadow.' },
   { name: '63 Building', ko: '63빌딩', x: -3367, z: 5170, icon: 'tower', big: true, text: 'The golden tower on Yeouido, by the Han: straight ahead up the hill road on Noryangjin 63 View.' },
   { name: 'City Hall', ko: '서울시청', x: 6, z: -25, icon: 'hall', text: 'The middle of the map: every course is measured from here.' },

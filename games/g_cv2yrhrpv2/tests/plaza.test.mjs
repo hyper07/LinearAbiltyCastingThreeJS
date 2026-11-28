@@ -107,7 +107,7 @@ test('the squares\' lanes are streets for the planner, joined to the real roads 
   for (const c of runs.filter((c) => c.id !== 'heritage')) assert.equal(c.sweep, 'yisunsin');
 });
 
-test('the monuments larger than life, their solids to match; the fountain big, between the admiral and King Sejong, on the paving', () => {
+test('the monuments larger than life, their solids to match; the fountain big, in front of the admiral; the stairs down between him and King Sejong', () => {
   const S = MONUMENT_SCALE;
   assert.ok(S >= 2, `${S}× true size`);
   // the admiral 17 m at true size (6.5 m on a 10.5 m plinth), King Sejong 10.4 m: their sights as tall as drawn
@@ -116,10 +116,14 @@ test('the monuments larger than life, their solids to match; the fountain big, b
   const [plinth, ship, pedestal] = square.solids;
   assert.deepEqual([plinth.w, plinth.d, ship.w, ship.d, pedestal.w, pedestal.d], [13 * S, 13 * S, 3.2 * S, 6.4 * S, 11.4 * S, 10.6 * S]);
   assert.ok(Math.abs(ship.z - (yi.z + 9.6 * S)) < 1e-9, 'the turtle ship before him, as far out as drawn');
-  // the fountain north of the admiral's plinth and south of King Sejong's pedestal: 60 m long and more, two
-  // fields of many columns either side of a walkway the lane fits in, 45 m across and more
-  assert.ok(F.z0 < plinth.z - plinth.d / 2 && F.z1 > pedestal.z + pedestal.d / 2);
-  assert.ok(FOUNTAIN.length >= 60 && FOUNTAIN.field.cols >= 8 && F.walk >= square.width + 1 && 2 * FOUNTAIN.field.outer >= 45);
+  // the fountain in front of the admiral (south of his turtle ship, as the real square has it): 55 m long and more,
+  // two fields of many columns either side of a walkway the lane fits in, 40 m across and more
+  assert.ok(F.z0 > F.z1 && F.z1 > ship.z + ship.d / 2, 'the fountain south of the admiral');
+  assert.ok(FOUNTAIN.length >= 55 && FOUNTAIN.field.cols >= 8 && F.walk >= square.width + 1 && 2 * FOUNTAIN.field.outer >= 40);
+  // the stairs down under the square between the admiral's plinth and King Sejong's pedestal, solid
+  const st = SQUARE.stairs;
+  assert.ok(st.z + st.d / 2 < plinth.z - plinth.d / 2 && st.z - st.d / 2 > pedestal.z + pedestal.d / 2, 'the stairs between the statues');
+  assert.ok(square.solids.some((s) => s.x === st.x && s.z === st.z && s.w === st.w && s.d === st.d));
   const jets = fountainJets();
   for (const j of jets) {
     const [x, z] = onMap(j);

@@ -31,6 +31,7 @@ const MS = SQUARE.scale;
 const ADM = SQUARE.admiral;
 const SJ = SQUARE.sejong;
 const FQ = SQUARE.fountain;
+const ST = SQUARE.stairs;
 const F_LEN = Math.abs(FQ.z0 - FQ.z1);
 const F_ROWS = Math.floor(F_LEN / FQ.dz) + 1;
 /** A spot among the floor jets (fountain.js's layout): side −1 west, 1 east; between columns c and c + 1 and rows r and r + 1; facing (fx, fz). */
@@ -52,12 +53,12 @@ export const PLAZAS = [
       [-744, -137.5, -78], [-750, -134, -78.5], [-754, -148, -78.5], [-862, -148, -80.5], [-866, -134, -80.5], [-874, -143, -80.5],
       [-900, -143, -81.5], [-908, -134, -82], [-930, -134, -82.5], [-960, -133, -86], [-975, -130, -94]
     ],
-    // the racing lane: from the grid at the square's south end, up past the admiral's plinth on its west, into
-    // the fountain's central walkway (the jets' spray either side) straight at King Sejong, round his pedestal on
-    // its west, a gentle weave between the planters, out toward the gate
+    // the racing lane: from the square's south end up the fountain's central walkway (the jets' spray either side)
+    // straight at the admiral, round his turtle ship and plinth on their west, past the stairs down under the square,
+    // past King Sejong's pedestal on its west, a gentle weave between the planters, out toward the gate
     lane: [
-      [-117, -457], [-119.5, -472], [-121.5, -487], [-123, -502], [-123, -515], [-122.5, -530], [-120.5, -542], [-116.5, -553], [-111, -563],
-      [-106, -572], [-103.5, -582], [-103, -595], [-103, -620], [-103, -645], [-105.5, -655], [-110, -665], [-115, -675], [-119, -686],
+      [-104, -457], [-104, -475], [-104, -495], [-104, -514], [-108, -522], [-116, -532], [-123, -543], [-125, -556], [-124.5, -570],
+      [-122, -582], [-120.5, -595], [-120.5, -610], [-120.5, -625], [-120.5, -640], [-120.5, -655], [-120.5, -670], [-120.5, -685],
       [-120.5, -700], [-120, -722], [-116, -745], [-110, -790], [-114, -835], [-108, -880], [-102, -925], [-98, -962]
     ],
     width: 14,
@@ -65,10 +66,12 @@ export const PLAZAS = [
     // and from Saemunan-ro eastbound (across the crossing); from its north end onto Sajik-ro eastbound (to
     // Yulgok-ro) and westbound (along the front of the gate's junction); from its bend by the Sejong Center's
     // north end onto Sajik-ro 8-gil, west
-    joins: [[0, [-96, -445]], [0, [-96, -428]], [-1, [-95, -984]], [-1, [-101, -997]], [23, [-145, -887]]],
+    joins: [[0, [-96, -445]], [0, [-96, -428]], [-1, [-95, -984]], [-1, [-101, -997]], [22, [-145, -887]]],
     // the admiral's plinth (its broad lowest step), the turtle ship's base, King Sejong's pedestal (the scan's,
-    // 11.4 × 10.6 m) — all at SQUARE.scale, as skyline.js draws them
-    solids: [rect(ADM.x, ADM.z, 13 * MS, 13 * MS), rect(ADM.x, ADM.z + 9.6 * MS, 3.2 * MS, 6.4 * MS), rect(SJ.x, SJ.z, 11.4 * MS, 10.6 * MS)],
+    // 11.4 × 10.6 m) — all at SQUARE.scale, as skyline.js draws them — and the stairs' parapet between them
+    solids: [rect(ADM.x, ADM.z, 13 * MS, 13 * MS), rect(ADM.x, ADM.z + 9.6 * MS, 3.2 * MS, 6.4 * MS), rect(SJ.x, SJ.z, 11.4 * MS, 10.6 * MS), rect(ST.x, ST.z, ST.w, ST.d)],
+    // the stairs down under the square (square.js): a parapet, glass railings, the steps going down
+    stairs: [rect(ST.x, ST.z, ST.w, ST.d)],
     // round granite planters (x, z, radius): a garden row down the west side of the fountain, a few in the
     // Sejong Center's forecourt, and at the weave's bends north of King Sejong, just off the lane
     planters: [
@@ -78,10 +81,11 @@ export const PLAZAS = [
     ],
     // stone bollards along the lane's edges (from, to: indices of the lane's points), every `every` metres — none
     // through the fountain, nor where a course turns off it (by the Sejong Center's north end, its north end)
-    bollards: { runs: [[19, 22]], every: 6, off: 8 },
+    bollards: { runs: [[18, 21]], every: 6, off: 8 },
     // what lies over the paving and hides it: the fountain's wet floor (fountain.js: its fields, their outer rows and
     // a margin; a metre inside its edges) — no paving drawn under it
-    under: [rect(FQ.x, (FQ.z0 + FQ.z1) / 2, 2 * (FQ.walk / 2 + 0.8 + (FQ.cols - 1) * FQ.dx + 3) - 2, F_LEN + 8 - 2)],
+    // and the stairwell (its own floor, below)
+    under: [rect(FQ.x, (FQ.z0 + FQ.z1) / 2, 2 * (FQ.walk / 2 + 0.8 + (FQ.cols - 1) * FQ.dx + 3) - 2, F_LEN + 8 - 2), rect(ST.x, ST.z, ST.w - 1, ST.d - 1)],
     // people about: among the floor jets either side of the walkway (as on a summer night there), by the
     // admiral, by King Sejong, in the Sejong Center's forecourt, along the west edge further north (x, z, facing x, z)
     folk: [
@@ -334,6 +338,47 @@ function settTexture(color = '#bdb7ac') {
  * either side of the drive's lane, every few metres so it follows the ground), a kerb round its edge, the
  * granite planters with their shrubs, the bollards (one instanced mesh). Shown within `range` of the camera.
  */
+/**
+ * The stairs down under Gwanghwamun Square (st: { x, z, w, d }, metres; y(x, z) the paving's height): a light
+ * granite parapet round the opening with glass railings on it, and inside the steps going down from its south
+ * end toward a dark landing — the way into the exhibition under the square, as between the two statues.
+ */
+function stairwell(st, y) {
+  const g = new THREE.Group();
+  g.name = 'stairs down';
+  const granite = new THREE.MeshLambertMaterial({ color: '#d6d2c8' });
+  const dark = new THREE.MeshLambertMaterial({ color: '#3a3d40' });
+  const glass = new THREE.MeshPhysicalMaterial({ color: '#cfeef2', transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0, depthWrite: false, side: THREE.DoubleSide });
+  const top = y(st.x, st.z);
+  const t = 0.5;
+  const h = 0.9;
+  const box = (w, hh, d, x, yy, z, mat) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mat);
+    m.position.set(x, yy, z);
+    m.castShadow = m.receiveShadow = true;
+    g.add(m);
+    return m;
+  };
+  // the parapet: four low walls round the opening
+  box(st.w, h, t, st.x, top + h / 2, st.z - st.d / 2 + t / 2, granite);
+  box(st.w, h, t, st.x, top + h / 2, st.z + st.d / 2 - t / 2, granite);
+  box(t, h, st.d, st.x - st.w / 2 + t / 2, top + h / 2, st.z, granite);
+  box(t, h, st.d, st.x + st.w / 2 - t / 2, top + h / 2, st.z, granite);
+  // glass railings along its long sides and its north end (the south end open over the top step)
+  for (const [w, d, x, z] of [[0.04, st.d, st.x - st.w / 2 + t / 2, st.z], [0.04, st.d, st.x + st.w / 2 - t / 2, st.z], [st.w, 0.04, st.x, st.z - st.d / 2 + t / 2]]) {
+    const pane = box(w, 1.1, d, x, top + h + 0.55, z, glass);
+    pane.castShadow = false;
+  }
+  // the steps, down from the south end (just under the paving) toward the north, then a dark landing
+  const inner = st.w - 2 * t;
+  const steps = 10;
+  const run = (st.d * 0.55) / steps;
+  const drop = 0.95 / steps;
+  for (let i = 0; i < steps; i++) box(inner, 0.12, run, st.x, top - 0.06 - i * drop, st.z + st.d / 2 - t - run * (i + 0.5), granite);
+  box(inner, 0.05, st.d * 0.45 - t, st.x, top - 1.0, st.z - st.d / 2 + t + (st.d * 0.45 - t) / 2, dark);
+  return g;
+}
+
 export class PlazaView {
   constructor(scene, ground, { range = 1800 } = {}) {
     this.group = new THREE.Group();
@@ -436,6 +481,7 @@ export class PlazaView {
         bush.castShadow = true;
         this.group.add(basin, bush);
       }
+      for (const st of p.stairs ?? []) this.group.add(stairwell(st, y));
       // the bollards: short stone posts with a rounded head, one instanced mesh
       const posts = plazaBollards(p);
       if (posts.length) {
