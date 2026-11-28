@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "code": "g_cv2yrhrpv2",
+  "id": "official:seoul",
+  "slug": "kickrani",
+  "title": "Kickrani",
+  "version": "1.1.3",
+  "api": 1,
+  "date": "2026-11-28T23:13:35.868Z",
+  "deployedBy": "kibaek (cli)",
+  "notes": "Heritage Run starts in front of Gwanghwamun Gate: the countdown looks at the gate, then turns down Sejong-daero (2.4 km). Branch release/kickrani-1.1.0 (level roads still held back).",
+  "previous": "1.1.2",
+  "source": {
+    "mode": "commit",
+    "base": "16d1edd1a61533723b2bb786ae8e385e89c7336c",
+    "picks": [],
+    "head": "1dd0ac9eeb2e91d681c7be8cfe26bec474700214"
+  },
+  "added": [
+    {
+      "hash": "16d1edd1a61533723b2bb786ae8e385e89c7336c",
+      "subject": "Kickrani: Heritage Run starts in front of Gwanghwamun Gate — the countdown looks at the gate, then turns down Sejong-daero (2.4 km)",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T18:13:24-05:00"
+    }
+  ],
+  "entry": "game.js",
+  "css": [
+    "game.css"
+  ],
+  "files": [
+    {
+      "path": "game.css",
+      "bytes": 2345290,
+      "sha256": "f7327f926155d289f3b8ab147165b9f0d4e43caad47508152769a87f03442717"
+    },
+    {
+      "path": "game.js",
+      "bytes": 1983490,
+      "sha256": "7f2cc74b3476b09a1510f48edf81eac0e7757ad32a6b734660a87a3d102e57c8"
+    }
+  ],
+  "builtWith": {
+    "node": "v26.7.0",
+    "vite": "8.1.5"
+  },
+  "checks": {
+    "tests": {
+      "ok": true,
+      "files": 35
+    },
+    "smoke": null,
+    "forced": false
+  }
+}
