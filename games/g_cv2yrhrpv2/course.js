@@ -75,15 +75,14 @@ export const BIKE_COURSES = [
   // short cuts), the big straight arterials only to cross or for a short link — corner after corner, left
   // and right in turn, through points of their own.
   {
-    id: 'heritage', level: 'medium', name: 'Gwanghwamun Heritage Run', ko: '광화문 역사 코스', x: -200, z: -350, r: 400, kind: 'Palace', zigzag: true, open: true, eight: true,
-    text: 'Round the heart of old Seoul, one way: from the start beside Admiral Yi up Gwanghwamun Square to the gate, down Sejong-daero past the Sejong Center and Cheonggye Plaza to Seoul Plaza, along Deoksugung\'s stone-wall road and up through Jeongdong, back by Saemunan-ro, through the fountain in front of the admiral and on up the square to the finish beside the stairs down, King Sejong ahead.',
-    // (point to point on the square, where the road map has no road — `plaza`: the start line beside the admiral,
-    // the finish beside the stairs down under the square between him and King Sejong, both statues in sight. Up
-    // the square to its north end, right onto Sajik-ro and right again down Sejong-daero, never turning round in
-    // the road; with the traffic down it. `eight`: the square's lane from the admiral to the stairs is ridden twice.)
+    id: 'heritage', level: 'medium', name: 'Gwanghwamun Heritage Run', ko: '광화문 역사 코스', x: -200, z: -350, r: 400, kind: 'Palace', zigzag: true, open: true,
+    text: 'Round the heart of old Seoul, one way: from the start on Sejong-daero beside Admiral Yi, down past Cheonggye Plaza to Seoul Plaza, along Deoksugung\'s stone-wall road and up through Jeongdong, back by Saemunan-ro, through the fountain in front of the admiral and up Gwanghwamun Square to the finish beside the stairs down, King Sejong ahead.',
+    // (point to point: the start line on Sejong-daero's southbound carriageway beside the admiral, the finish on the
+    // square — where the road map has no road, `plaza` — beside the stairs down under it between him and King Sejong,
+    // both statues in sight)
     // (its stone-wall road is narrower than a zig-zag's lanes, and kept for being what it is: `minRoad`)
-    roads: 'avenues', beside: 0.5, min: 2000, max: 4500, minRoad: 4, plaza: ['gwanghwamun'],
-    via: [[-112, -530], [-120.5, -640], [-112, -850], [-77, -700], [-77, -150], [-210, 157], [-395, 0], [-330, -260], [-310, -400], [-200, -428], [-106, -490], [-123, -582], [-120, -722]]
+    roads: 'avenues', beside: 0.5, min: 1500, max: 4500, minRoad: 4, plaza: ['gwanghwamun'],
+    via: [[-68, -592], [-77, -150], [-210, 157], [-395, 0], [-330, -260], [-310, -400], [-200, -428], [-106, -490], [-123, -582], [-120, -722]]
   },
   {
     id: 'banpo', level: 'medium', name: 'Banpo Riverside', ko: '반포 한강', x: 2450, z: 6300, r: 400, kind: 'River', zigzag: true,
