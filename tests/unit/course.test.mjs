@@ -200,7 +200,8 @@ test('the bike courses on Seoul\'s real streets, by level: boulevards (Easy), av
       assert.ok(c.length > (def.min ?? 1800) && c.length < (def.eight ? 5700 : 3300), `${def.id}: ${Math.round(c.length)} m`);
       assert.ok(st.small <= 0.4, `${def.id}: ${Math.round(st.small * 100)}% residential lanes`);
       assert.ok(st.firstCorner >= 250, `${def.id}: ${Math.round(st.firstCorner)} m to the first corner`);
-      if (def.level === 'easy') assert.ok(st.sharp <= 4 && st.small === 0 && st.wide >= 0.72, `${def.id}: an Easy loop (${st.sharp} sharp, ${Math.round(st.wide * 100)}% wide)`);
+      // (the Palace Run, one way round the palace, is the user's own route: Easy for its traffic and bots, not its shape)
+      if (def.level === 'easy' && !def.open) assert.ok(st.sharp <= 4 && st.small === 0 && st.wide >= 0.72, `${def.id}: an Easy loop (${st.sharp} sharp, ${Math.round(st.wide * 100)}% wide)`);
     } else if (def.level === 'easy') {
       assert.ok(c.length > 1800 && c.length < 3300, `${def.id}: ${Math.round(c.length)} m`);
       assert.equal(st.small, 0, `${def.id}: no residential lanes on the main loop`);

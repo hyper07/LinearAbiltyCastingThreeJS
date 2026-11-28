@@ -35,7 +35,7 @@ export const BIKE_COURSES = [
   // through that the road map has no road over (plaza.js); `sweep`: the landmark the camera sweeps round during the
   // countdown; `small: 'lanes'` for the short link at Hyoja-ro's foot the map leaves out.)
   {
-    id: 'gyeongbok8', level: 'easy', name: 'Gwanghwamun Palace Run', ko: '광화문·경복궁 한 바퀴', x: 0, z: -1250, r: 600, kind: 'Palace', ring: true, eight: true, open: true, small: 'lanes',
+    id: 'gyeongbok8', level: 'easy', name: 'Gwanghwamun Palace Run', ko: '광화문·경복궁 한 바퀴', x: 0, z: -1250, r: 590, kind: 'Palace', ring: true, eight: true, open: true, small: 'lanes',
     text: 'From the grid before the fountain show on Gwanghwamun Square: up the walkway between its jets, past King Sejong to the gate, all the way round Gyeongbokgung — up Samcheong-ro, across Cheong Wa Dae\'s lawn, down Hyoja-ro — and back down the square to the finish beside King Sejong. One way.',
     roads: 'avenues', min: 2500, max: 4500, plaza: ['gwanghwamun', 'cheongwadae'], sweep: 'yisunsin',
     // (Hyoja-ro's foot to Sajik-ro's eastbound carriageway: the left turn the map leaves out)

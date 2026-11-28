@@ -84,6 +84,7 @@ module** as one exported constant (`SCOOT`, `CAR`, `BIKE`, `ITEMS`, `OIL`, `SMOK
 | `skyline.js` | hand-made skyline landmarks (Namsan Tower, 63 Building…) |
 | `admiral.js` | Admiral Yi in bronze (far/near) |
 | `yiStatue.js` | the supplied Admiral Yi sculpture (packed .bin) |
+| `sejongStatue.js` | King Sejong: the photo scan (CC BY 4.0, public/models/landmarks/king-sejong.glb), its pedestal's back closed |
 | `fountain.js` | the Gwanghwamun fountain and its show (day and night) |
 | `square.js` | Gwanghwamun Square's one tuning block (`SQUARE`): the monuments' scale and places, the fountain's size and jets |
 | `plaza.js` | squares the courses ride through (Gwanghwamun Square, Cheong Wa Dae's drive): paving, lane, solids |
