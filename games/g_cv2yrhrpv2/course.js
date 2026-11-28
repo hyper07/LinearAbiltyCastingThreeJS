@@ -76,14 +76,14 @@ export const BIKE_COURSES = [
   // and right in turn, through points of their own.
   {
     id: 'heritage', level: 'medium', name: 'Gwanghwamun Heritage Run', ko: '광화문 역사 코스', x: -200, z: -350, r: 400, kind: 'Palace', zigzag: true, open: true,
-    text: 'Round the heart of old Seoul, one way: from the start on Sejong-daero past Admiral Yi, just before the Sejongno junction, down past Cheonggye Plaza to Seoul Plaza, along Deoksugung\'s stone-wall road and up through Jeongdong, back by Saemunan-ro, through the fountain in front of the admiral and up Gwanghwamun Square to the finish beside the stairs down, King Sejong ahead.',
-    // (point to point: the start line on Sejong-daero's southbound carriageway south of the admiral, just before the
-    // big Sejongno junction (Jongno / Saemunan-ro); the finish on the
-    // square — where the road map has no road, `plaza` — beside the stairs down under it between him and King Sejong,
-    // both statues in sight)
+    text: 'Round the heart of old Seoul, one way: from the start in front of Gwanghwamun Gate down Sejong-daero past Admiral Yi, Cheonggye Plaza and Seoul Plaza, along Deoksugung\'s stone-wall road and up through Jeongdong, back by Saemunan-ro, through the fountain in front of the admiral and up Gwanghwamun Square to the finish beside the stairs down, King Sejong ahead.',
+    // (point to point: the start line on Sejong-daero's southbound carriageway just south of the gate's junction —
+    // the countdown looks back at Gwanghwamun Gate first, `sweepView` — then down past the square and the admiral;
+    // the finish on the square — where the road map has no road, `plaza` — beside the stairs down under it between
+    // him and King Sejong, both statues in sight)
     // (its stone-wall road is narrower than a zig-zag's lanes, and kept for being what it is: `minRoad`)
-    roads: 'avenues', beside: 0.5, min: 1500, max: 4500, minRoad: 4, plaza: ['gwanghwamun'],
-    via: [[-70, -486], [-77, -150], [-210, 157], [-395, 0], [-330, -260], [-310, -400], [-200, -428], [-106, -490], [-123, -582], [-120, -722]]
+    roads: 'avenues', beside: 0.5, min: 1500, max: 4500, minRoad: 4, plaza: ['gwanghwamun'], sweepView: { at: [-87, -1084, 24] },
+    via: [[-75, -978], [-70, -720], [-77, -150], [-210, 157], [-395, 0], [-330, -260], [-310, -400], [-200, -428], [-106, -490], [-123, -582], [-120, -722]]
   },
   {
     id: 'banpo', level: 'medium', name: 'Banpo Riverside', ko: '반포 한강', x: 2450, z: 6300, r: 400, kind: 'River', zigzag: true,
