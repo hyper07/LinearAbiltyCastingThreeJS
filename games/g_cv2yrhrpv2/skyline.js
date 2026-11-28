@@ -4,7 +4,6 @@ import { yiStatue, goldMaterial } from './yiStatue.js';
 import { sejongStatue, sejongMaterial } from './sejongStatue.js';
 import { Fountain } from './fountain.js';
 import { PlazaView, PLAZA_LIFT, inPlazaLane } from './plaza.js';
-import { tileKey, tileOf } from './tiles.js';
 import { SQUARE } from './square.js';
 import { mergeStatic } from './drawcost.js';
 
@@ -141,39 +140,32 @@ export function courseBend(pts, i, ahead = 50, open = false) {
 const NEAR_SHARE = 0.8;
 
 /**
- * Landmarks drawn larger than life, the more so the further off they are, so they read on the horizon
- * (only the picture: nothing a rider can touch changes). Each part is scaled about its own foot, so it
- * stays planted; on a slope it is sunk as far as its grown foot needs (`plant`), never floating.
+ * Landmarks drawn larger than life — one size each, the same from every distance, so they read on the
+ * horizon and never seem to shrink or slide away as a rider comes toward them (only the picture: nothing a
+ * rider can touch changes). Each part is scaled about its own foot, so it stays planted; on a slope it is
+ * sunk as far as its grown foot needs, never floating.
  *
- *   scale = near … far, eased (smoothstep) from `from` to `to` metres off
- *
- * Near, a part's footprint may not grow into a street (a road's edge + `clear` m), a square's riding
- * lane, or a neighbouring building: its scale is capped where it would (measured on the real roads and
- * the register's buildings once their tile is in), and the cap eased out from `capFrom` to `capTo` m —
- * by then the street at its foot is behind blocks of the city. A tower (`stretch`) may still rise to
- * `stretch` × its capped width (a slender tower a touch slenderer: it reads; a palace hall never does).
+ * `scale`: how much larger. `wide`: the most a tower widens (it still rises to its full `scale` — a slender
+ * tower a touch slenderer reads; anything else is never taller than it is wide). A part's footprint may not
+ * grow into a street (a road's edge + `clear` m) or a square's riding lane: its width is capped where it
+ * would, measured once on the roads, so it never changes size as the city's tiles come in.
  * `by`: per-landmark overrides. Gwanghwamun Square's statues are already MONUMENT_SCALE (their solids in
- * plaza.js match it): near they stay as they are, far they grow a little more.
+ * plaza.js match it): they stay as they are.
  */
 export const LANDMARK_BOOST = {
-  near: 1.4,
-  far: 2.6,
-  from: 300,
-  to: 5000,
-  capFrom: 500,
-  capTo: 1400,
+  scale: 1.6,
+  wide: Infinity,
   clear: 1.5,
-  stretch: 1,
   by: {
-    // 555 m already: well over everything — 1.3× near, 2.2× (1.2 km) on the far horizon
-    skytower: { near: 1.3, far: 2.2, stretch: 1.25, foot: [36, 36] },
-    yeouido63: { near: 1.4, far: 2.6, stretch: 1.25, foot: [33, 15] },
+    // 555 m already: over a kilometre drawn, a little slenderer
+    skytower: { scale: 1.8, wide: 1.25, foot: [36, 36] },
+    yeouido63: { scale: 2, wide: 1.35, foot: [33, 15] },
     // on Namsan's summit, seen from almost every course: the most
-    namsantower: { near: 1.5, far: 3, stretch: 1.25, foot: [21, 21] },
+    namsantower: { scale: 2.3, wide: 1.3, foot: [21, 21] },
     // (each of the gate and the throne hall about its own foot)
-    gyeongbokgung: { near: 1.4, far: 2.5, to: 2400 },
-    cheongwadae: { near: 1.35, far: 2.4, to: 2400, foot: [53, 16] },
-    yisunsin: { near: 1, far: 1.5, from: 200, to: 1600 }
+    gyeongbokgung: { scale: 1.7 },
+    cheongwadae: { scale: 1.6, foot: [53, 16] },
+    yisunsin: { scale: 1 }
   }
 };
 
@@ -182,23 +174,17 @@ export function boostOf(l) {
   return { ...LANDMARK_BOOST, ...LANDMARK_BOOST.by[l?.id] };
 }
 
-const smooth = (a, b, x) => {
-  const t = Math.max(0, Math.min(1, (x - a) / Math.max(1e-6, b - a)));
-  return t * t * (3 - 2 * t);
-};
-
 /**
- * How much larger than life landmark `l` is drawn `d` metres off: { xz, y } (across and up). `cap`: the
- * most its footprint may grow to near (from the streets and buildings round it; Infinity: no limit).
+ * How much larger than life landmark `l` is drawn: { xz, y } (across and up) — the same at any distance
+ * (`d` is kept for callers that pass it). `cap`: the most its footprint may grow (from the streets round it;
+ * Infinity: no limit).
  */
-export function landmarkScale(l, d, cap = Infinity) {
+export function landmarkScale(l, d = 0, cap = Infinity) {
   const b = boostOf(l);
-  const s = b.near + (b.far - b.near) * smooth(b.from, b.to, d);
-  // (the cap, eased out with distance: full near, gone by capTo)
-  const t = smooth(b.capFrom, b.capTo, d);
-  const most = Number.isFinite(cap) ? cap + (s - cap) * t : Infinity;
-  const xz = Math.max(1, Math.min(s, most));
-  return { xz, y: Math.max(xz, Math.min(s, xz * (b.stretch ?? 1))) };
+  const xz = Math.max(1, Math.min(b.scale, b.wide ?? Infinity, cap));
+  // (a tower rises to its full scale however narrow it is kept; anything else no taller than it is wide)
+  const y = (b.wide ?? Infinity) < b.scale ? Math.max(xz, b.scale) : xz;
+  return { xz, y };
 }
 
 /**
@@ -1083,7 +1069,7 @@ export class Skyline {
 
   /**
    * Each part's place, its true size and height in its group, how far its foot may grow near (the
-   * streets round it now; the buildings once their tiles are in: `_capBuildings`) and how far it sinks
+   * streets round it, measured once) and how far it sinks
    * on a slope as it grows (its foot's lowest ground at each scale, so it never stands in the air).
    */
   _parts(l, m) {
@@ -1104,9 +1090,7 @@ export class Skyline {
       p.y0 = p.obj.position.y;
       // (true size counted as the land is: a part already over a road edge at true size may stay so, not grow further)
       const road = (x, z) => Boolean(g.onRoad?.(x, z, b.clear) || inPlazaLane(x, z, b.clear));
-      p.cap = b.near > 1 ? footCap(p.x, p.z, p.foot, p.angle, b.near, road) : 1;
-      p.road = road;
-      p.built = b.near <= 1;
+      p.cap = b.scale > 1 ? footCap(p.x, p.z, p.foot, p.angle, Math.min(b.scale, b.wide ?? Infinity), road) : 1;
       // the foot's lowest ground below its middle, at scales 1, 1.25 … 3.5
       const mid = ground(p.x, p.z);
       p.drops = [];
@@ -1124,27 +1108,6 @@ export class Skyline {
     const i = Math.floor(f);
     const d = p.drops[i] + (p.drops[Math.min(p.drops.length - 1, i + 1)] - p.drops[i]) * (f - i);
     return Math.max(0, d - p.drops[0]);
-  }
-
-  /**
-   * Once the tiles under a part's grown foot are in (and it is near enough to matter): its cap again,
-   * with the register's buildings round it as well as the streets.
-   */
-  _capBuildings(l, p) {
-    const g = this.g;
-    const o = g.origin;
-    if (!o || !g.tiles || !g.buildingAt) return;
-    const b = boostOf(l);
-    const keys = new Set();
-    for (const [x, z] of footPoints(p.x, p.z, p.foot, b.near, p.angle, 2)) keys.add(tileKey(...tileOf(x + o.x, -z + o.y)));
-    for (const k of keys) {
-      const t = g.tiles.get(k);
-      // (a tile not in the index has no buildings: nothing to wait for)
-      if (g.index?.tiles && !g.index.tiles[k]) continue;
-      if (t?.state !== 'ready' && t?.state !== 'failed') return;
-    }
-    p.cap = footCap(p.x, p.z, p.foot, p.angle, b.near, (x, z) => p.road(x, z) || Boolean(g.buildingAt(x, z)));
-    p.built = true;
   }
 
   /**
@@ -1200,10 +1163,9 @@ export class Skyline {
         it.holder.position.copy(it.pos);
         it.holder.scale.setScalar(1);
       }
-      // larger than life, each part about its own foot (LANDMARK_BOOST); sunk on a slope as it grows
+      // larger than life, each part about its own foot (LANDMARK_BOOST: one size at every distance); sunk on a slope as it grows
       for (const p of it.m.parts ?? []) {
         const pd = Math.hypot(p.x - cam.x, p.z - cam.z, it.pos.y - cam.y);
-        if (!p.built && pd < boostOf(it.l).capTo + 300) this._capBuildings(it.l, p);
         const sc = landmarkScale(it.l, pd, p.cap);
         p.obj.scale.set(p.s0 * sc.xz, p.s0 * sc.y, p.s0 * sc.xz);
         p.obj.position.y = p.y0 - this._sink(p, sc.xz);

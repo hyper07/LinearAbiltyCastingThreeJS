@@ -415,7 +415,12 @@ Seoul's real streets — and the streets stay open.
   - **The landmark runs** (`ring` loops and a zig-zag, laid out so a landmark stands ahead down their
     straights — the share of a lap it is in view from the race camera measured with
     `scripts/geo/jarani-views.mjs`, and kept by `tests/unit/course.test.mjs`):
-    - **Gyeongbokgung Figure Eight** (경복궁 8자 코스, Medium; the user's own drawing) — a figure eight
+    - **Gwanghwamun Palace Run** (광화문·경복궁 한 바퀴, Easy, one way; id still `gyeongbok8`; replaced the
+      Figure Eight below on 28 Nov 2026 at the user's ask) — from the grid on the square 30 m before the fountain
+      show, up its walkway and past King Sejong to the gate, east on Yulgok-ro, up Samcheong-ro, across Cheong Wa
+      Dae's lawn, down Hyoja-ro, along Sajik-ro back to the gate's junction and down the square again (its lane
+      ridden twice, `eight`) to the finish beside King Sejong. 3.9 km raced, compact round the palace.
+    - (was) **Gyeongbokgung Figure Eight** (경복궁 8자 코스, Medium; the user's own drawing) — a figure eight
       crossed in front of the Gwanghwamun gate: from the grid on Gwanghwamun Square before Admiral Yi, up
       the square itself (below), straight at the gate with Bugaksan behind it, east along Yulgok-ro and up
       Samcheong-ro, then up off the road onto Cheong Wa Dae's lawn — a paved drive (plaza.js) up to the

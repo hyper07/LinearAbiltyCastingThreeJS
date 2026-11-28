@@ -368,7 +368,7 @@ test('the landmark runs: each laid out so its landmark stands ahead down its str
   }
 });
 
-test('Gwanghwamun Square is part of the race: the Figure Eight and the Fountain Run up its paving, past the admiral, up the fountain\'s walkway and round King Sejong, the grid before him; the Figure Eight across Cheong Wa Dae\'s lawn', { skip: !seoul && 'no Seoul map converted here' }, async () => {
+test('Gwanghwamun Square is part of the race: the Palace Run and the Fountain Run up its paving, up the fountain\'s walkway and round King Sejong, the grid before them; the Palace Run across Cheong Wa Dae\'s lawn and back down the square to finish by King Sejong', { skip: !seoul && 'no Seoul map converted here' }, async () => {
   const { plazaAt, PLAZAS } = await import('../../games/g_cv2yrhrpv2/plaza.js');
   const { SKYLINE, MONUMENT_SCALE } = await import('../../games/g_cv2yrhrpv2/skyline.js');
   const { SQUARE } = await import('../../games/g_cv2yrhrpv2/square.js');
@@ -391,9 +391,10 @@ test('Gwanghwamun Square is part of the race: the Figure Eight and the Fountain 
     // up the fountain's walkway between its jets: 60 m and more of it along its middle (measured: 78 m)
     const walk = c.points.filter((p) => p[1] < F.z0 && p[1] > F.z1 && Math.abs(p[0] - F.x) < 3);
     assert.ok(walk.length * 6 >= 60, `${id}: ${walk.length * 6} m up the fountain's walkway`);
-    // the start line on the square, before the statue and the fountain, the way on north toward them
-    const [s0, s1] = [c.points[0], c.points[3]];
-    assert.ok(plazaAt(s0[0], s0[1], 'gwanghwamun') && s0[1] > yi.z && s1[1] < s0[1], `${id}: the grid on the square, facing the statue`);
+    // the start line on the square, before the statue (the Palace Run's: just before the fountain), the way on north toward them
+    const i0 = c.open ? c.startI : 0;
+    const [s0, s1] = [c.points[i0], c.points[i0 + 3]];
+    assert.ok(plazaAt(s0[0], s0[1], 'gwanghwamun') && s0[1] > (c.open ? F.z0 : yi.z) && s1[1] < s0[1], `${id}: the grid on the square, facing the statue`);
     // nowhere through the plinths (centreLine keeps the line off them)
     assert.ok(c.points.every((p) => !walls.inside(p[0], p[1])), `${id}: through something solid`);
     assert.ok(fountain.lane.length > 5);
@@ -404,4 +405,7 @@ test('Gwanghwamun Square is part of the race: the Figure Eight and the Fountain 
   const lawn = c.points.filter((p) => plazaAt(p[0], p[1], 'cheongwadae'));
   assert.ok(lawn.length * 6 >= 300, `${lawn.length * 6} m across Cheong Wa Dae's lawn`);
   assert.ok(Math.min(...c.points.map((p) => Math.hypot(p[0] - hall.x, p[1] - hall.z))) < 60, 'past the front of the hall');
+  // one way, round the palace and back down the square: the finish line beside King Sejong
+  const fin = c.points[c.finishI];
+  assert.ok(c.open && Math.hypot(fin[0] - yi.sejong.x, fin[1] - yi.sejong.z) < 45, `the finish ${Math.round(Math.hypot(fin[0] - yi.sejong.x, fin[1] - yi.sejong.z))} m from King Sejong`);
 });

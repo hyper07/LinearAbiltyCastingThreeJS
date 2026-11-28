@@ -134,39 +134,32 @@ test('through haze a landmark greys to a pale silhouette, never gone; a fog bank
   assert.equal(skylineHaze(400, { thick: 1, fogNear: 2, fogFar: 24 }), 1, 'in a fog bank, gone past its far');
 });
 
-test('landmarks larger than life: 1.3–1.5× near, growing to 2.2–3× on the horizon, never shrinking as they go', () => {
+test('landmarks larger than life, one size at every distance: 1.6–2.3× up, never changing as a rider comes near', () => {
   for (const l of SKYLINE) {
     const b = boostOf(l);
     const near = landmarkScale(l, 50);
-    const far = landmarkScale(l, 30000);
     if (l.id === 'yisunsin') {
-      // (already MONUMENT_SCALE: near as its solids are, a little more far off)
-      assert.equal(near.xz, 1, 'the statues near as they are');
-      assert.ok(far.y > 1.2 && far.y <= 1.6, `${l.id} far ${far.y}`);
+      // (already MONUMENT_SCALE: as its solids are)
+      assert.equal(near.xz, 1, 'the statues as they are');
+      assert.equal(near.y, 1);
       continue;
     }
-    assert.ok(near.xz >= 1.3 && near.xz <= 1.5 && near.y === near.xz, `${l.id} near ${near.xz}`);
-    assert.ok(far.y >= 2.2 && far.y <= 3, `${l.id} far ${far.y}`);
-    assert.equal(far.y, b.far);
-    let last = 0;
-    for (let d = 0; d <= 20000; d += 250) {
-      const s = landmarkScale(l, d).y;
-      assert.ok(s >= last - 1e-9, `${l.id} at ${d} m`);
-      last = s;
-    }
+    assert.ok(near.y >= 1.6 && near.y <= 2.3, `${l.id} ${near.y}`);
+    assert.equal(near.y, b.scale);
+    for (let d = 0; d <= 20000; d += 250) assert.deepEqual(landmarkScale(l, d), near, `${l.id} at ${d} m`);
   }
-  assert.ok(LANDMARK_BOOST.capFrom < LANDMARK_BOOST.capTo);
 });
 
-test('a landmark whose foot would grow into a street is capped near (a tower may still rise a little), the cap gone by capTo', () => {
+test('a landmark whose foot would grow into a street is capped (a tower still rises to its full scale); a tower kept slender', () => {
   const tower = SKYLINE.find((l) => l.id === 'namsantower');
+  assert.equal(landmarkScale(tower, 100).xz, boostOf(tower).wide, 'a tower widens no more than its `wide`');
   const near = landmarkScale(tower, 100, 1.1);
   assert.equal(near.xz, 1.1);
-  assert.ok(near.y > 1.1 && near.y <= 1.1 * boostOf(tower).stretch + 1e-9, 'a tower rises a touch over its capped width');
+  assert.equal(near.y, boostOf(tower).scale, 'a tower rises to its full scale over its capped width');
+  assert.deepEqual(landmarkScale(tower, 9000, 1.1), near, 'the cap holds at any distance');
   const hall = SKYLINE.find((l) => l.id === 'gyeongbokgung');
   const h = landmarkScale(hall, 100, 1);
   assert.ok(h.xz === 1 && h.y === 1, 'a palace hall is never stretched');
-  assert.ok(landmarkScale(tower, LANDMARK_BOOST.capTo + 1, 1.1).xz > 1.5, 'past capTo the cap is gone');
   // a road east of x = 30.5 m: a 40 m square foot about (0, 0) may grow to 1.5× (its edge at 30 m), not 1.55×
   const road = (x) => x > 30.5;
   assert.ok(Math.abs(footCap(0, 0, [20, 20], 0, 2, road) - 1.5) < 1e-9);

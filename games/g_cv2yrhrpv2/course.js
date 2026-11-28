@@ -26,6 +26,22 @@ import { plazaRoads } from './plaza.js';
  * the first to the last — a point-to-point race, its finish line below its start.
  */
 export const BIKE_COURSES = [
+  // (Gwanghwamun's palace run, point to point: the grid on the square just before the fountain show, up its walkway
+  // between the jets and past King Sejong to the gate, east along Yulgok-ro and up Samcheong-ro under the palace's east
+  // wall, across Cheong Wa Dae's lawn in front of its blue-roofed hall, down Hyoja-ro under the west wall, along
+  // Sajik-ro back to the gate's junction, and down onto the square again — the finish line beside King Sejong.
+  // `eight`: the square's lane is ridden twice (up it at the start, down it at the end); a rider's place is looked
+  // for just round where it was (race.js), so each stays on the pass they are on. `plaza`: the squares it rides
+  // through that the road map has no road over (plaza.js); `sweep`: the landmark the camera sweeps round during the
+  // countdown; `small: 'lanes'` for the short link at Hyoja-ro's foot the map leaves out.)
+  {
+    id: 'gyeongbok8', level: 'easy', name: 'Gwanghwamun Palace Run', ko: '광화문·경복궁 한 바퀴', x: 0, z: -1250, r: 600, kind: 'Palace', ring: true, eight: true, open: true, small: 'lanes',
+    text: 'From the grid before the fountain show on Gwanghwamun Square: up the walkway between its jets, past King Sejong to the gate, all the way round Gyeongbokgung — up Samcheong-ro, across Cheong Wa Dae\'s lawn, down Hyoja-ro — and back down the square to the finish beside King Sejong. One way.',
+    roads: 'avenues', min: 2500, max: 4500, plaza: ['gwanghwamun', 'cheongwadae'], sweep: 'yisunsin',
+    // (Hyoja-ro's foot to Sajik-ro's eastbound carriageway: the left turn the map leaves out)
+    links: [[[-322.5, -1058.1], [-321, -1043.2]]],
+    via: [[-123, -515], [-103, -610], [-120, -712], [-100, -940], [20, -1035], [160, -1200], [200, -1600], [140, -1900], [-165, -2040], [-268, -2200], [-345, -2040], [-372, -1700], [-345, -1250], [-250, -1030], [-102, -925], [-116, -760], [-103, -620]]
+  },
   { id: 'gwanghwamun', level: 'easy', name: 'Gwanghwamun Avenues', ko: '광화문', x: 159, z: -818, r: 350, kind: 'Avenue', text: 'Ten lanes past the palace gate and the glass towers of Jongno, under the mountains.' },
   { id: 'dongdaemun', level: 'easy', name: 'Dongdaemun Market', ko: '동대문', x: 2263, z: 475, r: 350, kind: 'Market', text: 'Round the old East Gate and the night markets, buses and delivery scooters everywhere.' },
   { id: 'namsan', level: 'easy', name: 'Namsan Hill Road', ko: '남산 소월로', x: 350, z: 1650, r: 350, kind: 'Hill', text: 'Sowol-ro winds along the side of Namsan under the tower, the city spread out below.' },
@@ -111,21 +127,6 @@ export const BIKE_COURSES = [
   // The landmark runs: laid out so a landmark (skyline.js) stands ahead down their straights. `ring`: a
   // loop round a place rather than a level's shape — its points snap to the carriageway going its way,
   // as a zig-zag's do.
-  {
-    // (a figure eight: its two loops meet on Yulgok-ro in front of the Gwanghwamun gate — the 200 m from the gate's
-    // junction to Samcheong-ro ridden twice, the same way: first turning up round the palace, then on along Yulgok-ro
-    // — `eight` lets the plan use it twice; a rider's place is looked for just round where it was, race.js, so it stays on the pass it is on)
-    // (`plaza`: the squares it rides through that the road map has no road over — plaza.js: up Gwanghwamun Square
-    // itself, past Admiral Yi's plinth, up the fountain's walkway and round King Sejong, and across Cheong Wa Dae's
-    // lawn in front of its hall;
-    // `sweep`: the landmark the camera sweeps round during the countdown, the grid on the square before it)
-    id: 'gyeongbok8', level: 'medium', name: 'Gyeongbokgung Figure Eight', ko: '경복궁 8자 코스', x: 0, z: -1150, r: 590, kind: 'Palace', ring: true, eight: true,
-    text: 'A figure eight crossed in front of the Gwanghwamun gate: from the grid before the giant Admiral Yi up Gwanghwamun Square itself — past his plinth, up the walkway between the fountain\'s jets, round King Sejong — straight at the gate, round Gyeongbokgung\'s walls, up across Cheong Wa Dae\'s lawn in front of its blue-roofed hall and down Hyoja-ro, back across the gate\'s junction, then east along Yulgok-ro, down Ujeongguk-ro past Jogyesa and back along Jongno to the square.',
-    roads: 'avenues', beside: 0.2, max: 5700, startAt: [-117, -460], plaza: ['gwanghwamun', 'cheongwadae'], sweep: 'yisunsin',
-    // (Hyoja-ro's foot to Sajik-ro's eastbound carriageway: the left turn the map leaves out)
-    links: [[[-322.5, -1058.1], [-321, -1043.2]]],
-    via: [[-123, -505], [-103, -610], [-120, -712], [-100, -940], [20, -1035], [160, -1200], [200, -1600], [140, -1900], [-165, -2040], [-268, -2200], [-345, -2040], [-372, -1700], [-345, -1250], [-250, -1030], [20, -1035], [250, -1058], [441, -950], [445, -600], [200, -445], [-62, -445]]
-  },
   {
     // (a short loop on and round the square: up its paving past the admiral, the fountain and King Sejong toward the
     // gate, off its west side by the Sejong Center's north end along Sajik-ro 8-gil, down the winding lane through
