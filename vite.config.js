@@ -2,24 +2,7 @@ import { createReadStream, existsSync, readdirSync, realpathSync, statSync } fro
 import { extname, resolve, sep } from 'node:path';
 import { defineConfig, loadEnv, searchForWorkspaceRoot } from 'vite';
 import { libraryState, startFetch } from './scripts/library/ensure.mjs';
-import { createModelStore } from './server/modelgen.mjs';
-import { libraryApi } from './server/libraryStore.js';
-import { GamesStore, gamesHandler } from './server/gamesStore.js';
-import { releasesHandler, draftViewer } from './server/releases.js';
-import { packageGames } from './server/gamePackages.js';
-import { ChannelStore, channelHandler } from './server/channelStore.js';
-import { LearningStore, learningHandler } from './server/learningStore.js';
-import { VoiceStore, voiceHandler } from './server/voiceStore.js';
-import { aiBridge } from './server/api/ai.js';
-import { JsonFileStore, fileApi } from './server/api/files.js';
-import { createRealtime } from './server/realtime.js';
-import { createGameServices } from './server/game/index.js';
-import { openDatabase } from './server/db/database.js';
-import { createMarket } from './server/market/index.js';
-import { createWork } from './server/work/index.js';
-import { createMmo } from './server/mmo/index.js';
-import { createFps } from './server/fps/index.js';
-import { createStudio } from './server/studio/index.js';
+import { hotServer, devDatabase } from './server/dev/hotServer.js';
 
 const LIBRARY_MIME = {
   '.json': 'application/json; charset=utf-8',
@@ -35,89 +18,11 @@ const LIBRARY_MIME = {
 };
 
 /**
- * Mount one of the shared API handlers (server/api/*) as dev-server and
- * preview-server middleware. The production server (server/server.js) runs
- * the very same handlers, so the client never knows which one it talks to.
+ * AI Arcademia's voice recordings at /audio/voice/ — from VOICE_DIR (default public/audio/voice, so what is
+ * recorded under `npm run dev` ships with the next build). The voice studio's API (/api/voice) is one of the
+ * hot server routes (server/dev/routes.js).
  */
-function mount(name, handler) {
-  const middleware = (server) => {
-    server.middlewares.use((req, res, next) => {
-      handler(req, res).then((handled) => handled || next(), next);
-    });
-  };
-  return { name, configureServer: middleware, configurePreviewServer: middleware };
-}
-
-/**
- * "My models": uploads and AI-generated models (server/modelgen.mjs). The
- * generator API keys stay here, server-side, like the LLM key.
- */
-function modelStudio(env) {
-  const store = createModelStore({
-    libraryRoot: resolve('library'),
-    env: { ...process.env, ...env },
-    log: (message) => console.log(message)
-  });
-  return mount('model-studio', (req, res) => store.handle(req, res));
-}
-
-/**
- * Levels (`public/levels`) and forged classes (`public/classes`) as files.
- *
- * Under `npm run dev` they are the repo's own folders, so what you save ships
- * with the next build and can be committed. `vite preview` behaves like
- * production: the built set is read-only and saves go to `data/`.
- */
-function fileStores() {
-  const dev = {
-    levels: fileApi(new JsonFileStore({ builtInDir: 'public/levels', userDir: 'public/levels', indexKey: 'campaign', label: 'level' }), { files: 'levels', ordered: true }),
-    classes: fileApi(new JsonFileStore({ builtInDir: 'public/classes', userDir: 'public/classes', indexKey: 'classes', maxBytes: 512 * 1024, label: 'class' }), { files: 'classes' })
-  };
-  const preview = {
-    levels: fileApi(new JsonFileStore({ builtInDir: 'dist/levels', userDir: 'data/levels', indexKey: 'campaign', label: 'level' }), { files: 'levels', ordered: true }),
-    classes: fileApi(new JsonFileStore({ builtInDir: 'dist/classes', userDir: 'data/classes', indexKey: 'classes', maxBytes: 512 * 1024, label: 'class' }), { files: 'classes' })
-  };
-  const use = (server, stores) => {
-    for (const handler of Object.values(stores)) {
-      server.middlewares.use((req, res, next) => handler(req, res).then((handled) => handled || next(), next));
-    }
-  };
-  return {
-    name: 'file-stores',
-    configureServer: (server) => use(server, dev),
-    configurePreviewServer: (server) => use(server, preview)
-  };
-}
-
-/**
- * Accounts, characters and the rules (server/game) — one instance shared by
- * its routes and the party server — over the same PostgreSQL database as the
- * library: DATABASE_URL's, or PGlite in `data/postgres`.
- */
-function gameServices(env, levelDir, getDb) {
-  let ready = null;
-  const get = () =>
-    (ready ??= getDb().then((db) => createGameServices({
-      dataDir: resolve('data'),
-      db,
-      env,
-      readLevel: (id) => new JsonFileStore({ builtInDir: levelDir(), userDir: levelDir(), indexKey: 'campaign', label: 'level' }).readText(id),
-      log: (line) => console.log(line)
-    })));
-  return get;
-}
-
-/**
- * AI Arcademia's voice studio (/api/voice, voice-studio.html) and the
- * recordings at /audio/voice/ — from VOICE_DIR (default public/audio/voice,
- * so what is recorded under `npm run dev` ships with the next build). With no
- * VOICE_STUDIO_ADMIN_ID / _PASSWORD (else ADMIN_ACCOUNTS / ADMIN_PASSWORD) set, the dev server lets this machine in;
- * `vite preview` and production always ask for the admin.
- */
-function voiceStudio(env, getDb) {
-  const voiceDir = resolve(env.VOICE_DIR ?? process.env.VOICE_DIR ?? resolve('public', 'audio', 'voice'));
-  let store = null;
-  const getStore = async () => (store ??= new VoiceStore(await getDb(), { voiceDir }));
+function voiceFiles(voiceDir) {
   const files = (server) => {
     server.middlewares.use((req, res, next) => {
       const path = (req.url ?? '').split('?')[0];
@@ -141,101 +46,7 @@ function voiceStudio(env, getDb) {
       createReadStream(file).pipe(res);
     });
   };
-  const api = (allowLocal) => (server) => {
-    const handler = voiceHandler(getStore, { env: { ...process.env, ...env }, allowLocal });
-    server.middlewares.use((req, res, next) => handler(req, res).then((handled) => handled || next(), next));
-  };
-  return {
-    name: 'voice-studio',
-    configureServer: (server) => {
-      files(server);
-      api(true)(server);
-    },
-    configurePreviewServer: (server) => {
-      files(server);
-      api(false)(server);
-    }
-  };
-}
-
-/** The game's routes (/api/account, /api/game) over the shared services. */
-function gameApi(getGame) {
-  return mount('game', async (req, res) => {
-    const path = (req.url ?? '').split('?')[0];
-    if (!path.startsWith('/api/account') && !path.startsWith('/api/game/')) return false;
-    return (await getGame()).handler(req, res);
-  });
-}
-
-/** The stock market game (/api/market): prices from Alpaca with the keys in .env. */
-function marketApi(env, getDb, getGame) {
-  let market = null;
-  return mount('market', async (req, res) => {
-    const path = (req.url ?? '').split('?')[0];
-    if (!path.startsWith('/api/market/')) return false;
-    market ??= Promise.all([getDb(), getGame()]).then(([db, game]) => createMarket({ db, env, authenticate: (r) => game.authenticate(r), log: (line) => console.log(line) }));
-    return (await market).handler(req, res);
-  });
-}
-
-/** The work game (/api/work) and the wallet (/api/wallet): company news from Alpaca with the keys in .env. */
-function workApi(env, getDb, getGame) {
-  let work = null;
-  return mount('work', async (req, res) => {
-    const path = (req.url ?? '').split('?')[0];
-    if (!path.startsWith('/api/work/') && path !== '/api/wallet') return false;
-    work ??= Promise.all([getDb(), getGame()]).then(([db, game]) => createWork({ db, env, authenticate: (r) => game.authenticate(r), log: (line) => console.log(line) }));
-    return (await work).handler(req, res);
-  });
-}
-
-/** Hearthvale: its character API (/api/mmo) and its worlds (WebSocket /mmo), run by the dev server. */
-function mmoApi(env, getDb, getGame) {
-  let mmo = null;
-  const get = () => (mmo ??= Promise.all([getDb(), getGame()]).then(([db, game]) => createMmo({ db, authenticate: (r) => game.authenticate(r), log: (line) => console.log(line) })));
-  const http = mount('mmo', async (req, res) => {
-    const path = (req.url ?? '').split('?')[0];
-    if (!path.startsWith('/api/mmo/')) return false;
-    return (await get()).handler(req, res);
-  });
-  const attach = (server) => {
-    server.httpServer?.on('upgrade', (req, socket, head) => {
-      if ((req.url ?? '').split('?')[0] !== '/mmo') return;
-      get().then((m) => m.handleUpgrade(req, socket, head));
-    });
-    server.httpServer?.on('close', () => mmo?.then((m) => m.close()));
-  };
-  return [http, { name: 'mmo-worlds', configureServer: attach, configurePreviewServer: attach }];
-}
-
-/** Breachline's rooms and matches (WebSocket /fps), run by the dev server. */
-function fpsRooms(getGame) {
-  const attach = (server) => {
-    const fps = createFps({ authenticate: async (req) => (await getGame()).authenticate(req), log: (line) => console.log(line) });
-    server.httpServer?.on('upgrade', (req, socket, head) => {
-      fps.handleUpgrade(req, socket, head);
-    });
-    server.httpServer?.on('close', () => fps.close());
-  };
-  return { name: 'fps-rooms', configureServer: attach, configurePreviewServer: attach };
-}
-
-/** Playing together: the room server on the same port, at /ws. */
-function realtime(env, getGame) {
-  const attach = (server) => {
-    const rt = createRealtime({
-      maxPlayers: Math.max(2, Math.min(8, Number(env.MAX_PLAYERS) || 4)),
-      log: (line) => server.config.logger.info(`[party] ${line}`, { timestamp: true }),
-      authenticate: async (req) => (await getGame()).authenticate(req)
-    });
-    getGame().then((game) => game.setPartyCheck((a, b) => rt.sameParty(a, b)));
-    server.httpServer?.on('upgrade', (req, socket, head) => {
-      // Vite's own HMR socket takes the other upgrades.
-      rt.handleUpgrade(req, socket, head);
-    });
-    server.httpServer?.on('close', () => rt.close());
-  };
-  return { name: 'realtime', configureServer: attach, configurePreviewServer: attach };
+  return { name: 'voice-files', configureServer: files, configurePreviewServer: files };
 }
 
 /** Serve Seoul's map tiles (`data/geo/seoul/tiles`, made by `npm run geo:seoul`) at `/geo/seoul/*`. */
@@ -433,12 +244,11 @@ export default defineConfig(({ mode }) => {
 
   // Dev saves levels in the repo; `vite preview` plays the built set like production.
   let levelDir = () => resolve('public', 'levels');
-  // One database for the accounts and the library (PGlite lets one opener use a folder).
-  // Kept on globalThis, not in this function: Vite re-runs the config when a server file it
-  // imports changes, and a second PGlite opened on the same folder overwrites the first one's
-  // write-ahead log (that corrupted data/postgres once).
-  const getDb = () => (globalThis.__gamoryDb ??= openDatabase({ url: env.DATABASE_URL ?? process.env.DATABASE_URL, dataDir: resolve('data'), log: (line) => console.log(line) }));
-  const getGame = gameServices({ ...process.env, ...env }, () => levelDir(), getDb);
+  const serverEnv = { ...process.env, ...env };
+  const voiceDir = resolve(env.VOICE_DIR ?? process.env.VOICE_DIR ?? resolve('public', 'audio', 'voice'));
+  // One database for the accounts and the library, for the dev server's whole life (PGlite lets one opener
+  // use a folder; a second one on the same folder once corrupted data/postgres): server/dev/hotServer.js.
+  const getDb = devDatabase(serverEnv);
 
   return {
     base: './',
@@ -468,58 +278,13 @@ export default defineConfig(({ mode }) => {
     optimizeDeps: { entries: ['**/*.html', '!apps/**'] },
     plugins: [
       circuitLab(),
-      // The AI bridge: the same handler the production server runs, with the key from .env.
-      mount('llm-bridge', aiBridge({ ...process.env, ...env }, { identify: async (req) => (await getGame()).authenticate(req) })),
       assetLibrary(),
       geoTiles(),
-      fileStores(),
-      modelStudio(env),
-      libraryApi(getDb),
-      // The home page's games: official (the level files) and published (the database).
-      (() => {
-        let store = null;
-        const getStore = async () =>
-          (store ??= new GamesStore(await getDb(), new JsonFileStore({ builtInDir: levelDir(), userDir: levelDir(), indexKey: 'campaign', label: 'level' }), {
-            packages: packageGames({ gamesDir: resolve('games'), releasesDir: resolve(env.RELEASES_DIR ?? 'releases') })
-          }));
-        let channels = null;
-        const getChannels = async () => (channels ??= new ChannelStore(await getDb(), await getStore()));
-        let learning = null;
-        const getLearning = async () => (learning ??= new LearningStore(await getDb()));
-        return [
-          mount('learning', learningHandler(getLearning, { authenticate: async (req) => (await getGame()).authenticate(req) })),
-          mount('games', gamesHandler(getStore, { authenticate: async (req) => (await getGame()).authenticate(req), canSeeDrafts: draftViewer({ env: { ...process.env, ...env }, allowLocal: true, authenticate: async (req) => (await getGame()).authenticate(req) }) })),
-          // Game packages: production releases at /releases/, and the admin's changes / deploy / rollback.
-          mount('releases', releasesHandler({ repo: resolve('.'), releasesDir: resolve(env.RELEASES_DIR ?? 'releases'), env: { ...process.env, ...env }, allowLocal: true, authenticate: async (req) => (await getGame()).authenticate(req), log: (line) => console.log(line) })),
-          mount('channels', channelHandler(getChannels, { authenticate: async (req) => (await getGame()).authenticate(req) })),
-          // The Game Studio (server/studio): the same handler as production; this machine is the admin when none is set.
-          mount('studio', (() => {
-            let studio = null;
-            const get = () =>
-              (studio ??= createStudio({
-                getDb,
-                repo: resolve('.'),
-                gamesDir: resolve('games'),
-                libraryRoot: resolve('library'),
-                publicDir: resolve('public'),
-                env: { ...process.env, ...env },
-                allowLocal: true,
-                authenticate: async (req) => (await getGame()).authenticate(req),
-                parentGate: { hasPin: async (account) => (await getLearning()).hasPin(account), check: async (account, key) => (await getLearning()).parentOf(account, key) },
-                log: (line) => console.log(line)
-              }));
-            return (req, res) => get().handler(req, res);
-          })())
-        ];
-      })(),
-      gameApi(getGame),
-      voiceStudio(env, getDb),
-      marketApi({ ...process.env, ...env }, getDb, getGame),
-      workApi({ ...process.env, ...env }, getDb, getGame),
-      ...mmoApi({ ...process.env, ...env }, getDb, getGame),
-      fpsRooms(getGame),
-      realtime({ ...process.env, ...env }, getGame),
-      { name: 'level-dir', configurePreviewServer: () => void (levelDir = () => resolve('dist', 'levels')) }
+      voiceFiles(voiceDir),
+      { name: 'level-dir', configurePreviewServer: () => void (levelDir = () => resolve('dist', 'levels')) },
+      // The server's API routes and live sockets — the same handlers the production server runs — hot: a
+      // save under server/ swaps the routes in place, no restart (server/dev/hotServer.js).
+      hotServer({ env: serverEnv, getDb, levelDir: () => levelDir(), voiceDir })
     ]
   };
 });

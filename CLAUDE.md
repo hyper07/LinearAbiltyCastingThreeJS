@@ -28,6 +28,11 @@ Open only the file the chosen record points to. Details: [docs/knowledge-base.md
 
 `npm test` (unit), `npm run build`, `BASE_URL=http://127.0.0.1:5173/ npm run test:e2e` with the dev server up.
 
+Server code is hot in `npm run dev`: a save under server/ swaps the API routes in place (server/dev/hotServer.js,
+routes in server/dev/routes.js) — no restart, sockets kept. Live sockets (realtime, fps, mmo) and server/db wait
+for a restart (`r` in the dev server). Never import server modules into vite.config.js statically — that brings
+back a full restart on every server save.
+
 Game packages (`games/<shortcode>/`, Kickrani = `g_cv2yrhrpv2`; each has a README file map — read it
 first): work on one game with `npm run game:dev -- <game>` (straight into its draft),
 `npm run game:test -- <game>` (its unit tests only) and `npm run game:smoke -- <game>` (one short
