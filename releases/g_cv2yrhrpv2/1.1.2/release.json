@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "code": "g_cv2yrhrpv2",
+  "id": "official:seoul",
+  "slug": "kickrani",
+  "title": "Kickrani",
+  "version": "1.1.2",
+  "api": 1,
+  "date": "2026-11-28T23:01:43.904Z",
+  "deployedBy": "kibaek (cli)",
+  "notes": "Heritage Run: starts on Sejong-daero just before the Sejongno junction, past Admiral Yi; finishes beside the stairs between the statues (1.9 km). Branch release/kickrani-1.1.0 (level roads still held back).",
+  "previous": "1.1.1",
+  "source": {
+    "mode": "commit",
+    "base": "726eb600fbd68c006dfd7efb34f41cdd08fe21e6",
+    "picks": [],
+    "head": "9f04f3d5a82f99d741ab736a2d55feccc75cb7a3"
+  },
+  "added": [
+    {
+      "hash": "726eb600fbd68c006dfd7efb34f41cdd08fe21e6",
+      "subject": "Kickrani draft: Heritage Run's start on Sejong-daero just before the Sejongno junction, past the admiral (1.9 km)",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T17:57:52-05:00"
+    },
+    {
+      "hash": "38e501f2608ee529e35ffff56050cddc710be9b4",
+      "subject": "Kickrani draft: Heritage Run's start line a little back on Sejong-daero, clear before the crossing by the admiral",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T17:54:33-05:00"
+    },
+    {
+      "hash": "fb04c2f124a39af355afe3336765d8ee826da9a0",
+      "subject": "Kickrani draft: Heritage Run starts on Sejong-daero beside Admiral Yi, heading south; finish beside the stairs on the square (2.0 km)",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T17:31:57-05:00"
+    }
+  ],
+  "entry": "game.js",
+  "css": [
+    "game.css"
+  ],
+  "files": [
+    {
+      "path": "game.css",
+      "bytes": 2345290,
+      "sha256": "f7327f926155d289f3b8ab147165b9f0d4e43caad47508152769a87f03442717"
+    },
+    {
+      "path": "game.js",
+      "bytes": 1982132,
+      "sha256": "201c3d9f286e5ecfe3854614699009ec5c411d591c47727f80425de442652f2c"
+    }
+  ],
+  "builtWith": {
+    "node": "v26.7.0",
+    "vite": "8.1.5"
+  },
+  "checks": {
+    "tests": {
+      "ok": true,
+      "files": 35
+    },
+    "smoke": null,
+    "forced": false
+  }
+}
