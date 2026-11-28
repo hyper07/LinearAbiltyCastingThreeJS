@@ -189,7 +189,8 @@ test('the bike courses on Seoul\'s real streets, by level: boulevards (Easy), av
       if (def.roads !== 'avenues') assert.ok(st.local >= 0.6, `${def.id}: ${Math.round(st.local * 100)}% on local streets`);
       // (a hill road's are linked bends more than square corners: ten or more over 30°, counted on their own below)
       if (def.mountain) assert.ok(st.turns.filter((t) => t.angle > Math.PI / 6).length >= 8, `${def.id}: ${st.turns.length} bends`);
-      else assert.ok(st.switches >= 4, `${def.id}: ${st.switches} left/right switches`);
+      // (the Heritage Run, one way from the admiral to the stairs, counts its corners only between its lines: three)
+      else assert.ok(st.switches >= (c.open && def.plaza ? 3 : 4), `${def.id}: ${st.switches} left/right switches`);
       if (def.roads !== 'avenues' && !def.mountain) assert.ok(st.sharp + st.switches >= 10, `${def.id}: ${st.sharp} sharp turns, ${st.switches} switches`);
       // never down a golmok narrower than ZIG_MIN_WIDTH (but for a course drawn along one on purpose)
       if (!def.minRoad) assert.equal(c.points.filter((p) => isSmall(p[3]) && (p[2] ?? 6) < ZIG_MIN_WIDTH - 0.01).length, 0, `${def.id}: down a golmok`);
@@ -199,8 +200,9 @@ test('the bike courses on Seoul\'s real streets, by level: boulevards (Easy), av
       // (a figure eight is two loops: up to 5.7 km; a short run round a square, from its own `min`)
       assert.ok(c.length > (def.min ?? 1800) && c.length < (def.eight ? 5700 : 3300), `${def.id}: ${Math.round(c.length)} m`);
       assert.ok(st.small <= 0.4, `${def.id}: ${Math.round(st.small * 100)}% residential lanes`);
-      // (one way from a grid in the fountain, round the admiral's plinth at once: the Palace Run's start is where the user put it)
-      if (!def.open) assert.ok(st.firstCorner >= 250, `${def.id}: ${Math.round(st.firstCorner)} m to the first corner`);
+      // (a grid in the fountain in front of the admiral goes round his plinth within 50 m, as the square is laid out; the
+      // Palace Run's one-way start is where the user put it)
+      if (!def.open) assert.ok(st.firstCorner >= (def.plaza ? 40 : 250), `${def.id}: ${Math.round(st.firstCorner)} m to the first corner`);
       // (the Palace Run, one way round the palace, is the user's own route: Easy for its traffic and bots, not its shape)
       if (def.level === 'easy' && !def.open) assert.ok(st.sharp <= 4 && st.small === 0 && st.wide >= 0.72, `${def.id}: an Easy loop (${st.sharp} sharp, ${Math.round(st.wide * 100)}% wide)`);
     } else if (def.level === 'easy') {
