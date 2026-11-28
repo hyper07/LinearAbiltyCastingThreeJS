@@ -103,8 +103,8 @@ test('the squares\' lanes are streets for the planner, joined to the real roads 
   assert.ok(!joins.some((r) => r.pts[2] === -101), 'not onto a footpath');
   // a course that rides the square says so, and its countdown sweeps round the admiral
   const runs = BIKE_COURSES.filter((c) => c.plaza?.includes('gwanghwamun'));
-  assert.deepEqual(runs.map((c) => c.id).sort(), ['fountainrun', 'gyeongbok8']);
-  for (const c of runs) assert.equal(c.sweep, 'yisunsin');
+  assert.deepEqual(runs.map((c) => c.id).sort(), ['fountainrun', 'gyeongbok8', 'heritage']);
+  for (const c of runs.filter((c) => c.id !== 'heritage')) assert.equal(c.sweep, 'yisunsin');
 });
 
 test('the monuments larger than life, their solids to match; the fountain big, between the admiral and King Sejong, on the paving', () => {

@@ -981,7 +981,7 @@ export class Race {
     const w = Math.max(6, (p[2] ?? 8) + 2);
     // A point-to-point course: a big gantry at its start (the tower plaza) and another over its finish line below.
     this.gate = this._gate(c.open ? c.startI : 0, 'START · 출발', Boolean(c.open));
-    this.finishGate = c.open ? this._gate(c.finishI, 'FINISH · 결승', true) : null;
+    this.finishGate = c.open ? this._gate(c.finishI, 'FINISH', true) : null;
     this._turns();
     this._cornerBoards();
     this._shortcutSigns();
@@ -1417,7 +1417,7 @@ export class Race {
         // (a gantry's start lights: red to green)
         this.gate?.userData.lamp?.emissive.set('#2bff6a');
         // (a loop's one gantry is its finish line now — and the podium's backdrop at the end)
-        if (!this.course.open) this._gateLabel(this.gate, 'FINISH · 결승');
+        if (!this.course.open) this._gateLabel(this.gate, 'FINISH');
       }
     } else if (this.count > -0.8) {
       this.count -= dt;
@@ -4017,7 +4017,7 @@ export class Race {
     const walls = c.walls;
     const y = this.g.surfaceAt(p[0], p[1]);
     // (a loop's gantry reads FINISH behind the podium, however the race got here)
-    if (this.course && !this.course.open && this.gate) this._gateLabel(this.gate, 'FINISH · 결승');
+    if (this.course && !this.course.open && this.gate) this._gateLabel(this.gate, 'FINISH');
     this.podium = new Podium(this.g.scene, { x: p[0], y, z: p[1], heading: hd, sweep: (x0, z0, x1, z1) => walls?.sweep(x0, z0, x1, z1, 0.4)?.t ?? 1 });
     this.podium.stand(top.map((r) => ({ view: r.view, me: r.me })));
     this.podiumIds = top.map((r) => r.id);

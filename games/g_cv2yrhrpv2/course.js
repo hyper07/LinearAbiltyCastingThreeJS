@@ -76,11 +76,13 @@ export const BIKE_COURSES = [
   // and right in turn, through points of their own.
   {
     id: 'heritage', level: 'medium', name: 'Gwanghwamun Heritage Run', ko: '광화문 역사 코스', x: -200, z: -350, r: 400, kind: 'Palace', zigzag: true,
-    text: 'Round the heart of old Seoul: down Sejong-daero past the square, the Sejong Center and Cheonggye Plaza to Seoul Plaza, along Deoksugung\'s stone-wall road and up through Jeongdong, back by Saemunan-ro and round in front of the Gwanghwamun gate.',
-    // (drawn along the big roads where the run goes; with the traffic: down the square's west side, up its east)
+    text: 'Round the heart of old Seoul from Gwanghwamun Square, its start and finish between King Sejong and Admiral Yi: up the square to the gate, down Sejong-daero past the Sejong Center and Cheonggye Plaza to Seoul Plaza, along Deoksugung\'s stone-wall road and up through Jeongdong, back by Saemunan-ro and up the square past the admiral.',
+    // (the start and finish line on the square's paving between the two statues — in the fountain's walkway, King
+    // Sejong ahead and the admiral behind — where the road map has no road: `plaza`. Up the square to its north end,
+    // right onto Sajik-ro and right again down Sejong-daero, never turning round in the road; with the traffic down it.)
     // (its stone-wall road is narrower than a zig-zag's lanes, and kept for being what it is: `minRoad`)
-    roads: 'avenues', beside: 0.5, max: 4000, startAt: [-77, -880], minRoad: 4,
-    via: [[-60, -850], [-77, -700], [-77, -150], [-210, 157], [-395, 0], [-330, -260], [-310, -400], [-200, -428], [-60, -600]]
+    roads: 'avenues', beside: 0.5, max: 4200, startAt: [-103, -615], minRoad: 4, plaza: ['gwanghwamun'],
+    via: [[-103, -640], [-112, -850], [-77, -700], [-77, -150], [-210, 157], [-395, 0], [-330, -260], [-310, -400], [-200, -428], [-123, -505]]
   },
   {
     id: 'banpo', level: 'medium', name: 'Banpo Riverside', ko: '반포 한강', x: 2450, z: 6300, r: 400, kind: 'River', zigzag: true,
