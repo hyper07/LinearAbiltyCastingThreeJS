@@ -21,8 +21,8 @@ export const SQUARE = {
   fountain: {
     // in front of the admiral, south of his plinth (the turtle ship at its north end): the central walkway's
     // middle line (the racing lane runs up it) and the field's south and north ends
-    x: -104,
-    z0: -466,
+    x: -106,
+    z0: -464,
     z1: -524,
     // the walkway between the two fields (the tall rows stand along its edges)
     walk: 16,

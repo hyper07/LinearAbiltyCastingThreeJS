@@ -40,7 +40,7 @@ export const BIKE_COURSES = [
     roads: 'avenues', min: 2500, max: 4500, plaza: ['gwanghwamun', 'cheongwadae'], sweep: 'yisunsin',
     // (Hyoja-ro's foot to Sajik-ro's eastbound carriageway: the left turn the map leaves out)
     links: [[[-322.5, -1058.1], [-321, -1043.2]]],
-    via: [[-104, -462], [-122, -582], [-120, -712], [-100, -940], [20, -1035], [160, -1200], [200, -1600], [140, -1900], [-165, -2040], [-268, -2200], [-345, -2040], [-372, -1700], [-345, -1250], [-250, -1030], [-102, -925], [-116, -760], [-120.5, -625]]
+    via: [[-106, -462], [-123, -582], [-120, -712], [-100, -940], [20, -1035], [160, -1200], [200, -1600], [140, -1900], [-165, -2040], [-268, -2200], [-345, -2040], [-372, -1700], [-345, -1250], [-250, -1030], [-102, -925], [-116, -760], [-120.5, -625]]
   },
   { id: 'gwanghwamun', level: 'easy', name: 'Gwanghwamun Avenues', ko: '광화문', x: 159, z: -818, r: 350, kind: 'Avenue', text: 'Ten lanes past the palace gate and the glass towers of Jongno, under the mountains.' },
   { id: 'dongdaemun', level: 'easy', name: 'Dongdaemun Market', ko: '동대문', x: 2263, z: 475, r: 350, kind: 'Market', text: 'Round the old East Gate and the night markets, buses and delivery scooters everywhere.' },
@@ -83,7 +83,7 @@ export const BIKE_COURSES = [
     // the road; with the traffic down it. `eight`: the square's lane from the admiral to the stairs is ridden twice.)
     // (its stone-wall road is narrower than a zig-zag's lanes, and kept for being what it is: `minRoad`)
     roads: 'avenues', beside: 0.5, min: 2000, max: 4500, minRoad: 4, plaza: ['gwanghwamun'],
-    via: [[-114, -530], [-120.5, -640], [-112, -850], [-77, -700], [-77, -150], [-210, 157], [-395, 0], [-330, -260], [-310, -400], [-200, -428], [-104, -490], [-122, -582], [-120, -722]]
+    via: [[-112, -530], [-120.5, -640], [-112, -850], [-77, -700], [-77, -150], [-210, 157], [-395, 0], [-330, -260], [-310, -400], [-200, -428], [-106, -490], [-123, -582], [-120, -722]]
   },
   {
     id: 'banpo', level: 'medium', name: 'Banpo Riverside', ko: '반포 한강', x: 2450, z: 6300, r: 400, kind: 'River', zigzag: true,
@@ -137,10 +137,10 @@ export const BIKE_COURSES = [
     // square before the statue; the statue ahead up the square and again coming back along Saemunan-ro)
     id: 'fountainrun', level: 'medium', name: 'Gwanghwamun Fountain Run', ko: '광화문 분수 런', x: -200, z: -660, r: 350, kind: 'Square', ring: true,
     text: 'Start and finish in the fountain show in front of the giant Admiral Yi on Gwanghwamun Square: up the walkway between its jets, round his plinth, past the stairs down and King Sejong toward the gate, off by the Sejong Center along Sajik-ro 8-gil, down the winding lane through Doryeom-dong, and back along Saemunan-ro to the admiral.',
-    beside: 0.12, min: 1000, max: 2400, startAt: [-104, -470], plaza: ['gwanghwamun'], sweep: 'yisunsin',
+    beside: 0.12, min: 1000, max: 2400, startAt: [-106, -470], plaza: ['gwanghwamun'], sweep: 'yisunsin',
     // (the lane down from Doryeom-dong comes out on Saemunan-ro's westbound carriageway: across to the eastbound one)
     links: [[[-259, -439], [-243, -425]]],
-    via: [[-104, -490], [-122, -582], [-120, -712], [-225, -879], [-305, -868], [-283, -651], [-264, -510], [-213, -426]]
+    via: [[-106, -490], [-123, -582], [-120, -712], [-225, -879], [-305, -868], [-283, -651], [-264, -510], [-213, -426]]
   },
   {
     // (round the 63 Building on its own: past its south side, up 63-ro under its east face, along the river under its

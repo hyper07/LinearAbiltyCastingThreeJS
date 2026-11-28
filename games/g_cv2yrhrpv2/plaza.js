@@ -57,16 +57,16 @@ export const PLAZAS = [
     // straight at the admiral, round his turtle ship and plinth on their west, past the stairs down under the square,
     // past King Sejong's pedestal on its west, a gentle weave between the planters, out toward the gate
     lane: [
-      [-104, -457], [-104, -475], [-104, -495], [-104, -514], [-108, -522], [-116, -532], [-123, -543], [-125, -556], [-124.5, -570],
-      [-122, -582], [-120.5, -595], [-120.5, -610], [-120.5, -625], [-120.5, -640], [-120.5, -655], [-120.5, -670], [-120.5, -685],
-      [-120.5, -700], [-120, -722], [-116, -745], [-110, -790], [-114, -835], [-108, -880], [-102, -925], [-98, -962]
+      [-106, -457], [-106, -475], [-106, -495], [-106, -510], [-108, -520], [-112, -530], [-117, -540], [-121, -550], [-123.5, -560],
+      [-124, -570], [-123, -582], [-121, -595], [-120.5, -610], [-120.5, -625], [-120.5, -640], [-120.5, -655], [-120.5, -670],
+      [-120.5, -685], [-120.5, -700], [-120, -722], [-116, -745], [-110, -790], [-114, -835], [-108, -880], [-102, -925], [-98, -962]
     ],
     width: 14,
     // where the lane meets the roads ([its point, the road's point]): from its south end onto Jongno westbound
     // and from Saemunan-ro eastbound (across the crossing); from its north end onto Sajik-ro eastbound (to
     // Yulgok-ro) and westbound (along the front of the gate's junction); from its bend by the Sejong Center's
     // north end onto Sajik-ro 8-gil, west
-    joins: [[0, [-96, -445]], [0, [-96, -428]], [-1, [-95, -984]], [-1, [-101, -997]], [22, [-145, -887]]],
+    joins: [[0, [-96, -445]], [0, [-96, -428]], [-1, [-95, -984]], [-1, [-101, -997]], [23, [-145, -887]]],
     // the admiral's plinth (its broad lowest step), the turtle ship's base, King Sejong's pedestal (the scan's,
     // 11.4 × 10.6 m) — all at SQUARE.scale, as skyline.js draws them — and the stairs' parapet between them
     solids: [rect(ADM.x, ADM.z, 13 * MS, 13 * MS), rect(ADM.x, ADM.z + 9.6 * MS, 3.2 * MS, 6.4 * MS), rect(SJ.x, SJ.z, 11.4 * MS, 10.6 * MS), rect(ST.x, ST.z, ST.w, ST.d)],
@@ -81,7 +81,7 @@ export const PLAZAS = [
     ],
     // stone bollards along the lane's edges (from, to: indices of the lane's points), every `every` metres — none
     // through the fountain, nor where a course turns off it (by the Sejong Center's north end, its north end)
-    bollards: { runs: [[18, 21]], every: 6, off: 8 },
+    bollards: { runs: [[19, 22]], every: 6, off: 8 },
     // what lies over the paving and hides it: the fountain's wet floor (fountain.js: its fields, their outer rows and
     // a margin; a metre inside its edges) — no paving drawn under it
     // and the stairwell (its own floor, below)
