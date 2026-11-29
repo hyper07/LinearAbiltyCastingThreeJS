@@ -216,6 +216,15 @@ function servedFolders() {
 }
 
 /**
+ * What the dev server must never hand out, now that it listens on every network: Vite's own list (.env, keys,
+ * .git) and the accounts database and everything else in data/ (data/geo is served on its own at /geo/seoul),
+ * Claude's settings, the private reference pictures and source material.
+ */
+function privateFiles() {
+  return ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', ...['data', '.claude', 'images', 'images2', 'source'].map((d) => `${resolve(d)}/**`)];
+}
+
+/**
  * `npm run game:dev -- <game>` sets GAME_DEV=<code>: the dev server then stops watching the
  * other game packages' folders (and the legacy games under src/ that the platform shell does
  * not need to reload for), so a save in this game reloads in a moment.
@@ -253,10 +262,12 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     server: {
-      host: '127.0.0.1',
+      // Every network, so the dev server can be reached from other machines (a phone on the Wi-Fi, or from outside
+      // through the router's port forward); `fs.deny` keeps what must never leave this machine from being served.
+      host: '0.0.0.0',
       port: 5173,
       open: false,
-      fs: { allow: servedFolders() },
+      fs: { allow: servedFolders(), deny: privateFiles() },
       watch: {
         // The asset library is gigabytes of files nobody edits by hand, and a
         // saved level must not reload the page out from under the editor.
