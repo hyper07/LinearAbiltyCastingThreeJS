@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { bronzeMaterial } from './admiral.js';
 import { yiStatue, goldMaterial } from './yiStatue.js';
 import { sejongStatue, sejongMaterial } from './sejongStatue.js';
+import { createKoreanFortress } from './gwanghwamunGate.js';
+
+/** Gwanghwamun Gate's model (gwanghwamunGate.js: 18 m across its base) at the real gate's size. */
+const GATE_SCALE = 2;
 import { Fountain } from './fountain.js';
 import { PlazaView, PLAZA_LIFT, inPlazaLane } from './plaza.js';
 import { SQUARE } from './square.js';
@@ -774,52 +778,19 @@ function terrace(g, m, w, d, h, y, { rail = true, steps = true } = {}) {
 }
 
 /**
- * Gyeongbokgung: the Gwanghwamun gate — its coursed granite base with three arched gateways (the middle
- * one the king's, the widest), a low parapet round the top, and the two-storey pavilion of red columns
- * and painted beams under two hipped roofs of grey tiles — and, up the palace's axis, Geunjeongjeon,
+ * Gyeongbokgung: the Gwanghwamun gate (the user's model, gwanghwamunGate.js) — and, up the palace's axis, Geunjeongjeon,
  * the throne hall: a two-tier granite terrace with stone balustrades and steps, the hall's two storeys of
  * red columns and lattice doors, its double roof swept up at the corners, the eaves painted beneath.
  * Both face south. Drawn where the register has only their low blocks (skipAt).
  */
 function palace(l, ground) {
   const m = hanokMats();
-  const dark = new THREE.MeshLambertMaterial({ color: '#2a2624' });
   const g = new THREE.Group();
   const base = ground(l.x, l.z);
-  // the gate
+  // the gate: the user's model (gwanghwamunGate.js) — its granite base and arched way through, the two-tier pavilion
+  // of red columns and painted beams under swept roofs — turned to face south, at the real gate's size (36 m across)
   const gate = new THREE.Group();
-  const block = stoneBox(34, 7.5, 14, m.stone);
-  block.position.y = 3.75;
-  gate.add(block);
-  for (const ax of [-9.5, 0, 9.5]) {
-    const wide = ax === 0 ? 5 : 4.2;
-    for (const face of [1, -1]) {
-      // an arched gateway: the dark way through, its top a half circle, a lighter stone frame round it
-      const frame = new THREE.Mesh(new THREE.CircleGeometry(wide / 2 + 0.6, 16, 0, Math.PI), m.mortar);
-      const frameLo = new THREE.Mesh(new THREE.PlaneGeometry(wide + 1.2, 4.2), m.mortar);
-      const arch = new THREE.Mesh(new THREE.PlaneGeometry(wide, 4.2), dark);
-      const top = new THREE.Mesh(new THREE.CircleGeometry(wide / 2, 16, 0, Math.PI), dark);
-      frameLo.position.set(ax, 2.1, face * 7.02);
-      frame.position.set(ax, 4.2, face * 7.02);
-      arch.position.set(ax, 2.1, face * 7.04);
-      top.position.set(ax, 4.2, face * 7.04);
-      for (const o of [frame, frameLo, arch, top]) if (face < 0) o.rotation.y = Math.PI;
-      gate.add(frameLo, frame, arch, top);
-    }
-  }
-  // the parapet round the top of the base
-  for (const [w, d, x, z] of [[34, 0.6, 0, 6.7], [34, 0.6, 0, -6.7], [0.6, 14, 16.7, 0], [0.6, 14, -16.7, 0]]) {
-    const p = stoneBox(w, 1.1, d, m.stone);
-    p.position.set(x, 8.05, z);
-    gate.add(p);
-  }
-  const pav = new THREE.Group();
-  storey(pav, m, 19, 7.5, 3.4, 0, { bay: 3.8 });
-  roofOn(pav, m, 24, 12, 1.6, 3.6, { lift: 0.8, ridge: 1 });
-  storey(pav, m, 15, 5.5, 2.6, 4.6, { bay: 3.8 });
-  roofOn(pav, m, 23, 11.5, 3.6, 8, { lift: 1.2 });
-  pav.position.y = 7.5;
-  gate.add(pav);
+  createKoreanFortress(gate, { scale: GATE_SCALE, rotationY: Math.PI, ground: false });
   gate.position.set(l.gate.x - l.x, ground(l.gate.x, l.gate.z) - base, l.gate.z - l.z);
   // the throne hall on its terrace
   const hallG = new THREE.Group();
@@ -836,7 +807,7 @@ function palace(l, ground) {
   g.add(gate, hallG);
   // (larger than life, each about its own foot: LANDMARK_BOOST)
   const parts = [
-    { obj: gate, x: l.gate.x, z: l.gate.z, foot: [17, 7] },
+    { obj: gate, x: l.gate.x, z: l.gate.z, foot: [9 * GATE_SCALE, 6.5 * GATE_SCALE] },
     { obj: hallG, x: l.hall.x, z: l.hall.z, foot: [25, 20] }
   ];
   return { group: g, mats: [], base: [], lit: [m.walls, m.under], fogged: true, parts };
