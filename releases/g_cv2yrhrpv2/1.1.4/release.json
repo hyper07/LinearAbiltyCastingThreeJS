@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "code": "g_cv2yrhrpv2",
+  "id": "official:seoul",
+  "slug": "kickrani",
+  "title": "Kickrani",
+  "version": "1.1.4",
+  "api": 1,
+  "date": "2026-11-29T00:32:53.053Z",
+  "deployedBy": "kibaek (cli)",
+  "notes": "Gwanghwamun Gate is the user's own model (korean_fortress.js), facing south at the real gate's size. Branch release/kickrani-1.1.0 (level roads still held back).",
+  "previous": "1.1.3",
+  "source": {
+    "mode": "commit",
+    "base": "b5d8defe74ed33696a73d1dfb6362d64ae763ea7",
+    "picks": [],
+    "head": "46bc0c96338b90a452fdf8b90a93c592da64e3cf"
+  },
+  "added": [
+    {
+      "hash": "b5d8defe74ed33696a73d1dfb6362d64ae763ea7",
+      "subject": "Kickrani: Gwanghwamun Gate is the user's model (korean_fortress.js → gwanghwamunGate.js)",
+      "author": "Kibaek Kim",
+      "date": "2026-11-28T19:32:42-05:00"
+    }
+  ],
+  "entry": "game.js",
+  "css": [
+    "game.css"
+  ],
+  "files": [
+    {
+      "path": "game.css",
+      "bytes": 2345290,
+      "sha256": "f7327f926155d289f3b8ab147165b9f0d4e43caad47508152769a87f03442717"
+    },
+    {
+      "path": "game.js",
+      "bytes": 1990556,
+      "sha256": "93c2f912d06ea39f9436666fcb90249456c61c5d1b352ef4a23dca85c055c5c7"
+    }
+  ],
+  "builtWith": {
+    "node": "v26.7.0",
+    "vite": "8.1.5"
+  },
+  "checks": {
+    "tests": {
+      "ok": true,
+      "files": 35
+    },
+    "smoke": null,
+    "forced": false
+  }
+}
