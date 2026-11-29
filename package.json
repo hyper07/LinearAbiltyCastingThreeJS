@@ -12,6 +12,8 @@
     "preview": "vite preview",
     "start": "node --disable-warning=ExperimentalWarning server/server.js",
     "serve": "node server/server.js",
+    "serve:prod": "sh scripts/serve-production.sh",
+    "serve:prod:stop": "sh scripts/serve-production.sh stop",
     "test": "node --test \"tests/unit/**/*.test.mjs\" \"games/*/tests/**/*.test.mjs\" && node scripts/circuitlab.mjs test",
     "test:e2e": "node tests/e2e/run.mjs",
     "fetch-characters": "node scripts/fetch-character-models.mjs",
