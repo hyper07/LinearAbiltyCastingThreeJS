@@ -57,15 +57,15 @@ function stoneTexture() {
     for (let col = -1; col < 5; col++) {
       const x = col * bw + (row % 2 ? bw / 2 : 0);
       const y = row * bh;
-      const v = 222 + Math.floor(r() * 30);
+      const v = 238 + Math.floor(r() * 14);
       g.fillStyle = grey(v);
       g.fillRect(x, y, bw, bh);
-      g.fillStyle = 'rgba(0,0,0,0.04)';
+      g.fillStyle = 'rgba(0,0,0,0.02)';
       g.fillRect(x, y + bh - 10, bw, 10); // a block's lower edge a shade darker
     }
   }
-  g.strokeStyle = grey(172);
-  g.lineWidth = 3;
+  g.strokeStyle = grey(208);
+  g.lineWidth = 2;
   for (let row = 0; row < 4; row++) {
     g.beginPath();
     g.moveTo(0, row * bh);
@@ -79,8 +79,8 @@ function stoneTexture() {
       g.stroke();
     }
   }
-  for (let i = 0; i < 2600; i++) {
-    g.fillStyle = `rgba(${r() < 0.5 ? '90,84,72' : '255,255,255'},${0.05 + r() * 0.1})`;
+  for (let i = 0; i < 1400; i++) {
+    g.fillStyle = `rgba(${r() < 0.5 ? '90,84,72' : '255,255,255'},${0.03 + r() * 0.06})`;
     g.fillRect(r() * 512, r() * 512, 1 + r() * 2, 1 + r() * 2);
   }
   return tex(c);
@@ -128,10 +128,10 @@ function doorTexture() {
   g.fillRect(0, 0, 256, 256);
   const planks = 12;
   for (let i = 0; i < planks; i++) {
-    const v = 215 + Math.floor(r() * 35);
+    const v = 232 + Math.floor(r() * 22);
     g.fillStyle = grey(v);
     g.fillRect((i * 256) / planks, 0, 256 / planks, 256);
-    g.fillStyle = 'rgba(0,0,0,0.35)';
+    g.fillStyle = 'rgba(0,0,0,0.22)';
     g.fillRect((i * 256) / planks, 0, 1.5, 256);
   }
   g.fillStyle = 'rgba(0,0,0,0.25)';
@@ -157,6 +157,38 @@ function signTexture() {
   g.fillText('門', 195, 168);
   g.fillText('化', 512, 168);
   g.fillText('光', 829, 168);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+
+/** The dark band along the pavilion platform's front: black, with a row of white square lattice panels (13 of them across 17.6 m). */
+function bandTexture() {
+  const [c, g] = canvas(2048, 128);
+  g.fillStyle = '#25272b';
+  g.fillRect(0, 0, 2048, 128);
+  const n = 13;
+  const w = 2048 / n;
+  for (let i = 0; i < n; i++) {
+    const x = i * w + w / 2;
+    g.fillStyle = '#ece9e1';
+    g.fillRect(x - 50, 22, 100, 84);
+    g.strokeStyle = '#7d7466';
+    g.lineWidth = 3;
+    g.strokeRect(x - 42, 30, 84, 68);
+    if (i % 3 === 1) {
+      g.lineWidth = 3; // a lattice panel
+      for (let k = -30; k <= 30; k += 15) {
+        g.beginPath(); g.moveTo(x + k, 32); g.lineTo(x + k, 96); g.stroke();
+        g.beginPath(); g.moveTo(x - 40, 64 + k); g.lineTo(x + 40, 64 + k); g.stroke();
+      }
+    } else {
+      g.fillStyle = '#c86a58';
+      g.beginPath(); g.arc(x, 64, 14, 0, Math.PI * 2); g.fill();
+    }
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -219,6 +251,8 @@ export function gwanghwamunGate({ scale = 1 } = {}) {
       roof: [surfaces.roof, [1.2, 1.2], true],
       door: [surfaces.door, [2.4, 2.4], false]
     };
+    // what the real gate looks like by night and day: near-white granite, vermilion doors, near-black roof tiles
+    const tint = { stone_light: 0xf4f1ea, stone: 0xefece4, door: 0xd8562a, roof: 0x252b31, roof_hi: 0x363c43 };
     const done = new Map(); // a material is cloned once: its parts share it, so they merge
     let sign = null;
     m.traverse((o) => {
@@ -229,16 +263,33 @@ export function gwanghwamunGate({ scale = 1 } = {}) {
       o.receiveShadow = true;
       if (name === 'cream') sign = o;
       const p = plan?.[name];
-      if (!p) return;
+      if (!p) {
+        if (tint[name]) {
+          if (!done.has(name)) done.set(name, Object.assign(o.material.clone(), { color: new THREE.Color(tint[name]) }));
+          o.material = done.get(name);
+        }
+        return;
+      }
       project(o, p[1], p[2]);
       if (!done.has(name)) {
         const mat = o.material.clone();
+        if (tint[name]) mat.color.set(tint[name]);
         mat.map = p[0];
-        // the model's roof planes face down (seen from above they are culled, and the roofs read as a lattice of rafters)
-        if (p[2]) mat.side = THREE.DoubleSide;
+        // (the model's roofs are single sheets facing up: seen from below, as the race camera does, they were
+        // culled and the sky showed through — the underside is below, a second mesh painted as the eaves)
         done.set(name, mat);
       }
       o.material = done.get(name);
+      if (p[2]) {
+        if (!done.has('eave')) done.set('eave', new THREE.MeshStandardMaterial({ color: 0x3f8062, roughness: 0.8, metalness: 0, flatShading: true, side: THREE.BackSide }));
+        const under = new THREE.Mesh(o.geometry, done.get('eave'));
+        under.castShadow = false;
+        under.receiveShadow = true;
+        o.parent.add(under);
+        under.position.copy(o.position);
+        under.quaternion.copy(o.quaternion);
+        under.scale.copy(o.scale);
+      }
     });
     for (const o of drop) o.removeFromParent();
     // the lettering, a hair in front of the model's cream plate (model space: Z up, front toward −Y)
@@ -250,6 +301,12 @@ export function gwanghwamunGate({ scale = 1 } = {}) {
       board.position.set(c.x, box.min.y - 0.01, c.z);
       board.castShadow = false;
       m.add(board);
+    }
+    if (surfaces) {
+      const band = new THREE.Mesh(new THREE.PlaneGeometry(17.6, 0.5), new THREE.MeshStandardMaterial({ map: bandTexture(), roughness: 0.8, metalness: 0 }));
+      band.rotation.x = Math.PI / 2; // (faces −Y like the board)
+      band.position.set(0, -3.03, 4.65); // the pavilion platform's front face is y = −3, its top z 4.9
+      m.add(band);
     }
     // Z-up → Y-up, its front (−Y) to +z
     m.rotation.x = -Math.PI / 2;
