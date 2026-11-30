@@ -609,7 +609,9 @@ function wallBox(w, h, d, mat, per = 4) {
   const uv = g.attributes.uv;
   const p = g.attributes.position;
   for (let i = 0; i < uv.count; i++) {
-    const along = Math.abs(Math.abs(p.getX(i)) - w / 2) < 1e-3 ? p.getZ(i) + d / 2 : p.getX(i) + w / 2;
+    // along the face: the ends (±x faces) run along z, the long faces (±z) along x — by the face's normal: every
+    // vertex of a long face is at |x| = w/2, so choosing by position gave each long face one column of the texture
+    const along = Math.abs(g.attributes.normal.getX(i)) > 0.5 ? p.getZ(i) + d / 2 : p.getX(i) + w / 2;
     uv.setXY(i, along / per, (p.getY(i) + h / 2) / h);
   }
   return new THREE.Mesh(g, mat);
