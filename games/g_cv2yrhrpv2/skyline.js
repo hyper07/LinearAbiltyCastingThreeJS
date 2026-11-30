@@ -3,6 +3,7 @@ import { bronzeMaterial } from './admiral.js';
 import { yiStatue, goldMaterial } from './yiStatue.js';
 import { sejongStatue, sejongMaterial } from './sejongStatue.js';
 import { gwanghwamunGate } from './gwanghwamunGate.js';
+import { palaceCourts } from './palaceCourts.js';
 
 /** Gwanghwamun Gate's model (gwanghwamunGate.js: its stone front 27 m across, 11.4 m to the ridge) at about the real gate's size. */
 const GATE_SCALE = 1.5;
@@ -800,16 +801,18 @@ function palace(l, ground) {
   storey(hallG, m, 25, 16, 3.6, 10.6, { bay: 5 });
   roofOn(hallG, m, 36, 26, 7.2, 14.6, { lift: 1.8 });
   hallG.position.set(l.hall.x - l.x, ground(l.hall.x, l.hall.z) - base, l.hall.z - l.z);
+  // the gates, corridors, yards, stream and south wall between them (palaceCourts.js), at their true size
+  const courts = palaceCourts({ kit: { roofOn, storey, stoneBox, wallBox, canvasTex }, m, ground, origin: { x: l.x, z: l.z }, base });
   // (hundreds of columns, posts, arches and roofs: one mesh a material for each — drawcost.js)
   mergeStatic(gate);
   mergeStatic(hallG);
-  g.add(gate, hallG);
+  g.add(gate, hallG, courts.group);
   // (larger than life, each about its own foot: LANDMARK_BOOST)
   const parts = [
     { obj: gate, x: l.gate.x, z: l.gate.z, foot: [13.4 * GATE_SCALE, 6 * GATE_SCALE] },
     { obj: hallG, x: l.hall.x, z: l.hall.z, foot: [25, 20] }
   ];
-  return { group: g, mats: [], base: [], lit: [m.walls, m.under], fogged: true, parts };
+  return { group: g, mats: [], base: [], lit: [m.walls, m.under, ...courts.mats], fogged: true, parts };
 }
 
 /**
