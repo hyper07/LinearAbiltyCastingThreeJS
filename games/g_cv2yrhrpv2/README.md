@@ -88,6 +88,7 @@ module** as one exported constant (`SCOOT`, `CAR`, `BIKE`, `ITEMS`, `OIL`, `SMOK
 | `gwanghwamunGate.js` | Gwanghwamun Gate: the user's own model (gwanghwamun_threejs_corrected.glb → public/models/landmarks/gwanghwamun.glb), stood Z-up → Y-up, its ground slab left out; texture coordinates made in code, drawn-at-load granite / roof-tile / door textures, the 光化門 signboard lettering, the dark panel band, and the real gate's colours (white granite, vermilion doors, near-black tiles over green eaves) |
 | `fountain.js` | the Gwanghwamun fountain and its show (day and night) |
 | `square.js` | Gwanghwamun Square's one tuning block (`SQUARE`): the monuments' scale and places, the fountain's size and jets |
+| `palaceCourts.js` | Gyeongbokgung's axis behind Gwanghwamun, at the register's places: the south wall, Geumcheon and Yeongjegyo, Heungnyemun, the second yard, Geunjeongmun, the throne court, the corridors, the stone path; skyline.js's palace() adds it, SeoulGame.js leaves out the register's blocks there (SKIP_IN) |
 | `plaza.js` | squares the courses ride through (Gwanghwamun Square, Cheong Wa Dae's drive): paving, lane, solids |
 | `fairground.js` | the Jamsil fun fair beside its course |
 | `hillwood.js` | woods beside hill roads |

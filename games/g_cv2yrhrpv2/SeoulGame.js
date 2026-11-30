@@ -28,6 +28,7 @@ import { readAlleys, readRoads } from './alleys.js';
 import { StreetTrees } from './trees.js';
 import { NightLights, LAMP_FIELD_GLSL } from './nightlights.js';
 import { Skyline, SKYLINE } from './skyline.js';
+import { SKIP_IN } from './palaceCourts.js';
 import { confetti } from '../../src/ui/pop.js';
 import './city.css';
 
@@ -280,6 +281,8 @@ const ORIGIN = { x: 198050, y: 551860 };
 const SKYLINE_SKIP = new Set(SKYLINE.map((l) => l.skip).filter(Boolean));
 /** …and by place, where the register's blocks have no name (the palace's gate and throne hall): their middles. */
 const SKYLINE_SKIP_AT = SKYLINE.flatMap((l) => l.skipAt ?? []);
+/** …and by area: the palace's corridors and inner gates (palaceCourts.js draws them), the register's low blocks inside these rectangles. */
+const SKYLINE_SKIP_IN = SKIP_IN;
 const PALETTE = { house: '#d8c9b4', apartment: '#e4e2dc', shop: '#d9cfc0', office: '#9fb0c0', public: '#d2c4b2', industry: '#b9b3a6', other: '#cfc8bc' };
 /** Quiet runs the city at 45 frames a second. */
 const POWER_PROFILE = { quietFps: 45 };
@@ -1104,6 +1107,7 @@ export class SeoulGame {
         minz = Math.min(minz, zs[i]);
         maxz = Math.max(maxz, zs[i]);
       }
+      if (b.height < 10 && SKYLINE_SKIP_IN.some(([x0, z0, x1, z1]) => (minx + maxx) / 2 > x0 && (minx + maxx) / 2 < x1 && (minz + maxz) / 2 > z0 && (minz + maxz) / 2 < z1)) continue;
       if (SKYLINE_SKIP_AT.some(([sx, sz]) => Math.abs((minx + maxx) / 2 - sx) < 10 && Math.abs((minz + maxz) / 2 - sz) < 10 && maxx - minx < 60)) continue;
       // It stands on the land: its top is its height above the ground at its middle; its walls reach down to the lowest corner.
       let low = Infinity;
