@@ -85,7 +85,7 @@ module** as one exported constant (`SCOOT`, `CAR`, `BIKE`, `ITEMS`, `OIL`, `SMOK
 | `admiral.js` | Admiral Yi in bronze (far/near) |
 | `yiStatue.js` | the supplied Admiral Yi sculpture (packed .bin) |
 | `sejongStatue.js` | King Sejong: the photo scan (CC BY 4.0, public/models/landmarks/king-sejong.glb), its pedestal's back closed |
-| `gwanghwamunGate.js` | Gwanghwamun Gate: the user's own model (gwanghwamun_threejs_corrected.glb → public/models/landmarks/gwanghwamun.glb), stood Z-up → Y-up, its ground slab left out |
+| `gwanghwamunGate.js` | Gwanghwamun Gate: the user's own model (gwanghwamun_threejs_corrected.glb → public/models/landmarks/gwanghwamun.glb), stood Z-up → Y-up, its ground slab left out; texture coordinates made in code, drawn-at-load granite / roof-tile / door textures, and the 光化門 signboard lettering |
 | `fountain.js` | the Gwanghwamun fountain and its show (day and night) |
 | `square.js` | Gwanghwamun Square's one tuning block (`SQUARE`): the monuments' scale and places, the fountain's size and jets |
 | `plaza.js` | squares the courses ride through (Gwanghwamun Square, Cheong Wa Dae's drive): paving, lane, solids |
