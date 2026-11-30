@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { bronzeMaterial } from './admiral.js';
 import { yiStatue, goldMaterial } from './yiStatue.js';
 import { sejongStatue, sejongMaterial } from './sejongStatue.js';
-import { createKoreanFortress } from './gwanghwamunGate.js';
+import { createGwanghwamun } from './gwanghwamunGate.js';
 
-/** Gwanghwamun Gate's model (gwanghwamunGate.js: 18 m across its base) at the real gate's size. */
-const GATE_SCALE = 2;
+/** Gwanghwamun Gate's model (gwanghwamunGate.js: its stone front 34 m across, as the real one) a little larger than life. */
+const GATE_SCALE = 1.25;
 import { Fountain } from './fountain.js';
 import { PlazaView, PLAZA_LIFT, inPlazaLane } from './plaza.js';
 import { SQUARE } from './square.js';
@@ -787,10 +787,11 @@ function palace(l, ground) {
   const m = hanokMats();
   const g = new THREE.Group();
   const base = ground(l.x, l.z);
-  // the gate: the user's model (gwanghwamunGate.js) — its granite base and arched way through, the two-tier pavilion
-  // of red columns and painted beams under swept roofs — turned to face south, at the real gate's size (36 m across)
+  // the gate: the user's model (gwanghwamunGate.js) — its granite front with three arched gateways and their red
+  // doors, the palace walls running off either side, the two-tier pavilion of red columns and painted beams under
+  // swept roofs, the 光化門 signboard — turned to face south
   const gate = new THREE.Group();
-  createKoreanFortress(gate, { scale: GATE_SCALE, rotationY: Math.PI, ground: false });
+  createGwanghwamun(gate, { scale: GATE_SCALE, ground: false, lights: false }).rotation.y = Math.PI;
   gate.position.set(l.gate.x - l.x, ground(l.gate.x, l.gate.z) - base, l.gate.z - l.z);
   // the throne hall on its terrace
   const hallG = new THREE.Group();
@@ -807,7 +808,7 @@ function palace(l, ground) {
   g.add(gate, hallG);
   // (larger than life, each about its own foot: LANDMARK_BOOST)
   const parts = [
-    { obj: gate, x: l.gate.x, z: l.gate.z, foot: [9 * GATE_SCALE, 6.5 * GATE_SCALE] },
+    { obj: gate, x: l.gate.x, z: l.gate.z, foot: [17 * GATE_SCALE, 6 * GATE_SCALE] },
     { obj: hallG, x: l.hall.x, z: l.hall.z, foot: [25, 20] }
   ];
   return { group: g, mats: [], base: [], lit: [m.walls, m.under], fogged: true, parts };
