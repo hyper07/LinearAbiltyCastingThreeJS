@@ -116,10 +116,33 @@ export async function run(browser) {
     await page.waitForTimeout(2500);
     const sea = await page.evaluate(() => {
       const g = window.arcademia;
-      return { map: g.map.id, realm: g.realm, kind: g.world.plan.kind, places: g.world.places.filter((p) => p.floor === 1).length, lessons: g.lessons.length, allSea: g.lessons.every((l) => l.realm === 'sea') };
+      return {
+        map: g.map.id, realm: g.realm, kind: g.world.plan.kind, places: g.world.places.filter((p) => p.floor === 1).length,
+        lessons: g.lessons.length, allSea: g.lessons.every((l) => l.realm === 'sea'), subjects: [...new Set(g.lessons.map((l) => l.subject))].sort().join()
+      };
     });
     t.check('the Lagoon opens: sea realm, island 1 with its villas', sea.map === 'lagoon' && sea.realm === 'sea' && sea.kind === 'lagoon' && sea.places >= 9, JSON.stringify(sea));
-    t.check('the Lagoon teaches its own 42 sea lessons', sea.lessons === 42 && sea.allSea, JSON.stringify(sea));
+    // The Lagoon teaches its own subjects (Measures & Money, Geography, Ocean Science) once LIVE.sea is on
+    // (content/subjects.js); until then it borrows the mountain's lessons.
+    if (sea.allSea) t.check('the Lagoon teaches its own 42 lessons: measures, geography and ocean', sea.lessons === 42 && sea.subjects === 'geography,measures,ocean', JSON.stringify(sea));
+    else t.check('the Lagoon borrows the mountain\'s lessons until its own subjects go live', sea.subjects === 'history,math,physics', JSON.stringify(sea));
+    // Its own subjects in its three schools (live, or previewed on the dev server: arcademiaPreviewWorld).
+    const seaPreviewed = !sea.allSea && (await page.evaluate(() => Boolean(window.arcademiaPreviewWorld?.('sea'))));
+    if (sea.allSea || seaPreviewed) {
+      await page.waitForTimeout(1500);
+      for (const [slot, subject, species, title] of [['math', 'measures', 'penguin', /What Are the Coins Worth/], ['history', 'geography', 'octopus', /Reading the Island Map/], ['physics', 'ocean', 'seal', /Fish or Not a Fish/]]) {
+        await page.evaluate((s) => window.arcademia.enter(s, 1), slot);
+        const ok = await until(page, ([sub, sp]) => window.arcademia.mode === 'lesson' && window.arcademia.lesson?.subject === sub && window.arcademia.lesson?.teacher?.species === sp, [subject, species], 20000);
+        const listed = await page.evaluate(() => document.querySelector('.arcademia, body').textContent);
+        t.check(`the Lagoon's ${slot} school teaches ${subject}, with its ${species} teacher, and lists its island-1 lessons`, ok && title.test(listed));
+        await page.evaluate(() => window.arcademia.leaveLesson());
+        await page.waitForTimeout(600);
+      }
+      if (seaPreviewed) {
+        await page.evaluate(() => window.arcademiaPreviewWorld('sea', false));
+        await page.waitForTimeout(1500);
+      }
+    }
     await page.evaluate(() => {
       const w = window.arcademia.world;
       const b = w.buildings.find((x) => x.slot === 'physics' && x.floor === 1);

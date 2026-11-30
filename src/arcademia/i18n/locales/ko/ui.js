@@ -399,6 +399,10 @@ export default {
   'sea.quest.math': '어이, 선원! 섬 친구들에게 풀어야 할 숫자가 바다만큼 많아요. 같이 풀어 봐요!',
   'sea.quest.history': '모두 모여요! {name} 님이 먼 옛날에서 배를 타고 바다 이야기를 들려주러 왔어요.',
   'sea.quest.physics': '우와, 거품이다! 바다가 어떻게 움직이는지 알아봐요. 먼저 맞혀 보고, 그다음에 실험해요!',
+  // 산호초 섬만의 과목 (LIVE.sea가 켜지면); 지리 수업에는 모두 안내자({name})가 있어요.
+  'sea.quest.measures': '어이, 선원! 자, 저울, 시계, 동전까지, 섬에는 잴 것이 가득해요. 같이 풀어 봐요!',
+  'sea.quest.geography': '모두 모여요! {name} 님이 지도를 펼쳐서 세상의 한 곳을 보여 줄 거예요.',
+  'sea.quest.ocean': '우와, 거품이다! 바다는 수수께끼로 가득해요. 자세히 보고, 나눠 보고, 바다가 어떻게 움직이는지 알아봐요!',
   'sea.building.math': '바다 수학 빌라',
   'sea.building.history': '탐험가 파빌리온',
   'sea.building.physics': '산호초 연구소',

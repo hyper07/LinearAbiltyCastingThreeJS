@@ -35,6 +35,10 @@ export default {
   'sea.hello.math': 'Ahoy, sailor! Welcome aboard my villa. Which sea puzzle shall we solve?',
   'sea.hello.history': 'Hello, little one. Come into my pavilion, and I\'ll tell you a story of the sea.',
   'sea.hello.physics': 'Splash! Welcome to the Reef Lab. What shall we test today?',
+  // The Lagoon's own subjects (taught once LIVE.sea is on).
+  'sea.hello.measures': 'Ahoy, sailor! Welcome to my Measures Villa. Shall we weigh, measure and count our coins today?',
+  'sea.hello.geography': 'Hello, little one. Come into my Map Makers\' Pavilion. Which corner of the world shall we explore today?',
+  'sea.hello.ocean': 'Splash! Welcome to the Ocean Lab. Which sea creature or ocean mystery shall we dive into today?',
   'forest.hello.math': 'Hi hi! Welcome to my seed-pod school. Which puzzle shall we crack?',
   'forest.hello.history': 'Welcome to the Root Hall, little one. Shall I tell you a forest story?',
   'forest.hello.physics': 'Ribbit! Welcome to the Nature Lab. What shall we discover today?',

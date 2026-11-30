@@ -1,1477 +1,1856 @@
 /**
- * The sea islands' lessons (the Lagoon study world, maps.js): seven islands,
- * each with Sea Math, Sea Explorers (history) and the Ocean Lab (physics)
- * — the same three kinds of lesson as the land, all-new ocean stories.
- * Every lesson has realm: 'sea'; its floor is its island (1–7), and its
- * stars open the sea islands, never the land floors.
+ * The Lagoon's lessons (the sea realm, maps.js): seven islands, each with its own three subjects
+ * (content/subjects.js REALM_SUBJECTS.sea), taught in the same three buildings as before:
  *
- * Islands: 1 Shell Beach 🐚, 2 Coral Cove 🪸, 3 Turtle Lagoon 🐢,
- * 4 Lighthouse Point 🗼, 5 Pearl Reef 🦪, 6 Whale Bay 🐋, 7 Deep Blue Station 🔱.
+ *   slot 1  Measures & Money  (measures)   Captain Pip the penguin, the Measures Villa
+ *   slot 2  Geography         (geography)  Grandma Inka the octopus, the Map Makers' Pavilion
+ *   slot 3  Ocean Science     (ocean)      Dr. Splash the seal, the Ocean Lab
  *
- * Sea Math uses the land's chalkboard and practice generators for the same
- * floor (math.js), but its check is a fixed set of written sea word problems.
+ * Every lesson has realm: 'sea'; its floor is its island (1–7, ages 6–7 … 12–13), and its stars
+ * open the Lagoon's islands, never the mountain's floors or another world's. Measures & Money is
+ * the Lagoon's woven math — coins and change, rulers and scales, clocks and tide tables, unit
+ * conversion, budgets, map scales, knots and exchange rates, not the mountain's arithmetic drills —
+ * so its checks are written questions. The Lagoon's signature game is `maphunt` (content/games.js):
+ * the world map, the island map and maps of the lessons' own (a harbour, a reef, the shore at low
+ * tide, the ocean's zones, Korea's coasts, the Polynesian Triangle, the monsoon sea roads); the
+ * lessons mix in sorting, digs, guides to chat with (every Geography lesson has one), timelines,
+ * treasures and experiments. The Lagoon teaches these once LIVE.sea is on (content/subjects.js).
  */
 
-/* ------------------------------------------------------------ Sea Math */
+/*
+ * Islands: 1 Shell Beach 🐚, 2 Coral Cove 🪸, 3 Turtle Lagoon 🐢,
+ * 4 Lighthouse Point 🗼, 5 Pearl Reef 🦪, 6 Whale Bay 🐋, 7 Deep Blue Station 🔱.
+ */
 
-/** A Sea Math lesson: the land generator `gen` draws the board and the practice; the quiz is written. */
-const M = (id, floor, title, gen, topicName, blurb, kind, reading, quiz) => ({
-  id, subject: 'math', floor, realm: 'sea', title, topic: gen, topicName, blurb, reading,
-  board: { gen }, practice: { kind, gen }, quiz
+/** One sea lesson: its subject is its id's first word ('ocean3-sea-salty' → ocean). */
+const lesson = (id, floor, title, topic, topicName, blurb, activities, rest) => ({
+  id, subject: /^[a-z]+/.exec(id)[0], floor, realm: 'sea', title, topic, topicName, blurb,
+  activities: ['story', 'learn', ...activities, 'challenge'], ...rest
 });
+const card = (title, emoji, text) => ({ title, emoji, text });
 
-const SEA_MATH = [
+/* ------------------------------------------------------------ Measures & Money (Captain Pip) */
+
+const SEA_MEASURES = [
   // ───────────── Island 1: Shell Beach (about age 6–7) ─────────────
-  M('m1-sea-shell-count', 1, "Counting Shells", 'count', 'Counting', "Count the shells on Shell Beach, one by one and in fives.", 'count', [
-    { title: "Shells on the sand", emoji: '🐚', text: "Shell Beach is full of shells. Touch each shell once and say one number. The last number you say is how many shells there are." },
-    { title: "Count in fives", emoji: '🖐️', text: "Put the shells in groups of 5. Then count 5, 10, 15, 20. That is much faster than counting one by one!" },
-    { title: "Move them as you count", emoji: '🦀', text: "Move each shell to one side as you count it. Then you never count a shell twice, and you never miss one." }
-  ], [
-    { q: "Mia finds these shells: 🐚🐚🐚🐚🐚🐚🐚. How many shells are there?", choices: ["6", "7", "8"], answer: 1, hint: "Touch each shell once as you count.", explain: "1, 2, 3, 4, 5, 6, 7. There are 7 shells." },
-    { q: "There are 2 groups of 5 starfish on the sand. How many starfish are there?", choices: ["10", "7", "12"], answer: 0, hint: "Count in fives: 5, then…", explain: "5, 10. Two groups of 5 make 10 starfish." },
-    { q: "Count the fish: 🐟🐟🐟🐟🐟🐟🐟🐟🐟🐟🐟🐟. How many fish are there?", choices: ["11", "13", "12"], answer: 2, hint: "Count the first 10, then keep going.", explain: "10, 11, 12. There are 12 fish." },
-    { q: "Leo counts the boats: 13, 14, 15. What number comes next?", choices: ["14", "16", "20"], answer: 1, hint: "What number comes just after 15?", explain: "After 15 comes 16." },
-    { q: "Ana puts her shells in 4 groups of 5. How many shells does she have?", choices: ["9", "15", "25", "20"], answer: 3, hint: "Count in fives, 4 times.", explain: "5, 10, 15, 20. Four groups of 5 make 20 shells." }
-  ]),
-  M('m1-sea-rock-pool-adding', 1, "Adding at the Rock Pool", 'add10', 'Adding within 10', "Crabs and fish join the rock pool. How many are there now?", 'numberline', [
-    { title: "Put them together", emoji: '➕', text: "Adding means putting groups together. 3 crabs and 2 more crabs make 5 crabs!" },
-    { title: "Crab hops", emoji: '🦀', text: "Start at the first number on the number line. Hop forward once for each one you add. Where you land is the answer." },
-    { title: "Big number first", emoji: '🔄', text: "4 + 3 is the same as 3 + 4. Start with the bigger number, and you make fewer hops." }
-  ], [
-    { q: "There are 4 crabs in the rock pool. 3 more crabs come in. How many crabs are there now?", choices: ["6", "7", "8"], answer: 1, hint: "Start at 4 and hop forward 3.", explain: "4 + 3 = 7. There are 7 crabs." },
-    { q: "Leo has 5 shells. He finds 5 more. How many shells does he have now?", choices: ["10", "9", "11"], answer: 0, hint: "Start at 5 and hop forward 5.", explain: "5 + 5 = 10. Leo has 10 shells." },
-    { q: "2 seagulls sit on a post. 6 more land next to them. How many seagulls are there?", choices: ["9", "7", "8"], answer: 2, hint: "Start with the bigger number, 6, and hop 2.", explain: "6 + 2 = 8, and 2 + 6 = 8 too. There are 8 seagulls." },
-    { q: "A boat has 3 people in it. 3 more people get in. How many people are in the boat?", choices: ["5", "7", "3", "6"], answer: 3, hint: "Start at 3 and hop forward 3.", explain: "3 + 3 = 6. There are 6 people in the boat." },
-    { q: "1 fish swims in the pool. 8 more fish swim in. How many fish are there?", choices: ["9", "8", "10"], answer: 0, hint: "Start at 8 and hop 1.", explain: "8 + 1 = 9. There are 9 fish." }
-  ]),
+  lesson('measures1-sea-coins', 1, "Pip's Beach Shop: What Are the Coins Worth?", 'coin-values', 'Coins and their values', "Read the number on each coin, then count the money in Pip's purses.", ['sort'], {
+    reading: [
+      card("Every coin has a value", '🪙', "Each coin has a number on it: its value. At Pip's beach shop there are 1-coins, 2-coins, 5-coins and 10-coins."),
+      card("Big doesn't mean more", '🔍', "A coin's size or colour doesn't tell you what it's worth. Read the number! One 10-coin is worth more than five 1-coins."),
+      card("Counting money", '👛', "Start with the coin worth the most, then count on. A 5-coin and two 1-coins: 5… 6, 7. That's 7 altogether.")
+    ],
+    sort: {
+      q: "Pip's purses each hold some coins. Sort them by how much they're worth!",
+      groups: [{ id: 'five', label: "Worth 5", emoji: '5️⃣' }, { id: 'seven', label: "Worth 7", emoji: '7️⃣' }, { id: 'ten', label: "Worth 10", emoji: '🔟' }],
+      items: [
+        { label: "One 5-coin", emoji: '🪙', group: 'five' },
+        { label: "Coins: 2 + 2 + 1", emoji: '👛', group: 'five' },
+        { label: "Coins: 1 + 1 + 1 + 1 + 1", emoji: '🐚', group: 'five', hint: "Five 1-coins: count them, 1, 2, 3, 4, 5." },
+        { label: "Coins: 5 + 2", emoji: '💰', group: 'seven' },
+        { label: "Coins: 2 + 2 + 2 + 1", emoji: '🦀', group: 'seven', hint: "Count in twos first: 2, 4, 6, then one more." },
+        { label: "Coins: 5 + 1 + 1", emoji: '⭐', group: 'seven' },
+        { label: "One 10-coin", emoji: '🏅', group: 'ten', hint: "It's only one coin, but read its number: 10!" },
+        { label: "Coins: 5 + 5", emoji: '🐟', group: 'ten' },
+        { label: "Coins: 5 + 2 + 2 + 1", emoji: '🐢', group: 'ten' },
+        { label: "Coins: 2 + 2 + 2 + 2 + 2", emoji: '🦆', group: 'ten', hint: "Count in twos: 2, 4, 6, 8, 10." }
+      ]
+    },
+    quiz: [
+      { q: "Which is worth more: one 10-coin or three 2-coins?", choices: ["Three 2-coins", "One 10-coin", "They are worth the same"], answer: 1, hint: "Three 2-coins: 2, 4, 6.", explain: "Three 2-coins make 6, and 10 is more than 6. One coin can be worth more than three!" },
+      { q: "A shell necklace costs 6. Which coins pay exactly 6?", choices: ["A 5-coin and a 1-coin", "Two 2-coins", "A 10-coin and a 1-coin"], answer: 0, hint: "Start with 5. How many more to make 6?", explain: "5 and 1 more make 6. Two 2-coins make only 4, and a 10-coin and a 1-coin make 11." },
+      { q: "Mia has a 5-coin, a 2-coin and a 1-coin. How much money is that?", choices: ["7", "3", "8"], answer: 2, hint: "Start at 5 and count on: 2 more, then 1 more.", explain: "5… 6, 7… 8. Mia has 8." },
+      { q: "Why should you read the number on a coin?", choices: ["Coins change every day", "The biggest coin isn't always worth the most", "So you can learn to spell"], answer: 1, hint: "Think about big and small coins.", explain: "A coin's size doesn't tell you its value: only its number does." },
+      { q: "What are the fewest coins that make 10?", choices: ["Ten 1-coins", "Five 2-coins", "One 10-coin"], answer: 2, hint: "Is there one coin worth 10?", explain: "One 10-coin makes 10 all by itself." }
+    ]
+  }),
+  lesson('measures1-sea-heavy-long', 1, "Heavier or Lighter? Longer or Shorter?", 'comparing-measures', 'Comparing length and weight', "Line things up and put them on the balance: which is longer, which is heavier?", ['experiment', 'sort'], {
+    reading: [
+      card("Which is longer?", '📏', "To see which is longer, put two things side by side with their ends lined up at the same start. The one that sticks out further is longer."),
+      card("The balance scale", '⚖️', "A balance scale is like a seesaw. The heavier side goes down and the lighter side goes up. If the sides are level, they weigh the same."),
+      card("Big isn't always heavy", '🎈', "A beach ball is big but light. A small stone can be heavier! You can't always tell by looking: you have to weigh things."),
+      card("Measuring with flippers", '🐧', "Pip says his boat is 8 flippers long. But a big walrus says it's only 5 flippers long! Different flippers give different answers, so grown-ups use rulers.")
+    ],
+    sim: {
+      id: 'lever',
+      predict: { q: "Pip puts a big, light beach ball on one end of the seesaw and a small, heavy stone on the other. What happens?", choices: ["The beach ball's side goes down", "The stone's side goes down", "It stays level"], answer: 1, explain: "The heavier side goes down. The stone is small but heavy, and the beach ball is big but full of air." }
+    },
+    sort: {
+      q: "Could you carry it in one hand? Sort the harbour things into heavy and light!",
+      groups: [{ id: 'heavy', label: "Heavy", emoji: '🏋️' }, { id: 'light', label: "Light", emoji: '🪶' }],
+      items: [
+        { label: "Ship's anchor", emoji: '⚓', group: 'heavy' },
+        { label: "Rowing boat", emoji: '🚣', group: 'heavy' },
+        { label: "Dolphin", emoji: '🐬', group: 'heavy' },
+        { label: "Treasure chest full of sand", emoji: '🧰', group: 'heavy' },
+        { label: "Seagull feather", emoji: '🪶', group: 'light' },
+        { label: "Beach ball", emoji: '🏐', group: 'light', hint: "It's big, but it's full of air." },
+        { label: "Empty shell", emoji: '🐚', group: 'light' },
+        { label: "Kite", emoji: '🪁', group: 'light' },
+        { label: "Sun hat", emoji: '👒', group: 'light' }
+      ]
+    },
+    quiz: [
+      { q: "On a balance scale, one side goes down. That side is…", choices: ["Lighter", "Heavier", "Longer"], answer: 1, hint: "Think of a seesaw with a big friend on one end.", explain: "The heavier side goes down, and the lighter side goes up." },
+      { q: "You want to see which rope is longer. What should you do first?", choices: ["Line up their ends at the same start", "Weigh them", "Tie them together"], answer: 0, hint: "Both ropes need the same starting line.", explain: "Line the ends up at the same start. Then the one that sticks out further is longer." },
+      { q: "A big beach ball and a small stone: which is probably heavier?", choices: ["The big beach ball", "The small stone"], answer: 1, hint: "Big isn't always heavy!", explain: "The stone is small but solid. The beach ball is mostly air." },
+      { q: "Pip says the boat is 8 flippers long. A walrus says 5 flippers. Why are the answers different?", choices: ["The boat grew", "Their flippers are different sizes", "Someone can't count"], answer: 1, hint: "Is a walrus flipper as big as a penguin flipper?", explain: "The walrus has bigger flippers, so fewer fit along the boat. That's why we measure with rulers, which are the same for everyone." },
+      { q: "A crab and a starfish sit on a balance. It stays level. What does that tell you?", choices: ["The crab is heavier", "The starfish is longer", "They weigh the same"], answer: 2, hint: "Level means neither side went down.", explain: "When a balance stays level, both sides weigh the same." }
+    ]
+  }),
 
   // ───────────── Island 2: Coral Cove (about age 7–8) ─────────────
-  M('m2-sea-coral-tens', 2, "Tens and Ones in Coral Cove", 'tens-ones', 'Place value', "Bag shells in tens and find what each digit means.", 'place-value', [
-    { title: "Bags of ten", emoji: '🛍️', text: "At Coral Cove, divers put shells in bags of 10. 3 full bags and 4 loose shells make 34 shells." },
-    { title: "Where a digit sits", emoji: '🏠', text: "In 46, the 4 is in the tens place, so it means 40. The 6 is in the ones place, so it means 6." },
-    { title: "Swap and it changes", emoji: '🔁', text: "61 and 16 use the same digits, but they are very different numbers. Where a digit sits matters!" }
-  ], [
-    { q: "A diver has 5 bags of 10 shells and 3 loose shells. How many shells is that?", choices: ["35", "53", "8"], answer: 1, hint: "5 tens and 3 ones.", explain: "5 tens make 50, and 3 more make 53 shells." },
-    { q: "There are 72 fish in the cove. How many tens are in 72?", choices: ["7", "2", "9"], answer: 0, hint: "Look at the tens place: the first digit.", explain: "72 is 7 tens and 2 ones, so there are 7 tens." },
-    { q: "A reef has 48 corals. What does the 8 in 48 mean?", choices: ["8 tens", "4 ones", "8 ones"], answer: 2, hint: "The 8 is in the ones place.", explain: "In 48, the 4 means 4 tens (40) and the 8 means 8 ones." },
-    { q: "Which number has 6 tens and 0 ones?", choices: ["6", "60", "16", "66"], answer: 1, hint: "6 tens is 6 bags of 10.", explain: "6 tens and 0 ones make 60." },
-    { q: "Which is more fish: 92 or 29?", choices: ["92", "29"], answer: 0, hint: "Look at the tens first.", explain: "92 has 9 tens, but 29 has only 2 tens. So 92 is more." }
-  ]),
-  M('m2-sea-starfish-skip', 2, "Starfish Skip Counting", 'skip-count', 'Counting in 2s, 5s and 10s', "Count crab claws in twos, starfish arms in fives and fish in tens.", 'numberline', [
-    { title: "Starfish arms", emoji: '⭐', text: "Most starfish have 5 arms. To count the arms on lots of starfish, count in fives: 5, 10, 15, 20." },
-    { title: "Crab claws in twos", emoji: '🦀', text: "Every crab has 2 claws. Count the claws in twos: 2, 4, 6, 8, 10." },
-    { title: "Tens are quick", emoji: '🔟', text: "Count fish in nets of 10: 10, 20, 30, 40. When you count in tens, every number ends in 0." }
-  ], [
-    { q: "Each starfish has 5 arms. How many arms do 3 starfish have?", choices: ["15", "8", "10"], answer: 0, hint: "Count in fives 3 times.", explain: "5, 10, 15. Three starfish have 15 arms." },
-    { q: "Count the crab claws in twos: 2, 4, 6, 8. What comes next?", choices: ["9", "12", "10"], answer: 2, hint: "Hop 2 more from 8.", explain: "8 + 2 = 10. The next number is 10." },
-    { q: "Each net holds 10 fish. How many fish are in 4 nets?", choices: ["14", "40", "44"], answer: 1, hint: "Count in tens 4 times.", explain: "10, 20, 30, 40. Four nets hold 40 fish." },
-    { q: "Count in fives: 20, 25, 30. What comes next?", choices: ["31", "40", "36", "35"], answer: 3, hint: "Hop 5 more from 30.", explain: "30 + 5 = 35. The next number is 35." },
-    { q: "6 crabs each have 2 claws. How many claws is that?", choices: ["8", "12", "14"], answer: 1, hint: "Count in twos 6 times.", explain: "2, 4, 6, 8, 10, 12. Six crabs have 12 claws." }
-  ]),
+  lesson('measures2-sea-ruler', 2, "Measure It! Centimetres and Metres", 'cm-and-m', 'Measuring length in cm and m', "Use a ruler the right way, and choose centimetres or metres.", ['sort', 'dig'], {
+    reading: [
+      card("A ruler", '📏', "A ruler is marked in centimetres, written cm. One centimetre is about as wide as your little fingernail."),
+      card("Start at zero", '0️⃣', "Put one end of the thing at the 0 mark, not at the very end of the ruler. Then read the number where the other end stops."),
+      card("Metres", '🚣', "Long things are measured in metres, written m. 1 metre is 100 centimetres. A grown-up's big step is about 1 metre."),
+      card("Choose the unit", '🤔', "Use centimetres for small things, like shells and crabs. Use metres for big things, like boats, piers and whales.")
+    ],
+    sort: {
+      q: "Would Pip measure it in centimetres or in metres? Sort the Coral Cove things!",
+      groups: [{ id: 'cm', label: "Centimetres (cm)", emoji: '📏' }, { id: 'm', label: "Metres (m)", emoji: '📐' }],
+      items: [
+        { label: "Sea shell", emoji: '🐚', group: 'cm' },
+        { label: "Hermit crab", emoji: '🦀', group: 'cm' },
+        { label: "Pencil", emoji: '✏️', group: 'cm' },
+        { label: "Starfish", emoji: '⭐', group: 'cm' },
+        { label: "Your hand", emoji: '✋', group: 'cm' },
+        { label: "Sailing boat", emoji: '⛵', group: 'm' },
+        { label: "Wooden pier", emoji: '🌉', group: 'm' },
+        { label: "Blue whale", emoji: '🐋', group: 'm', hint: "A blue whale is longer than two buses!" },
+        { label: "Swimming pool", emoji: '🏊', group: 'm' },
+        { label: "Ship's mast", emoji: '🚢', group: 'm' }
+      ]
+    },
+    dig: {
+      q: "Dig up Pip's beach finds and measure them with his ruler!",
+      w: 5, h: 4,
+      finds: [
+        { at: [1, 1], emoji: '🐚', label: "A spiral shell", text: "Pip lays the shell on his ruler. It starts at 0 and ends at 6.", question: { q: "How long is the shell?", choices: ["6 cm", "7 cm", "6 m"], answer: 0, hint: "It starts at 0, so read the number where it ends.", explain: "From 0 to 6 is 6 centimetres. A shell is far too small to be 6 metres!" } },
+        { at: [3, 0], emoji: '⭐', label: "A starfish", text: "Oops! This starfish was put down starting at 2, not at 0. Its other end is at 9.", question: { q: "How long is the starfish really?", choices: ["9 cm", "11 cm", "7 cm"], answer: 2, hint: "Count the centimetres from 2 to 9.", explain: "From 2 to 9 is 7 centimetres. That's why we start at 0: then we can just read the number!" } },
+        { at: [2, 3], emoji: '🪢', label: "A rope", text: "A rope for Pip's boat, 2 metres long.", question: { q: "How many centimetres is 2 metres?", choices: ["20 cm", "200 cm", "2 cm"], answer: 1, hint: "1 metre is 100 centimetres.", explain: "1 metre is 100 cm, so 2 metres is 100 + 100 = 200 cm." } }
+      ]
+    },
+    quiz: [
+      { q: "Where should the end of a shell go on the ruler?", choices: ["At the 1 mark", "At the 0 mark", "Anywhere at all"], answer: 1, hint: "Start at zero!", explain: "Put the end at 0. Then the number where it stops is its length." },
+      { q: "How many centimetres make 1 metre?", choices: ["10", "1,000", "100"], answer: 2, hint: "Think of 100 little fingernails in a row.", explain: "1 metre is 100 centimetres." },
+      { q: "Which would you measure in metres?", choices: ["A sailing boat", "A ladybird", "A pencil"], answer: 0, hint: "Metres are for big things.", explain: "A sailing boat is big, so we measure it in metres." },
+      { q: "A crab is 8 cm wide and a shell is 5 cm wide. How much wider is the crab?", choices: ["13 cm", "3 cm", "5 cm"], answer: 1, hint: "From 5 up to 8 is how many?", explain: "8 − 5 = 3. The crab is 3 cm wider." },
+      { q: "About how wide is 1 centimetre?", choices: ["As wide as your little fingernail", "As wide as a door", "As wide as a boat"], answer: 0, hint: "It's quite small!", explain: "A centimetre is about as wide as your little fingernail." }
+    ]
+  }),
+  lesson('measures2-sea-clock', 2, "The Harbour Clock: O'Clock, Half Past and Quarter Past", 'telling-time', 'Telling the time', "Read the harbour clock so Pip never misses the ferry.", ['sort'], {
+    reading: [
+      card("Two hands", '🕐', "A clock has a short hour hand and a long minute hand. The short hand shows the hour; the long hand shows the minutes past it."),
+      card("O'clock", '⏰', "When the long hand points straight up at 12, it's something o'clock. Short hand on 3, long hand on 12: it's 3 o'clock, written 3:00."),
+      card("Half past", '🌗', "When the long hand points down at 6, half an hour, 30 minutes, has passed. That's half past. Half past 3 is written 3:30."),
+      card("Quarter past and quarter to", '🍰', "Long hand on 3: quarter past, 15 minutes past the hour. Long hand on 9: quarter to, 15 minutes before the next hour. 4:45 is quarter to 5.")
+    ],
+    sort: {
+      q: "The ferry times are written in different ways. Sort each card under the time it means!",
+      groups: [{ id: 't330', label: "3:30", emoji: '⛴️' }, { id: 't415', label: "4:15", emoji: '🚤' }, { id: 't445', label: "4:45", emoji: '⛵' }],
+      items: [
+        { label: "Half past three", emoji: '🕞', group: 't330' },
+        { label: "30 minutes past 3", emoji: '⏱️', group: 't330' },
+        { label: "Long hand on 6, short hand between 3 and 4", emoji: '🕰️', group: 't330', hint: "Long hand on 6 means half past." },
+        { label: "Quarter past four", emoji: '🍰', group: 't415' },
+        { label: "15 minutes past 4", emoji: '⌚', group: 't415' },
+        { label: "Long hand on 3, short hand just past 4", emoji: '🧭', group: 't415', hint: "Long hand on 3 means quarter past." },
+        { label: "Quarter to five", emoji: '🔔', group: 't445', hint: "Quarter to five is 15 minutes before 5 o'clock." },
+        { label: "15 minutes before 5", emoji: '⏳', group: 't445' },
+        { label: "Long hand on 9, short hand nearly at 5", emoji: '🌅', group: 't445' }
+      ]
+    },
+    quiz: [
+      { q: "The long hand points to 12 and the short hand points to 7. What time is it?", choices: ["12 o'clock", "Half past 7", "7 o'clock"], answer: 2, hint: "The short hand shows the hour.", explain: "The short hand is on 7 and the long hand on 12, so it's 7 o'clock." },
+      { q: "The ferry leaves at half past 2. How do we write that?", choices: ["2:30", "2:15", "3:30"], answer: 0, hint: "Half an hour is 30 minutes.", explain: "Half past 2 is 30 minutes after 2 o'clock: 2:30." },
+      { q: "How many minutes are in one hour?", choices: ["30", "100", "60"], answer: 2, hint: "The long hand goes all the way round once.", explain: "There are 60 minutes in an hour." },
+      { q: "A boat trip starts at 10:00 and lasts half an hour. When does it end?", choices: ["10:30", "10:15", "11:30"], answer: 0, hint: "Half an hour is 30 minutes.", explain: "10:00 plus 30 minutes is 10:30." },
+      { q: "What time is quarter to 6?", choices: ["6:15", "5:45", "6:45"], answer: 1, hint: "15 minutes before 6 o'clock.", explain: "Quarter to 6 is 15 minutes before 6:00, which is 5:45." }
+    ]
+  }),
 
   // ───────────── Island 3: Turtle Lagoon (about age 8–9) ─────────────
-  M('m3-sea-turtle-eggs', 3, "Turtle Egg Arrays", 'times', 'Times tables', "Rangers keep turtle eggs safe in rows. Multiply to count them.", 'array', [
-    { title: "Rows of eggs", emoji: '🥚', text: "At the turtle hatchery, rangers keep eggs safe in rows. 3 rows of 5 eggs make 3 × 5 = 15 eggs. Rows and columns like this are called an array." },
-    { title: "Turn it round", emoji: '🔄', text: "Turn the array on its side and you get 5 rows of 3. Still 15! So 3 × 5 = 5 × 3." },
-    { title: "Count in steps", emoji: '🐢', text: "To find 4 × 6, count in sixes 4 times: 6, 12, 18, 24." }
-  ], [
-    { q: "A box at the turtle hatchery has 4 rows of 5 eggs. How many eggs are there?", choices: ["9", "20", "25"], answer: 1, hint: "4 rows of 5 is 4 × 5.", explain: "4 × 5 = 20. There are 20 eggs." },
-    { q: "6 baby turtles each have 4 flippers. How many flippers are there in all?", choices: ["24", "10", "20"], answer: 0, hint: "Count in fours 6 times.", explain: "6 × 4 = 24. There are 24 flippers." },
-    { q: "A boat has 3 rows of seats with 6 seats in each row. How many seats are there?", choices: ["9", "16", "18"], answer: 2, hint: "3 rows of 6 is 3 × 6.", explain: "3 × 6 = 18. The boat has 18 seats." },
-    { q: "Which is the same as 7 × 2?", choices: ["7 + 2", "2 × 7", "7 × 7"], answer: 1, hint: "Turn the array round.", explain: "7 × 2 = 2 × 7 = 14. Swapping the numbers gives the same answer." },
-    { q: "There are 5 groups of turtles, with 8 turtles in each group. How many turtles are there?", choices: ["13", "35", "45", "40"], answer: 3, hint: "Count in eights 5 times, or in fives 8 times.", explain: "5 × 8 = 40. There are 40 turtles." }
-  ]),
-  M('m3-sea-picnic-fractions', 3, "Fractions at the Lagoon Picnic", 'fractions', 'Fractions', "Share pies, rafts and flags fairly into equal parts.", 'pizza', [
-    { title: "Equal parts", emoji: '🥧', text: "A fraction is part of a whole. The parts must be equal, so everyone at the picnic gets a fair share of the pie." },
-    { title: "Top and bottom", emoji: '🔢', text: "In 2/3, the bottom number (3) says how many equal parts there are. The top number (2) says how many parts we have." },
-    { title: "More parts, smaller pieces", emoji: '🔪', text: "A pie cut into 6 has smaller pieces than one cut into 3. So 1/6 is less than 1/3." }
-  ], [
-    { q: "A pie is cut into 4 equal parts. Tom eats 1 part. What fraction of the pie did he eat?", choices: ["1/3", "1/4", "3/4"], answer: 1, hint: "How many equal parts? How many did he eat?", explain: "There are 4 equal parts and Tom ate 1, so he ate 1/4. The other 3/4 is left." },
-    { q: "A raft has 8 equal planks. 3 planks are painted blue. What fraction of the raft is blue?", choices: ["3/8", "5/8", "3/5"], answer: 0, hint: "The bottom number is how many planks in all.", explain: "3 of the 8 equal planks are blue, so 3/8 is blue." },
-    { q: "Which piece is bigger: 1/2 of a melon or 1/4 of the same melon?", choices: ["1/4", "1/2", "They are the same"], answer: 1, hint: "Fewer parts means bigger pieces.", explain: "Cut into 2, each piece is bigger than when it is cut into 4. So 1/2 is bigger than 1/4." },
-    { q: "A pie has 6 equal slices. 5 slices are eaten. What fraction of the pie is left?", choices: ["5/6", "1/5", "1/6"], answer: 2, hint: "How many slices are left out of 6?", explain: "6 − 5 = 1 slice is left, so 1/6 of the pie is left." },
-    { q: "A flag on a boat has 3 equal stripes. 2 stripes are red. What fraction of the flag is red?", choices: ["1/3", "3/2", "2/5", "2/3"], answer: 3, hint: "The bottom number is how many stripes in all.", explain: "2 of the 3 equal stripes are red, so 2/3 of the flag is red." }
-  ]),
+  lesson('measures3-sea-market-change', 3, "The Beach Market: Paying and Getting Change", 'making-change', 'Paying and giving change', "Is there enough money? And how much change comes back?", ['sort', 'dig'], {
+    reading: [
+      card("Prices", '🏷️', "Everything at the beach market has a price, in Lagoon coins: an ice lolly costs 15, a sun hat 40, and a bucket and spade 35."),
+      card("Notes and coins", '💵', "Bigger amounts come as notes: 20-notes, 50-notes and 100-notes. With a 50-note you can buy something that costs 35, because 50 is more than 35."),
+      card("Change", '🔁', "If you pay more than the price, the seller gives you back the difference. That's your change. Pay 50 for a 35 bucket, and you get 15 back."),
+      card("Count up", '➕', "Sellers find the change by counting up from the price: from 35 to 40 is 5, and from 40 to 50 is 10 more. 5 + 10 = 15 change.")
+    ],
+    sort: {
+      q: "Pip has one 20-note. Can he buy each thing with it?",
+      groups: [{ id: 'yes', label: "Enough money", emoji: '✅' }, { id: 'no', label: "Not enough", emoji: '❌' }],
+      items: [
+        { label: "Ice lolly: 15", emoji: '🍦', group: 'yes' },
+        { label: "Shell necklace: 18", emoji: '📿', group: 'yes' },
+        { label: "Postcard: 5", emoji: '💌', group: 'yes' },
+        { label: "Bottle of water: 12", emoji: '💧', group: 'yes' },
+        { label: "Fishing net: 20", emoji: '🥅', group: 'yes', hint: "20 costs exactly 20: just enough, with no change." },
+        { label: "Kite: 25", emoji: '🪁', group: 'no' },
+        { label: "Sun hat: 40", emoji: '👒', group: 'no' },
+        { label: "Snorkel: 21", emoji: '🤿', group: 'no', hint: "21 is just 1 more than 20. So close!" },
+        { label: "Beach ball: 30", emoji: '🏐', group: 'no' }
+      ]
+    },
+    dig: {
+      q: "Dig up the market receipts and work out each shopper's change!",
+      w: 5, h: 4,
+      finds: [
+        { at: [0, 1], emoji: '🧾', label: "An ice-cream receipt", text: "Paid 20 for an ice cream that costs 14.", question: { q: "How much change?", choices: ["6", "4", "34"], answer: 0, hint: "Count up from 14 to 20.", explain: "14 → 20 is 6. The change is 6." } },
+        { at: [3, 1], emoji: '🪣', label: "A bucket receipt", text: "Paid 50 for a bucket and spade that cost 35.", question: { q: "How much change?", choices: ["25", "15", "85"], answer: 1, hint: "35 → 40 → 50.", explain: "From 35 to 40 is 5, and from 40 to 50 is 10. 5 + 10 = 15." } },
+        { at: [2, 3], emoji: '🤿', label: "A snorkel receipt", text: "Paid 100 for a snorkel set that cost 72.", question: { q: "How much change?", choices: ["38", "32", "28"], answer: 2, hint: "72 → 80 → 100.", explain: "From 72 to 80 is 8, and from 80 to 100 is 20. 8 + 20 = 28." } }
+      ]
+    },
+    quiz: [
+      { q: "A crab sticker costs 7. You pay with a 10-coin. How much change do you get?", choices: ["17", "3", "7"], answer: 1, hint: "Count up from 7 to 10.", explain: "7 → 10 is 3, so you get 3 back." },
+      { q: "Which of these can pay for a sun hat that costs 45?", choices: ["Two 20-notes", "Four 10-coins", "One 50-note"], answer: 2, hint: "You need 45 or more.", explain: "Two 20-notes make 40 and four 10-coins make 40: not enough. A 50-note is more than 45." },
+      { q: "Leo buys an ice lolly for 15 and a sun visor for 20. How much does he spend?", choices: ["35", "25", "30"], answer: 0, hint: "Add the two prices.", explain: "15 + 20 = 35." },
+      { q: "Leo pays for them with a 50-note. How much change does he get?", choices: ["25", "5", "15"], answer: 2, hint: "Count up from 35 to 50.", explain: "35 → 40 is 5, then 40 → 50 is 10. 5 + 10 = 15." },
+      { q: "A seller counts up from 63 to 100: 63 → 70 → 100. How much change is that?", choices: ["33", "37", "47"], answer: 1, hint: "Add the two jumps: 63 to 70, and 70 to 100.", explain: "63 → 70 is 7, and 70 → 100 is 30. 7 + 30 = 37." }
+    ]
+  }),
+  lesson('measures3-sea-temperature', 3, "How Warm Is the Water? Reading a Thermometer", 'temperature', 'Temperature and thermometers', "Read a thermometer in degrees Celsius, from icy seas to boiling kettles.", ['experiment', 'sort'], {
+    reading: [
+      card("Hot and cold in numbers", '🌡️', "A thermometer measures temperature: how hot or cold something is. We measure it in degrees Celsius, written °C."),
+      card("Reading the scale", '📏', "Look where the coloured line stops, and read the number beside it. If it stops halfway between 20 and 30, it's 25 °C."),
+      card("Numbers to remember", '🧊', "Fresh water freezes into ice at 0 °C and boils at 100 °C. Your body is about 37 °C. A hot beach day is about 30 °C."),
+      card("Warm seas, cold seas", '🌊', "Seas near coral reefs are often 26 to 30 °C, as warm as a bath that's cooling down. Seas near the poles are icy cold, close to 0 °C.")
+    ],
+    sim: {
+      id: 'states',
+      predict: { q: "Dr. Splash cools a cup of fresh water. At what temperature does it start to freeze into ice?", choices: ["10 °C", "0 °C", "100 °C"], answer: 1, explain: "Fresh water freezes at 0 °C. At 100 °C it does the opposite: it boils." }
+    },
+    sort: {
+      q: "Read each temperature, then sort: cold, warm or hot?",
+      groups: [{ id: 'cold', label: "Cold: 0 to 10 °C", emoji: '🥶' }, { id: 'warm', label: "Warm: 20 to 30 °C", emoji: '😊' }, { id: 'hot', label: "Hot: 40 °C or more", emoji: '🥵' }],
+      items: [
+        { label: "Sea near the North Pole: 1 °C", emoji: '🐻‍❄️', group: 'cold' },
+        { label: "Fridge: 4 °C", emoji: '🧊', group: 'cold' },
+        { label: "Mountain stream: 8 °C", emoji: '🏔️', group: 'cold' },
+        { label: "Classroom: 21 °C", emoji: '🏫', group: 'warm' },
+        { label: "Coral reef water: 28 °C", emoji: '🪸', group: 'warm' },
+        { label: "Sunny beach: 30 °C", emoji: '🏖️', group: 'warm', hint: "30 is the top of the warm group." },
+        { label: "Hot bath: 40 °C", emoji: '🛁', group: 'hot' },
+        { label: "Cup of cocoa: 70 °C", emoji: '☕', group: 'hot' },
+        { label: "Boiling kettle: 100 °C", emoji: '🫖', group: 'hot' }
+      ]
+    },
+    quiz: [
+      { q: "What does a thermometer measure?", choices: ["How heavy something is", "How long something is", "How hot or cold something is"], answer: 2, hint: "Think of a fever, or a hot day.", explain: "A thermometer measures temperature: how hot or cold something is." },
+      { q: "At what temperature does fresh water boil?", choices: ["100 °C", "37 °C", "0 °C"], answer: 0, hint: "It's the big round number.", explain: "Fresh water boils at 100 °C, and freezes at 0 °C." },
+      { q: "The line stops halfway between 20 and 30. What is the temperature?", choices: ["20 °C", "25 °C", "30 °C"], answer: 1, hint: "What number is halfway between 20 and 30?", explain: "Halfway between 20 and 30 is 25, so it's 25 °C." },
+      { q: "The sea was 18 °C in the morning and 23 °C in the afternoon. How much warmer did it get?", choices: ["5 °C", "41 °C", "3 °C"], answer: 0, hint: "Count up from 18 to 23.", explain: "From 18 to 23 is 5, so it got 5 °C warmer." },
+      { q: "Which water is warmer?", choices: ["Water near the North Pole", "Water at a coral reef"], answer: 1, hint: "Reefs grow in tropical seas.", explain: "Coral reef water is often 26–30 °C. Polar water is close to 0 °C." }
+    ]
+  }),
 
   // ───────────── Island 4: Lighthouse Point (about age 9–10) ─────────────
-  M('m4-sea-lighthouse-steps', 4, "Lighthouse Steps", 'mult-2x1', '2-digit × 1-digit', "Climb the lighthouse and multiply big numbers by splitting them.", 'grid', [
-    { title: "Break it up", emoji: '🧩', text: "The lighthouse has 4 flights of stairs with 23 steps each. 23 is 20 and 3, so 23 × 4 is 20 × 4 plus 3 × 4: 80 + 12 = 92 steps." },
-    { title: "The grid method", emoji: '🔲', text: "Draw a box for each part of the number. Multiply in each box, then add the boxes together." },
-    { title: "Estimate first", emoji: '🎯', text: "34 × 3 should be a bit more than 30 × 3 = 90. If you get 1,002, something went wrong. Check again!" }
-  ], [
-    { q: "Each flight of stairs in the lighthouse has 21 steps. There are 3 flights. How many steps is that?", choices: ["63", "24", "61"], answer: 0, hint: "21 is 20 and 1. Multiply each part by 3.", explain: "20 × 3 = 60 and 1 × 3 = 3. 60 + 3 = 63 steps." },
-    { q: "A fishing boat brings in 4 crates. Each crate holds 15 fish. How many fish is that?", choices: ["19", "45", "60"], answer: 2, hint: "15 is 10 and 5. Multiply each part by 4.", explain: "10 × 4 = 40 and 5 × 4 = 20. 40 + 20 = 60 fish." },
-    { q: "The lighthouse lamp flashes 12 times a minute. How many times does it flash in 6 minutes?", choices: ["18", "72", "62"], answer: 1, hint: "12 is 10 and 2. Multiply each part by 6.", explain: "10 × 6 = 60 and 2 × 6 = 12. 60 + 12 = 72 flashes." },
-    { q: "A ferry carries 35 people on each trip. It makes 5 trips. How many people does it carry?", choices: ["155", "40", "185", "175"], answer: 3, hint: "35 is 30 and 5. Multiply each part by 5.", explain: "30 × 5 = 150 and 5 × 5 = 25. 150 + 25 = 175 people." },
-    { q: "Which is the best estimate for 48 × 2?", choices: ["About 50", "About 100", "About 1,000"], answer: 1, hint: "48 is close to 50.", explain: "48 is close to 50, and 50 × 2 = 100. The exact answer is 96." }
-  ]),
-  M('m4-sea-sharing-catch', 4, "Sharing the Catch", 'division', 'Division', "Share fish, shells and seats fairly between boats and friends.", 'array', [
-    { title: "Fair shares", emoji: '🐟', text: "Dividing means sharing equally. 20 fish shared between 4 boats: each boat gets 5 fish." },
-    { title: "Opposite of times", emoji: '↔️', text: "Division undoes multiplication. 4 × 5 = 20, so 20 ÷ 4 = 5 and 20 ÷ 5 = 4." },
-    { title: "Use your tables", emoji: '📋', text: "To find 42 ÷ 6, ask: what times 6 makes 42? It is 7." }
-  ], [
-    { q: "24 shells are shared equally between 3 children. How many shells does each child get?", choices: ["6", "8", "21"], answer: 1, hint: "What times 3 makes 24?", explain: "3 × 8 = 24, so 24 ÷ 3 = 8. Each child gets 8 shells." },
-    { q: "A tour boat has 30 seats in rows of 5. How many rows are there?", choices: ["6", "25", "35"], answer: 0, hint: "What times 5 makes 30?", explain: "5 × 6 = 30, so 30 ÷ 5 = 6 rows." },
-    { q: "The lighthouse keeper has 36 light bulbs. She puts 4 in each box. How many boxes does she fill?", choices: ["8", "32", "9"], answer: 2, hint: "What times 4 makes 36?", explain: "4 × 9 = 36, so 36 ÷ 4 = 9 boxes." },
-    { q: "56 fish swim in 7 equal groups. How many fish are in each group?", choices: ["9", "7", "63", "8"], answer: 3, hint: "What times 7 makes 56?", explain: "7 × 8 = 56, so 56 ÷ 7 = 8 fish in each group." },
-    { q: "Which fact helps you find 45 ÷ 9?", choices: ["9 + 5 = 14", "9 × 5 = 45", "45 − 9 = 36"], answer: 1, hint: "Division undoes multiplication.", explain: "9 × 5 = 45, so 45 ÷ 9 = 5." }
-  ]),
+  lesson('measures4-sea-scales', 4, "Grams and Kilograms at the Fish Market", 'mass-g-kg', 'Mass in grams and kilograms', "Read the fish market's scales, and choose grams or kilograms.", ['sort', 'dig'], {
+    reading: [
+      card("Grams", '🪶', "Light things are weighed in grams, written g. A paper clip weighs about 1 g, and a big shell about 100 g."),
+      card("Kilograms", '⚓', "Heavier things are weighed in kilograms, written kg. 1 kilogram is 1,000 grams. A bag of sugar is about 1 kg."),
+      card("Reading a scale", '⚖️', "Before you read a scale, work out what each little mark is worth. If the numbers go 0, 100, 200, with four marks between them, the marks split each 100 into 5 steps of 20 g."),
+      card("Sold by weight", '🐟', "At the fish market, fish are sold by weight. If squid costs 6 coins for each kilogram, 3 kg costs 3 × 6 = 18 coins.")
+    ],
+    sort: {
+      q: "Would the fish market weigh it in grams or in kilograms?",
+      groups: [{ id: 'g', label: "Grams (g)", emoji: '🪶' }, { id: 'kg', label: "Kilograms (kg)", emoji: '🏋️' }],
+      items: [
+        { label: "A pearl", emoji: '🦪', group: 'g' },
+        { label: "A sea shell", emoji: '🐚', group: 'g' },
+        { label: "A small crab", emoji: '🦀', group: 'g' },
+        { label: "A seagull feather", emoji: '🪶', group: 'g' },
+        { label: "Sunglasses", emoji: '🕶️', group: 'g' },
+        { label: "A big tuna", emoji: '🐟', group: 'kg' },
+        { label: "A sack of rice", emoji: '🍚', group: 'kg' },
+        { label: "A diving tank", emoji: '🤿', group: 'kg' },
+        { label: "A watermelon", emoji: '🍉', group: 'kg', hint: "A big watermelon is heavier than several bags of sugar." },
+        { label: "A ship's anchor", emoji: '⚓', group: 'kg' }
+      ]
+    },
+    dig: {
+      q: "Dig up the fish market's old scales and read them!",
+      w: 5, h: 4,
+      finds: [
+        { at: [1, 0], emoji: '⚖️', label: "A kitchen scale", text: "Its dial goes from 0 to 1,000 g. The needle points to 500 g.", question: { q: "How much is 500 g?", choices: ["Half a kilogram", "5 kilograms", "50 kilograms"], answer: 0, hint: "1 kg is 1,000 g. What is half of 1,000?", explain: "500 g is half of 1,000 g, so it's half a kilogram." } },
+        { at: [3, 2], emoji: '🦐', label: "A shrimp scale", text: "The numbers go 0, 100, 200, with four little marks between them. The needle is on the second little mark after 100.", question: { q: "How much do the shrimp weigh?", choices: ["102 g", "120 g", "140 g"], answer: 2, hint: "Four marks split 100 into 5 steps. Each step is 20 g.", explain: "Each little mark is 20 g. Two marks after 100 is 100 + 20 + 20 = 140 g." } },
+        { at: [0, 3], emoji: '🦀', label: "A crab basket", text: "Two crabs: one weighs 350 g, the other 450 g.", question: { q: "How much do they weigh together?", choices: ["700 g", "800 g", "8 kg"], answer: 1, hint: "350 + 450.", explain: "350 + 450 = 800 g. That's a little less than 1 kg." } }
+      ]
+    },
+    quiz: [
+      { q: "How many grams are in 1 kilogram?", choices: ["10", "100", "1,000"], answer: 2, hint: "Kilo means a thousand.", explain: "1 kilogram is 1,000 grams." },
+      { q: "Which is the best unit for weighing a pearl?", choices: ["Grams", "Kilograms"], answer: 0, hint: "A pearl is tiny.", explain: "A pearl weighs only a few grams, so we use grams." },
+      { q: "Which is heavier: 1 kg of feathers or 1 kg of stones?", choices: ["The stones", "They weigh the same", "The feathers"], answer: 1, hint: "Read the numbers, not the things.", explain: "1 kg is 1 kg! The feathers just take up much more space." },
+      { q: "A fish weighs 1,500 g. How much is that?", choices: ["15 kg", "150 kg", "1 kg and 500 g"], answer: 2, hint: "1,000 g makes 1 kg.", explain: "1,500 g is 1,000 g and 500 g more: 1 kg and 500 g." },
+      { q: "Squid costs 6 coins for each kilogram. How much do 3 kg cost?", choices: ["18 coins", "9 coins", "3 coins"], answer: 0, hint: "3 lots of 6.", explain: "3 × 6 = 18 coins." }
+    ]
+  }),
+  lesson('measures4-sea-capacity', 4, "Litres and Millilitres: Filling the Water Barrels", 'capacity', 'Capacity in litres and millilitres', "How much does it hold? Fill Pip's barrels for a long voyage.", ['sort', 'dig'], {
+    reading: [
+      card("Capacity", '🪣', "Capacity is how much a container can hold. We measure liquids in litres, written L, and millilitres, written mL."),
+      card("Millilitres", '🥄', "A millilitre is tiny: a teaspoon holds about 5 mL. A can of juice holds about 330 mL."),
+      card("Litres", '🧴', "1 litre is 1,000 millilitres. A big bottle of water holds 1 or 2 L, and a bucket about 10 L."),
+      card("Reading a jug", '📏', "Measuring jugs have lines. Put the jug on a flat table and bend down so your eye is level with the water. Read the line at the water's flat top.")
+    ],
+    sort: {
+      q: "Would Pip measure it in millilitres or in litres?",
+      groups: [{ id: 'ml', label: "Millilitres (mL)", emoji: '🥄' }, { id: 'l', label: "Litres (L)", emoji: '🛢️' }],
+      items: [
+        { label: "A spoonful of medicine", emoji: '🥄', group: 'ml' },
+        { label: "A cup of milk", emoji: '🥛', group: 'ml' },
+        { label: "A can of juice", emoji: '🥤', group: 'ml' },
+        { label: "A squirt of sun cream", emoji: '🧴', group: 'ml' },
+        { label: "Eye drops", emoji: '💧', group: 'ml' },
+        { label: "A bathtub", emoji: '🛁', group: 'l' },
+        { label: "A bucket", emoji: '🪣', group: 'l' },
+        { label: "A fish tank", emoji: '🐠', group: 'l' },
+        { label: "A boat's fuel tank", emoji: '⛽', group: 'l' },
+        { label: "A water barrel", emoji: '🛢️', group: 'l' }
+      ]
+    },
+    dig: {
+      q: "Fill the water barrels for Pip's voyage! Dig up each job.",
+      w: 5, h: 4,
+      finds: [
+        { at: [0, 0], emoji: '🪣', label: "A 10-litre bucket", text: "Pip fills it with 500 mL bottles.", question: { q: "How many 500 mL bottles fill the 10 L bucket?", choices: ["20", "5", "50"], answer: 0, hint: "Two 500 mL bottles make 1 L.", explain: "2 bottles make 1 L, so 10 L needs 10 × 2 = 20 bottles." } },
+        { at: [4, 1], emoji: '🫙', label: "A measuring jug", text: "The water's top is halfway between the 200 mL line and the 400 mL line.", question: { q: "How much water is in the jug?", choices: ["250 mL", "350 mL", "300 mL"], answer: 2, hint: "What is halfway between 200 and 400?", explain: "Halfway between 200 and 400 is 300, so there are 300 mL." } },
+        { at: [2, 3], emoji: '🛢️', label: "The crew's barrel", text: "Each sailor drinks 2 L of water a day. There are 4 sailors on a 3-day voyage.", question: { q: "How much water do they need?", choices: ["9 L", "24 L", "12 L"], answer: 1, hint: "First one day for everyone, then three days.", explain: "4 sailors × 2 L = 8 L a day. 8 L × 3 days = 24 L." } }
+      ]
+    },
+    quiz: [
+      { q: "How many millilitres make 1 litre?", choices: ["100", "10", "1,000"], answer: 2, hint: "Milli means a thousandth.", explain: "1 litre is 1,000 millilitres." },
+      { q: "Which holds about 10 litres?", choices: ["A teaspoon", "A bucket", "A swimming pool"], answer: 1, hint: "A teaspoon is tiny and a pool is huge.", explain: "A bucket holds about 10 L." },
+      { q: "How should you read a measuring jug?", choices: ["With your eye level with the water", "Looking down from above", "Holding it up in the air"], answer: 0, hint: "Bend down!", explain: "Put the jug on a flat table and bend down so your eye is level with the water's top." },
+      { q: "Pip pours 250 mL out of a full 1 L bottle. How much is left?", choices: ["250 mL", "750 mL", "1,250 mL"], answer: 1, hint: "1 L is 1,000 mL.", explain: "1,000 − 250 = 750 mL." },
+      { q: "Which unit would you use for the water in a dolphin pool?", choices: ["Millilitres", "Litres"], answer: 1, hint: "It holds an enormous amount!", explain: "A pool holds a huge amount of water, so we use litres (thousands and thousands of them!)." }
+    ]
+  }),
 
   // ───────────── Island 5: Pearl Reef (about age 10–11) ─────────────
-  M('m5-sea-pearl-decimals', 5, "Pearl Decimals", 'decimals', 'Decimals', "Measure pearls and tides in tenths.", 'numberline', [
-    { title: "Smaller than one", emoji: '🔍', text: "Between 0 and 1 there are ten tenths: 0.1, 0.2, 0.3 … up to 1.0. Small things like pearls are easy to measure in tenths of a centimetre. A pearl might be 0.7 cm wide." },
-    { title: "Same as fractions", emoji: '🦪', text: "0.4 means 4 tenths, just like 4/10. The dot is called the decimal point." },
-    { title: "Adding tenths", emoji: '➕', text: "0.5 + 0.3 is 5 tenths + 3 tenths = 8 tenths = 0.8. And 0.6 + 0.6 = 12 tenths, which is 1.2." }
-  ], [
-    { q: "A pearl is 0.6 cm wide. Another pearl is 0.3 cm wider. How wide is the second pearl?", choices: ["0.9 cm", "0.3 cm", "9 cm"], answer: 0, hint: "6 tenths + 3 tenths.", explain: "0.6 + 0.3 = 0.9. The second pearl is 0.9 cm wide." },
-    { q: "Which pearl is bigger: one 0.8 cm wide or one 0.5 cm wide?", choices: ["0.8 cm", "0.5 cm"], answer: 0, hint: "Compare the tenths: 8 or 5?", explain: "8 tenths is more than 5 tenths, so the 0.8 cm pearl is bigger." },
-    { q: "The tide rises 0.4 m in the morning and 0.7 m more by noon. How much has it risen in all?", choices: ["0.11 m", "1.0 m", "1.1 m", "11 m"], answer: 2, hint: "4 tenths + 7 tenths = 11 tenths.", explain: "0.4 + 0.7 = 11 tenths = 1.1 m." },
-    { q: "Which decimal is the same as 3/10?", choices: ["3.10", "0.3", "0.03"], answer: 1, hint: "3/10 is 3 tenths.", explain: "3 tenths is written 0.3." },
-    { q: "A string for a pearl necklace is 1.0 m long. 0.2 m is cut off. How much is left?", choices: ["0.2 m", "1.2 m", "0.8 m"], answer: 2, hint: "1.0 is 10 tenths. Take away 2 tenths.", explain: "10 tenths − 2 tenths = 8 tenths, so 0.8 m is left." }
-  ]),
-  M('m5-sea-reef-area', 5, "Reef Garden Area", 'area', 'Area and perimeter', "Fence the swimming area and fill the coral garden.", 'grid', [
-    { title: "Perimeter", emoji: '🚶', text: "Perimeter is the distance all the way round a shape. To put a rope round a rectangle, add up all four sides." },
-    { title: "Area", emoji: '🟩', text: "Area is how much flat space a shape covers. We count it in squares, like square metres (m²)." },
-    { title: "A shortcut", emoji: '✖️', text: "For a rectangle, area = length × width. A coral garden 6 m long and 4 m wide covers 24 m². Its perimeter is 6 + 4 + 6 + 4 = 20 m." }
-  ], [
-    { q: "A coral garden is a rectangle 5 m long and 3 m wide. What is its area?", choices: ["8 m²", "15 m²", "16 m²"], answer: 1, hint: "Area = length × width.", explain: "5 × 3 = 15, so the area is 15 m²." },
-    { q: "A rope goes all the way round a swimming area 8 m long and 2 m wide. How long is the rope?", choices: ["20 m", "16 m", "10 m"], answer: 0, hint: "Add all four sides.", explain: "8 + 2 + 8 + 2 = 20, so the rope is 20 m long." },
-    { q: "A square raft has sides of 4 m. What is its area?", choices: ["8 m²", "12 m²", "16 m²"], answer: 2, hint: "A square's length and width are the same.", explain: "4 × 4 = 16, so the area is 16 m²." },
-    { q: "A map of the reef is a grid of squares, 7 squares wide and 6 squares tall. How many squares are there?", choices: ["13", "26", "48", "42"], answer: 3, hint: "Rows × columns.", explain: "7 × 6 = 42 squares." },
-    { q: "A beach towel is 2 m long and 1 m wide. What is its perimeter?", choices: ["2 m", "6 m", "3 m"], answer: 1, hint: "Add all four sides.", explain: "2 + 1 + 2 + 1 = 6, so the perimeter is 6 m." }
-  ]),
+  lesson('measures5-sea-tide-table', 5, "The Tide Table and the 24-Hour Clock", 'tide-tables', 'Tide tables and the 24-hour clock', "Read a tide table, count the hours between tides, and never get cut off by the sea.", ['sort', 'dig'], {
+    reading: [
+      card("The 24-hour clock", '🕒', "Timetables at sea use the 24-hour clock. After 12:00 noon the hours keep counting: 1 p.m. is 13:00, 3:35 p.m. is 15:35 and 9 p.m. is 21:00. Midnight is 00:00."),
+      card("A tide table", '🌊', "A tide table lists each day's high and low tides, with their times and how high the water will be. Most coasts get two high tides and two low tides a day."),
+      card("About six hours", '⏱️', "From high tide to low tide takes about 6 hours and 12 minutes. The tides come about 50 minutes later each day, so the table changes every day."),
+      card("Stay safe", '🚶', "Some islands can only be reached on foot at low tide. Check the table, turn back in plenty of time, and never race the rising tide.")
+    ],
+    sort: {
+      q: "Pip's tide table uses the 24-hour clock. Is each time before noon or after noon?",
+      groups: [{ id: 'am', label: "Before noon (a.m.)", emoji: '🌅' }, { id: 'pm', label: "After noon (p.m.)", emoji: '🌇' }],
+      items: [
+        { label: "High tide at 03:10", emoji: '🌊', group: 'am' },
+        { label: "Low tide at 09:22", emoji: '🏖️', group: 'am' },
+        { label: "Ferry at 11:45", emoji: '⛴️', group: 'am' },
+        { label: "Fishing boats out at 00:30", emoji: '🎣', group: 'am', hint: "00:30 is half an hour after midnight: very early in the morning." },
+        { label: "Lunch at 12:15", emoji: '🥪', group: 'pm', hint: "12:15 is a quarter of an hour after noon." },
+        { label: "High tide at 15:35", emoji: '🌊', group: 'pm' },
+        { label: "Sunset at 18:50", emoji: '🌇', group: 'pm' },
+        { label: "Low tide at 21:47", emoji: '🌙', group: 'pm' }
+      ]
+    },
+    dig: {
+      q: "Dig up Pip's tide-table scroll: High 03:10, Low 09:22, High 15:35, Low 21:47.",
+      w: 5, h: 4,
+      finds: [
+        { at: [1, 1], emoji: '📜', label: "The afternoon high tide", text: "High tide: 15:35.", question: { q: "What is 15:35 on a 12-hour clock?", choices: ["5:35 p.m.", "3:35 p.m.", "1:35 p.m."], answer: 1, hint: "Take away 12 from the hours.", explain: "15 − 12 = 3, so 15:35 is 3:35 p.m." } },
+        { at: [3, 0], emoji: '⏳', label: "Between the tides", text: "Low tide at 09:22, then high tide at 15:35.", question: { q: "How long is it from low tide to high tide?", choices: ["6 hours 13 minutes", "5 hours 13 minutes", "6 hours 57 minutes"], answer: 0, hint: "From 09:22 to 15:22 is 6 hours. Then to 15:35?", explain: "09:22 → 15:22 is 6 hours, and 15:22 → 15:35 is 13 minutes more: 6 hours 13 minutes." } },
+        { at: [2, 3], emoji: '🪨', label: "The causeway sign", text: "The rocky path to Seal Island is safe from 1 hour before to 1 hour after low tide.", question: { q: "Low tide is at 09:22. By when must walkers be back?", choices: ["08:22", "11:22", "10:22"], answer: 2, hint: "One hour after low tide.", explain: "One hour after 09:22 is 10:22. After that, the rising tide covers the path." } }
+      ]
+    },
+    quiz: [
+      { q: "What is 7 p.m. on the 24-hour clock?", choices: ["07:00", "19:00", "17:00"], answer: 1, hint: "Add 12 to the hours after noon.", explain: "7 + 12 = 19, so 7 p.m. is 19:00." },
+      { q: "Which time on a tide table is the latest in the day?", choices: ["15:35", "09:22", "21:47"], answer: 2, hint: "The bigger the hour, the later it is.", explain: "21:47 is 9:47 p.m., the latest of the three." },
+      { q: "High tide is at 04:00. About when is the next low tide?", choices: ["About 05:00", "About 10:12", "About 16:00"], answer: 1, hint: "High to low takes about 6 hours 12 minutes.", explain: "04:00 + 6 hours 12 minutes = about 10:12." },
+      { q: "Today's afternoon high tide is at 15:35. About when will it be tomorrow?", choices: ["About 16:25", "15:35 exactly", "About 14:45"], answer: 0, hint: "Tides come about 50 minutes later each day.", explain: "15:35 + 50 minutes = 16:25." },
+      { q: "Why do walkers check the tide table before crossing to a tidal island?", choices: ["To see the fish", "So the rising tide doesn't cut them off", "Because the island closes at night"], answer: 1, hint: "What happens to the path at high tide?", explain: "The path is only open around low tide. The table shows when it's safe to cross, and when to turn back." }
+    ]
+  }),
+  lesson('measures5-sea-converting', 5, "Converting Units at the Boatyard", 'unit-conversion', 'Converting metric units', "Millimetres to kilometres, grams to tonnes: same amount, new unit.", ['sort', 'dig'], {
+    reading: [
+      card("The metric family", '📏', "Metric units grow in steps: 10 millimetres (mm) make 1 centimetre, 100 cm make 1 metre, and 1,000 m make 1 kilometre (km)."),
+      card("Kilo means 1,000", '🔢', "Kilo always means a thousand: 1 kilogram is 1,000 grams, and 1 kilometre is 1,000 metres. Milli means a thousandth: 1,000 millilitres make 1 litre."),
+      card("Bigger unit, smaller number", '🔁', "To change to a smaller unit, multiply: 3 m = 300 cm. To change to a bigger unit, divide: 5,000 g = 5 kg."),
+      card("Same amount, new name", '✅', "A 2 km swim and a 2,000 m swim are exactly the same distance. Converting changes the number and the unit, never the amount itself.")
+    ],
+    sort: {
+      q: "Each card is the same as one of these. Sort them!",
+      groups: [{ id: 'm', label: "Same as 1 metre", emoji: '📏' }, { id: 'kg', label: "Same as 1 kilogram", emoji: '⚖️' }, { id: 'l', label: "Same as 1 litre", emoji: '🧴' }, { id: 'km', label: "Same as 1 kilometre", emoji: '🛣️' }],
+      items: [
+        { label: "100 cm", emoji: '📐', group: 'm' },
+        { label: "1,000 mm", emoji: '🪡', group: 'm', hint: "10 mm make 1 cm, so 1,000 mm make 100 cm." },
+        { label: "1,000 g", emoji: '🧂', group: 'kg' },
+        { label: "Two 500 g bags", emoji: '🛍️', group: 'kg' },
+        { label: "1,000 mL", emoji: '💧', group: 'l' },
+        { label: "Four 250 mL cups", emoji: '🥤', group: 'l', hint: "250 + 250 + 250 + 250 = 1,000 mL." },
+        { label: "1,000 m", emoji: '🏃', group: 'km' },
+        { label: "Ten 100 m laps", emoji: '🏊', group: 'km' }
+      ]
+    },
+    dig: {
+      q: "Dig around the boatyard and convert each measurement!",
+      w: 6, h: 4,
+      finds: [
+        { at: [1, 1], emoji: '🪢', label: "A coil of rope", text: "The label says: 2,500 cm.", question: { q: "How many metres of rope is that?", choices: ["25 m", "250 m", "2,500 m"], answer: 0, hint: "100 cm make 1 m, so divide by 100.", explain: "2,500 ÷ 100 = 25. The rope is 25 m long." } },
+        { at: [4, 0], emoji: '🔩', label: "A brass screw", text: "It's 30 mm long.", question: { q: "How many centimetres is that?", choices: ["300 cm", "3 cm", "30 cm"], answer: 1, hint: "10 mm make 1 cm.", explain: "30 ÷ 10 = 3. The screw is 3 cm long." } },
+        { at: [2, 3], emoji: '🚤', label: "A motorboat", text: "It weighs 1,200 kg. A tonne is 1,000 kg.", question: { q: "Is the boat more or less than one tonne?", choices: ["Exactly 1 tonne", "Less than 1 tonne", "More than 1 tonne"], answer: 2, hint: "Compare 1,200 with 1,000.", explain: "1,200 kg is more than 1,000 kg, so the boat weighs more than 1 tonne: 1 tonne and 200 kg." } }
+      ]
+    },
+    quiz: [
+      { q: "How many metres are in 3 km?", choices: ["30", "300", "3,000"], answer: 2, hint: "1 km is 1,000 m.", explain: "3 × 1,000 = 3,000 m." },
+      { q: "Which is longest?", choices: ["150 cm", "2 m", "1,200 mm"], answer: 1, hint: "Change them all into centimetres.", explain: "150 cm; 2 m = 200 cm; 1,200 mm = 120 cm. So 2 m is longest." },
+      { q: "How many kilograms is 4,000 g?", choices: ["40 kg", "4 kg", "400 kg"], answer: 1, hint: "Divide by 1,000.", explain: "4,000 ÷ 1,000 = 4 kg." },
+      { q: "What does 'kilo' mean?", choices: ["A thousand", "A hundred", "A tenth"], answer: 0, hint: "1 kilogram is 1,000 grams.", explain: "Kilo means a thousand." },
+      { q: "A jug holds 2 L. How many 250 mL cups can it fill?", choices: ["4", "6", "8"], answer: 2, hint: "2 L is 2,000 mL. Four cups make 1 L.", explain: "Four 250 mL cups make 1 L, so 2 L fills 8 cups." }
+    ]
+  }),
 
   // ───────────── Island 6: Whale Bay (about age 11–12) ─────────────
-  M('m6-sea-dive-depths', 6, "Below Sea Level", 'negatives', 'Negative numbers', "Dive below zero: depths under the sea are negative numbers.", 'numberline', [
-    { title: "Sea level is zero", emoji: '🌊', text: "We measure heights and depths from sea level, which is 0 m. A diver 10 m under the water is at −10 m." },
-    { title: "A number line standing up", emoji: '↕️', text: "Stand the number line up like a tall pole in the sea. Above 0 are positive numbers; below 0 are negative ones. −20 m is deeper than −5 m." },
-    { title: "Moving up and down", emoji: '🤿', text: "A diver at −12 m swims up 5 m. Count up from −12: −11, −10, −9, −8, −7. She is now at −7 m." }
-  ], [
-    { q: "A diver is at −8 m. She swims down 4 m more. Where is she now?", choices: ["−4 m", "−12 m", "12 m"], answer: 1, hint: "Going down makes the number more negative.", explain: "−8 − 4 = −12. She is at −12 m." },
-    { q: "A seal is at −15 m. It swims up 15 m. Where is it now?", choices: ["0 m", "−30 m", "15 m"], answer: 0, hint: "Count up 15 from −15.", explain: "−15 + 15 = 0. The seal is at sea level, 0 m." },
-    { q: "Which is deeper: −30 m or −18 m?", choices: ["−18 m", "They are the same depth", "−30 m"], answer: 2, hint: "The further below 0, the deeper.", explain: "−30 is further below 0 than −18, so −30 m is deeper." },
-    { q: "A seabird flies 6 m above the sea. A fish swims at −4 m. How far apart are they, up and down?", choices: ["2 m", "−2 m", "24 m", "10 m"], answer: 3, hint: "From −4 up to 0, then from 0 up to 6.", explain: "4 m from the fish up to sea level, plus 6 m up to the bird: 4 + 6 = 10 m." },
-    { q: "On a whale-watching trip far to the north, it is −3 °C. It warms up by 7 degrees. What is the temperature now?", choices: ["−10 °C", "4 °C", "10 °C"], answer: 1, hint: "Count up 7 from −3.", explain: "−3 + 7 = 4. Count up: −2, −1, 0, 1, 2, 3, 4. It is now 4 °C." }
-  ]),
-  M('m6-sea-whale-percent', 6, "Whale Bay Percentages", 'percent', 'Percentages', "Seats, tickets and corals: find percentages around Whale Bay.", 'grid', [
-    { title: "Out of a hundred", emoji: '💯', text: "Per cent means out of 100. If 40 of 100 boats in the bay are sailboats, then 40% of the boats are sailboats." },
-    { title: "Handy ones to know", emoji: '🧠', text: "50% is a half, 25% is a quarter, 75% is three quarters and 10% is a tenth." },
-    { title: "Finding a percentage", emoji: '🐋', text: "To find 20% of 60 whales: 10% of 60 is 6, so 20% is 2 × 6 = 12 whales." }
-  ], [
-    { q: "A whale-watching boat has 80 seats. 50% of the seats are taken. How many seats are taken?", choices: ["30", "40", "50"], answer: 1, hint: "50% is a half.", explain: "Half of 80 is 40, so 40 seats are taken." },
-    { q: "Out of 100 fish in a tank, 35 are blue. What percentage of the fish are blue?", choices: ["35%", "65%", "3.5%"], answer: 0, hint: "Per cent means out of 100.", explain: "35 out of 100 is 35%." },
-    { q: "A boat trip costs 40 coins. Children pay 25% less. How many coins do children save?", choices: ["4", "25", "10"], answer: 2, hint: "25% is a quarter.", explain: "A quarter of 40 is 10, so children save 10 coins and pay 30." },
-    { q: "In 1 hour (60 minutes), a whale is at the surface 10% of the time. How many minutes is that?", choices: ["10", "16", "60", "6"], answer: 3, hint: "10% is a tenth.", explain: "A tenth of 60 is 6, so the whale is at the surface for 6 minutes." },
-    { q: "A reef has 200 corals. 75% of them are healthy. How many corals are healthy?", choices: ["75", "150", "125"], answer: 1, hint: "75% is three quarters. Find a quarter first.", explain: "A quarter of 200 is 50, so three quarters is 3 × 50 = 150 corals." }
-  ]),
+  lesson('measures6-sea-budget', 6, "Saving and Budgeting for a Kayak Trip", 'budgets-saving', 'Saving, budgets and best buys', "Plan the money for a kayak trip: needs first, then save, then find the best buy.", ['sort', 'dig'], {
+    reading: [
+      card("Saving", '🐷', "Saving means keeping some money now to buy something later. If you save 15 coins every week, after 8 weeks you'll have 15 × 8 = 120."),
+      card("A budget", '📒', "A budget is a plan for money: what comes in and what goes out. If more goes out than comes in, the plan doesn't work, so something has to change."),
+      card("Needs and wants", '⚖️', "Needs are things you must have, like a life jacket for kayaking. Wants are nice to have, like a sparkly paddle grip. In a budget, needs come first."),
+      card("The best buy", '🛒', "To compare prices, find the cost of one. 6 bottles for 18 coins is 3 coins each; 4 bottles for 16 is 4 each. The 6-pack is the better buy, if you'll use them all.")
+    ],
+    sort: {
+      q: "Mina is planning a kayak trip around Whale Bay. Is each thing a need or a want?",
+      groups: [{ id: 'need', label: "Need", emoji: '🛟' }, { id: 'want', label: "Want", emoji: '✨' }],
+      items: [
+        { label: "Life jacket", emoji: '🦺', group: 'need' },
+        { label: "Paddle", emoji: '🛶', group: 'need' },
+        { label: "Water bottle", emoji: '💧', group: 'need' },
+        { label: "Sun cream", emoji: '🧴', group: 'need' },
+        { label: "Whistle for emergencies", emoji: '📯', group: 'need', hint: "A whistle lets you call for help on the water." },
+        { label: "Sparkly paddle grip", emoji: '✨', group: 'want' },
+        { label: "Kayak stickers", emoji: '🏷️', group: 'want' },
+        { label: "Waterproof speaker", emoji: '🔊', group: 'want' },
+        { label: "Designer sunglasses", emoji: '🕶️', group: 'want', hint: "Cheap sunglasses protect your eyes just as well. The designer name is the want." }
+      ]
+    },
+    dig: {
+      q: "Dig into Pip's money tin and solve each money puzzle!",
+      w: 5, h: 4,
+      finds: [
+        { at: [0, 2], emoji: '🤿', label: "A snorkel-set price tag", text: "Mina saves 12 coins a week for a snorkel set that costs 96.", question: { q: "How many weeks must she save?", choices: ["6 weeks", "12 weeks", "8 weeks"], answer: 2, hint: "How many 12s make 96?", explain: "96 ÷ 12 = 8. She needs to save for 8 weeks." } },
+        { at: [3, 0], emoji: '🧃', label: "Two juice deals", text: "Deal A: 5 juice boxes for 20 coins. Deal B: 3 juice boxes for 15 coins.", question: { q: "Which deal is cheaper for each box?", choices: ["Deal A", "Deal B", "They're the same"], answer: 0, hint: "Find the price of one box in each deal.", explain: "Deal A: 20 ÷ 5 = 4 coins a box. Deal B: 15 ÷ 3 = 5 coins a box. Deal A is the better buy." } },
+        { at: [4, 3], emoji: '🧽', label: "A boat-washing diary", text: "Mina earns 30 coins a week washing boats and spends 18.", question: { q: "How much does she save each week?", choices: ["48 coins", "12 coins", "18 coins"], answer: 1, hint: "Money in, take away money out.", explain: "30 − 18 = 12 coins saved each week." } }
+      ]
+    },
+    quiz: [
+      { q: "A budget shows 50 coins coming in and 65 going out. What's the problem?", choices: ["Too much saving", "Nothing at all", "More is going out than coming in"], answer: 2, hint: "Compare 65 with 50.", explain: "65 is more than 50: the plan spends 15 coins more than it has." },
+      { q: "Which is a need for a safe kayak trip?", choices: ["Kayak stickers", "A life jacket", "A speaker"], answer: 1, hint: "Which one could save your life?", explain: "A life jacket keeps you safe on the water: it's a need." },
+      { q: "Ben saves 20 coins a week. How many weeks until he has 140?", choices: ["7", "6", "120"], answer: 0, hint: "How many 20s make 140?", explain: "140 ÷ 20 = 7 weeks." },
+      { q: "Rope costs 12 coins for 3 m, or 15 coins for 5 m. Which is cheaper per metre?", choices: ["3 m for 12", "5 m for 15", "They're the same"], answer: 1, hint: "Find the cost of 1 m in each.", explain: "12 ÷ 3 = 4 coins a metre; 15 ÷ 5 = 3 coins a metre. The 5 m rope is cheaper per metre." },
+      { q: "Why is it smart to make a budget?", choices: ["To plan, so the money doesn't run out", "To spend money faster", "To make prices go down"], answer: 0, hint: "A budget is a plan.", explain: "A budget plans what comes in and goes out, so you can pay for needs and save for wants." }
+    ]
+  }),
+  lesson('measures6-sea-map-scale', 6, "Map Scales: How Far Is the Island?", 'map-scale', 'Map scales and distances', "1 cm on the chart, 2 km at sea: use the scale to find where Pip's boat lands.", ['maphunt', 'sort'], {
+    reading: [
+      card("Maps are shrunk", '🗺️', "A map shows a real place made much smaller. Its scale tells you how much smaller, so you can work out real distances."),
+      card("Reading a scale", '📏', "A scale like '1 cm = 2 km' means each centimetre on the map stands for 2 kilometres in real life. So 5 cm on the map is 5 × 2 = 10 km."),
+      card("Working backwards", '🔁', "To find how long a trip looks on the map, divide: with 1 cm = 2 km, a 12 km trip is 12 ÷ 2 = 6 cm on the map."),
+      card("Ratio scales", '🔢', "Some maps write the scale as a ratio, like 1 : 100,000. That means 1 cm on the map is 100,000 cm in real life, and 100,000 cm is 1 km.")
+    ],
+    maphunt: {
+      q: "Pip's sea chart has a scale of 1 cm = 2 km. Work out each trip, then tap where the boat lands!",
+      map: { regions: [
+        { id: 'mainland', label: "The mainland", kind: 'land', points: [[0, 0], [13, 0], [15, 10], [11, 20], [16, 28], [12, 40], [14, 50], [10, 60], [0, 60]], at: [6, 46], emoji: '🌳' },
+        { id: 'harbour', label: "Pip's harbour", kind: 'land', points: [[9, 25], [17, 25], [19, 29], [17, 34], [9, 34]], at: [13, 30], emoji: '⚓' },
+        { id: 'seal-rock', label: "Seal Rock", kind: 'land', points: [[29, 35], [35, 35], [36, 41], [30, 42], [28, 39]], at: [32, 39], emoji: '🦭' },
+        { id: 'gull-island', label: "Gull Island", kind: 'land', points: [[46, 8], [54, 8], [55, 14], [49, 17], [45, 14]], at: [50, 13], emoji: '🐦' },
+        { id: 'lighthouse-rock', label: "Lighthouse Rock", kind: 'land', points: [[56, 47], [64, 47], [64, 53], [57, 54]], at: [60, 51], emoji: '🗼' },
+        { id: 'turtle-key', label: "Turtle Key", kind: 'land', points: [[68, 37], [77, 36], [78, 43], [70, 45], [67, 41]], at: [73, 41], emoji: '🐢' },
+        { id: 'palm-island', label: "Palm Island", kind: 'land', points: [[77, 46], [85, 46], [86, 52], [80, 55], [76, 51]], at: [81, 51], emoji: '🌴' }
+      ] },
+      clues: [
+        { q: "Every trip starts at Pip's harbour, with the anchor. Tap it first!", region: 'harbour', hint: "Look on the mainland's coast, on the left." },
+        { q: "Seal Rock 🦭 is 2 cm away on the chart, Gull Island 🐦 is 4 cm, and Turtle Key 🐢 is 6 cm. Pip sails 8 km. Where does he land?", region: 'gull-island', hint: "8 km ÷ 2 km for each centimetre = how many cm?" },
+        { q: "Same chart. Which of those places is only 4 km from the harbour?", region: 'seal-rock', hint: "4 km ÷ 2 = 2 cm." },
+        { q: "Lighthouse Rock 🗼 is 5 cm away and Palm Island 🌴 is 7 cm. The ferry sails 14 km. Where does it stop?", region: 'palm-island', hint: "14 ÷ 2 = ? cm." },
+        { q: "The supply boat sails 10 km. Is that Lighthouse Rock 🗼 (5 cm) or Turtle Key 🐢 (6 cm)? Tap it!", region: 'lighthouse-rock', hint: "10 ÷ 2 = ? cm." },
+        { q: "Pip's longest trip is 12 km. Turtle Key 🐢 is 6 cm away and Gull Island 🐦 is 4 cm. Where is he going?", region: 'turtle-key', hint: "12 km on a chart where 1 cm = 2 km." }
+      ]
+    },
+    sort: {
+      q: "On a map where 1 cm = 5 km, how far is each route really? Sort them!",
+      groups: [{ id: 'k10', label: "10 km", emoji: '🚣' }, { id: 'k20', label: "20 km", emoji: '⛵' }, { id: 'k35', label: "35 km", emoji: '🛳️' }],
+      items: [
+        { label: "2 cm on the map", emoji: '📏', group: 'k10' },
+        { label: "Two 1 cm hops", emoji: '🐸', group: 'k10' },
+        { label: "4 cm on the map", emoji: '📐', group: 'k20' },
+        { label: "Twice a 2 cm route", emoji: '🔁', group: 'k20', hint: "Twice 2 cm is 4 cm. 4 × 5 = ?" },
+        { label: "7 cm on the map", emoji: '🗺️', group: 'k35' },
+        { label: "A 3 cm route, then 4 cm more", emoji: '➕', group: 'k35', hint: "3 + 4 = 7 cm altogether." }
+      ]
+    },
+    quiz: [
+      { q: "A map's scale is 1 cm = 5 km. How far is 3 cm on the map?", choices: ["8 km", "15 km", "3 km"], answer: 1, hint: "3 lots of 5 km.", explain: "3 × 5 = 15 km." },
+      { q: "The scale is 1 cm = 2 km. How long will a 10 km route look on the map?", choices: ["5 cm", "20 cm", "12 cm"], answer: 0, hint: "Divide the real distance by 2.", explain: "10 ÷ 2 = 5 cm." },
+      { q: "What does a scale of 1 : 100,000 mean?", choices: ["1 cm on the map is 100 m", "The map shows 100,000 places", "1 cm on the map is 1 km in real life"], answer: 2, hint: "100,000 cm = 1,000 m.", explain: "1 cm stands for 100,000 cm, which is 1,000 m, or 1 km." },
+      { q: "Map A has 1 cm = 1 km. Map B has 1 cm = 10 km. Which map shows the same island bigger?", choices: ["Map B", "Map A", "Both the same"], answer: 1, hint: "On which map does each centimetre cover less ground?", explain: "On Map A each cm is only 1 km, so the island needs more centimetres: it looks bigger and shows more detail." },
+      { q: "A scale bar shows 0 to 3 km over 6 cm. How far is 1 cm?", choices: ["2 km", "Half a kilometre (500 m)", "3 km"], answer: 1, hint: "Share 3 km between 6 cm.", explain: "3 km ÷ 6 = 0.5 km, so each centimetre is 500 m." }
+    ]
+  }),
 
   // ───────────── Island 7: Deep Blue Station (about age 12–13) ─────────────
-  M('m7-sea-station-equations', 7, "Station Supply Equations", 'two-step', 'Two-step equations', "Solve the research station's supply puzzles by undoing two steps.", 'balance', [
-    { title: "Wrapping and unwrapping", emoji: '🎁', text: "In 4x + 3 = 23, x was multiplied by 4, then 3 was added. To solve it, unwrap in reverse: undo the +3 first, then the ×4." },
-    { title: "Inverse operations", emoji: '↩️', text: "Subtraction undoes addition; division undoes multiplication. Whatever you do to one side, do to the other, so the balance holds: 4x = 20, so x = 5." },
-    { title: "Always check", emoji: '✔️', text: "Put your answer back in: 4 × 5 + 3 = 23. Both sides match, so x = 5 is right." }
-  ], [
-    { q: "The station orders x boxes of 6 water bottles, plus 4 single bottles: 6x + 4 = 40. What is x?", choices: ["7", "6", "8"], answer: 1, hint: "Undo the +4 first, then the ×6.", explain: "6x = 40 − 4 = 36, so x = 36 ÷ 6 = 6. Check: 6 × 6 + 4 = 40." },
-    { q: "A robot sub dives for x minutes: 5x + 15 = 65. What is x?", choices: ["10", "16", "13"], answer: 0, hint: "Subtract 15 from both sides, then divide by 5.", explain: "5x = 65 − 15 = 50, so x = 50 ÷ 5 = 10. Check: 5 × 10 + 15 = 65." },
-    { q: "In the station's log, 2x − 7 = 11. What is x?", choices: ["2", "10", "9"], answer: 2, hint: "Undo the −7 by adding 7 to both sides.", explain: "2x = 11 + 7 = 18, so x = 18 ÷ 2 = 9. Check: 2 × 9 − 7 = 11." },
-    { q: "An empty cart weighs 12 kg. Each crate of samples weighs 8 kg. With x crates on it, the cart weighs 60 kg in all. How many crates are there?", choices: ["9", "6", "8", "7.5"], answer: 1, hint: "Write 8x + 12 = 60, then solve it.", explain: "8x = 60 − 12 = 48, so x = 48 ÷ 8 = 6 crates. Check: 8 × 6 + 12 = 60." },
-    { q: "To unwrap 7x + 5 = 47 in reverse order, what is the first step?", choices: ["Divide both sides by 7", "Add 5 to both sides", "Multiply both sides by 7", "Subtract 5 from both sides"], answer: 3, hint: "The +5 was the last thing done to x.", explain: "Undo the last step first: subtract 5 to get 7x = 42, then divide by 7 to get x = 6." }
-  ]),
-  M('m7-sea-square-tanks', 7, "Square Tanks and Roots", 'squares', 'Squares and roots', "Square windows, square decks and the roots that undo them.", 'grid', [
-    { title: "Square numbers", emoji: '🟦', text: "6² (\"6 squared\") means 6 × 6 = 36. A square window made of 36 glass tiles has 6 tiles along each side." },
-    { title: "Square roots", emoji: '🌱', text: "The square root goes backwards: √49 asks which number times itself makes 49. The answer is 7." },
-    { title: "Squares and areas", emoji: '🔱', text: "A square deck with sides of 9 m has an area of 9² = 81 m². If you know the area of a square, its side is the square root of the area." }
-  ], [
-    { q: "A square viewing window has 8 rows of 8 glass tiles. How many tiles is that?", choices: ["16", "64", "56"], answer: 1, hint: "8 rows of 8 is 8².", explain: "8² = 8 × 8 = 64 tiles." },
-    { q: "A square landing pad has an area of 121 m². How long is each side?", choices: ["11 m", "12 m", "60.5 m"], answer: 0, hint: "Which number times itself makes 121?", explain: "11 × 11 = 121, so √121 = 11 and each side is 11 m." },
-    { q: "What is 12²?", choices: ["24", "122", "144"], answer: 2, hint: "12² means 12 × 12, not 12 × 2.", explain: "12 × 12 = 144." },
-    { q: "The square floor of a fish tank covers 49 m². What is its perimeter?", choices: ["7 m", "28 m", "49 m", "14 m"], answer: 1, hint: "Find the side first, then add all four sides.", explain: "√49 = 7, so each side is 7 m. The perimeter is 4 × 7 = 28 m." },
-    { q: "Which of these is NOT a square number?", choices: ["25", "36", "50", "81"], answer: 2, hint: "Look for a number that is not something times itself.", explain: "25 = 5², 36 = 6² and 81 = 9², but 7² = 49 and 8² = 64, so 50 is not a square number." }
-  ])
+  lesson('measures7-sea-knots', 7, "Knots and Nautical Miles: How Fast Is the Boat?", 'knots-speed', 'Speed at sea: knots and nautical miles', "Speed = distance ÷ time, the sailors' way, from the old log line to the station's logbook.", ['experiment', 'dig'], {
+    reading: [
+      card("Speed", '🚤', "Speed is distance divided by time. A boat that goes 30 km in 2 hours is going 30 ÷ 2 = 15 km per hour."),
+      card("Nautical miles", '🌐', "Sailors measure distance in nautical miles. One nautical mile is 1,852 metres. It was chosen to match the Earth's size: one minute (1/60 of a degree) of latitude."),
+      card("Knots", '🪢', "A speed of 1 nautical mile per hour is called 1 knot. Long ago, sailors threw a wooden log on a rope with knots tied along it, and counted how many knots ran out in a set time."),
+      card("Time and distance", '⏱️', "Distance = speed × time, and time = distance ÷ speed. A ferry at 12 knots covers 36 nautical miles in 3 hours.")
+    ],
+    sim: {
+      id: 'race',
+      predict: { q: "In the lab, cart A (the sailing boat) goes 4 m/s and cart B (the speedboat) goes 10 m/s. They race for 5 seconds. How much farther does cart B go?", choices: ["6 metres", "50 metres", "30 metres"], answer: 2, explain: "Cart A goes 4 × 5 = 20 m and cart B goes 10 × 5 = 50 m. 50 − 20 = 30 m farther." }
+    },
+    dig: {
+      q: "Dig up the pages of an old captain's logbook!",
+      w: 5, h: 4,
+      finds: [
+        { at: [1, 0], emoji: '📖', label: "The ferry page", text: "The ferry sailed 48 nautical miles in 4 hours.", question: { q: "What was its speed?", choices: ["12 knots", "52 knots", "192 knots"], answer: 0, hint: "Speed = distance ÷ time.", explain: "48 ÷ 4 = 12 nautical miles per hour: 12 knots." } },
+        { at: [4, 2], emoji: '⛵', label: "The yacht page", text: "A yacht sails at 6 knots. The island is 30 nautical miles away.", question: { q: "How long will the trip take?", choices: ["6 hours", "5 hours", "180 hours"], answer: 1, hint: "Time = distance ÷ speed.", explain: "30 ÷ 6 = 5 hours." } },
+        { at: [2, 3], emoji: '🪢', label: "A knotted rope", text: "An old log line, with knots tied along it at equal spaces.", decode: { q: "What did sailors count as the rope ran out?", message: 'KNOTS', explain: "Sailors counted the knots that ran out while a little sandglass emptied. The more knots, the faster the ship: that's why we still say 'knots'." } }
+      ]
+    },
+    quiz: [
+      { q: "What speed is 1 knot?", choices: ["1 kilometre per minute", "1 nautical mile per hour", "1 metre per second"], answer: 1, hint: "Knots are measured in nautical miles.", explain: "1 knot is 1 nautical mile per hour." },
+      { q: "How long is one nautical mile?", choices: ["1,000 m", "100 m", "1,852 m"], answer: 2, hint: "It's a bit longer than a kilometre.", explain: "One nautical mile is 1,852 metres." },
+      { q: "A whale swims at 5 knots for 6 hours. How far does it go?", choices: ["30 nautical miles", "11 nautical miles", "1.2 nautical miles"], answer: 0, hint: "Distance = speed × time.", explain: "5 × 6 = 30 nautical miles." },
+      { q: "A boat travels 90 km in 3 hours. What is its speed?", choices: ["270 km per hour", "30 km per hour", "93 km per hour"], answer: 1, hint: "Speed = distance ÷ time.", explain: "90 ÷ 3 = 30 km per hour." },
+      { q: "Why are nautical miles handy for navigators?", choices: ["They match the latitude lines on a sea chart", "They are shorter than metres", "Fish understand them"], answer: 0, hint: "One nautical mile is one minute of latitude.", explain: "Because a nautical mile is one minute of latitude, navigators can measure distances straight off the latitude scale on the side of a chart." }
+    ]
+  }),
+  lesson('measures7-sea-exchange', 7, "Money Around the World: Exchange Rates", 'exchange-rates', 'Currencies and exchange rates', "Won, yen, euros and dollars: estimate first, then convert exactly.", ['maphunt', 'sort'], {
+    reading: [
+      card("Currencies", '💱', "Many countries have their own money, called a currency: the won in Korea, the yen in Japan, the yuan in China, the dollar in the USA, and the euro, shared by many European countries."),
+      card("Exchange rates", '🔁', "An exchange rate says how much of one currency you get for another. Rates change every day. If 1 dollar is worth 1,400 won, then 5 dollars is worth 5 × 1,400 = 7,000 won."),
+      card("Converting back", '↩️', "To go the other way, divide. If 1 euro is worth 160 yen, then 800 yen is worth 800 ÷ 160 = 5 euros."),
+      card("Estimate first", '🎯', "Round before you work it out: 19 euros at 160 yen each is about 20 × 160 = 3,200 yen. The exact answer, 3,040 yen, should be close to your estimate.")
+    ],
+    maphunt: {
+      q: "Pip is sailing round the world. Tap the continent where each currency is used!",
+      map: 'world',
+      clues: [
+        { q: "The yen is the money of Japan. Which continent?", region: 'asia', hint: "Japan is a chain of islands off the east coast of the biggest continent." },
+        { q: "The euro is shared by many countries, like France, Germany and Spain. Which continent?", region: 'europe', hint: "It's north of Africa." },
+        { q: "The real is the money of Brazil, home of the Amazon. Which continent?", region: 'south-america', hint: "Brazil is the biggest country of a continent shaped like a carrot." },
+        { q: "The rand is the money of South Africa. Which continent?", region: 'africa', hint: "Its name is in the question!" },
+        { q: "The Canadian dollar is used in Canada. Which continent?", region: 'north-america', hint: "Canada is at the top of the Americas." },
+        { q: "The Australian dollar is used on the smallest continent. Tap it!", region: 'australia', hint: "Look south-east of Asia." }
+      ]
+    },
+    sort: {
+      q: "Pip's example rate: 1 dollar = 1,400 won. About how many won is each amount? Estimate!",
+      groups: [{ id: 'w14k', label: "About 14,000 won", emoji: '💴' }, { id: 'w28k', label: "About 28,000 won", emoji: '💵' }, { id: 'w140k', label: "About 140,000 won", emoji: '💰' }],
+      items: [
+        { label: "10 dollars", emoji: '🍦', group: 'w14k' },
+        { label: "9 dollars and 90 cents", emoji: '🧢', group: 'w14k', hint: "9.90 is very nearly 10." },
+        { label: "20 dollars", emoji: '📕', group: 'w28k' },
+        { label: "21 dollars", emoji: '🎟️', group: 'w28k', hint: "21 rounds to 20. 20 × 1,400 = ?" },
+        { label: "100 dollars", emoji: '🤿', group: 'w140k' },
+        { label: "98 dollars", emoji: '🧳', group: 'w140k', hint: "98 is close to 100." }
+      ]
+    },
+    quiz: [
+      { q: "Suppose 1 dollar = 1,400 won. How many won do you get for 3 dollars?", choices: ["1,403", "4,200", "4,000"], answer: 1, hint: "3 lots of 1,400.", explain: "3 × 1,400 = 4,200 won." },
+      { q: "Suppose 1 euro = 160 yen. How many euros is 800 yen?", choices: ["5", "640", "960"], answer: 0, hint: "Going back, divide.", explain: "800 ÷ 160 = 5 euros." },
+      { q: "Estimate: 21 dollars, at 1,400 won to the dollar, is about…", choices: ["2,800 won", "280,000 won", "28,000 won"], answer: 2, hint: "Round 21 to 20 first.", explain: "20 × 1,400 = 28,000 won. (The exact answer is 29,400.)" },
+      { q: "Why does a traveller check the exchange rate on the day they change money?", choices: ["Rates change from day to day", "Rates never change", "Coins get heavier"], answer: 0, hint: "Today's rate might not be tomorrow's.", explain: "Exchange rates go up and down every day, so the amount you get changes too." },
+      { q: "Which currency is shared by many European countries?", choices: ["The yen", "The euro", "The rand"], answer: 1, hint: "France, Germany and Spain all use it.", explain: "The euro is used by many countries in Europe." }
+    ]
+  })
 ];
 
-/* ------------------------------------------------------------ Sea Explorers (history) */
+/* ------------------------------------------------------------ Geography (Grandma Inka) */
 
-const SEA_HISTORY = [
+/** A guide to chat with in the Map Makers' Pavilion (every Geography lesson has one). */
+const guide = (name, role, look, intro, topics, challenge, farewell, portrayal = 'generic') => ({ npc: { name, role, look, portrayal }, intro, topics: topics.map(([ask, answer]) => ({ ask, answer })), challenge, farewell });
+
+const SEA_GEOGRAPHY = [
   // ───────────── Island 1: Shell Beach (about age 6–7) ─────────────
-  {
-    id: 'h1-sea-fishing-village',
-    subject: 'history',
-    floor: 1,
-    realm: 'sea',
-    title: "A Fishing Village Long Ago",
-    topic: 'fishing-village',
-    topicName: 'Fishing Villages Long Ago',
-    blurb: "Mend nets, dry fish and read the sky with a fisher from long ago.",
+  lesson('geography1-sea-island-map', 1, "Reading the Island Map", 'map-reading', 'Reading a simple map', "A map is a picture from above. Find the beach, the forest and the village on Lani's island map.", ['chat', 'maphunt'], {
     reading: [
-      { title: "Homes by the sea", emoji: '🏘️', text: "Long ago, many families lived in small villages by the sea. The sea gave them food, and boats took them out to work." },
-      { title: "Nets and hooks", emoji: '🎣', text: "Fishers caught fish with nets and hooks. A very long time ago, people even made fish hooks from shells!" },
-      { title: "Keeping fish for later", emoji: '🧂', text: "There were no fridges. People dried fish in the sun, smoked it over a fire, or packed it in salt so it would keep." },
-      { title: "Everyone helped", emoji: '🤝', text: "Children helped too. They mended nets, collected shellfish and carried baskets of fish up the beach." }
+      card("A picture from above", '🦅', "A map shows a place the way a bird would see it, looking straight down from the sky."),
+      card("Colours on a map", '🎨', "On most maps, blue means water and green means land with plants. Yellow can show sand, and brown or grey can show mountains."),
+      card("Symbols and the key", '📍', "Maps use little pictures called symbols: a tree for a forest, a little house for a village. The key tells you what each symbol means.")
     ],
-    dialogue: {
-      npc: { name: "Nell", role: "a fisher in a seaside village long ago", look: 'sailor', portrayal: 'generic' },
-      intro: "Ahoy there! I'm Nell. I have fished from this beach all my life. Help me mend this net while we talk!",
-      topics: [
-        { ask: "How do you catch fish?", answer: "With nets and hooks. We row out in the morning, throw our nets, and pull them back full of fish, we hope! Some days the sea gives us lots, and some days only a few." },
-        { ask: "Why do you mend the nets?", answer: "Nets get holes from rocks and big, wriggly fish. If we did not mend them, the fish would swim right out! I tie the holes shut with string." },
-        { ask: "How do you keep fish without a fridge?", answer: "We hang fish in the sun and wind to dry. We smoke some over a fire, and we pack some in salt. Then it keeps for weeks." },
-        { ask: "How do you know if the weather is safe?", answer: "We watch the sky and the sea. Big dark clouds and strong wind mean we stay at home. Then we mend nets instead!" },
-        { ask: "What do children do here?", answer: "They help! They dig for clams, mend nets and lay fish out to dry. And when the work is done, they play on the beach." }
+    dialogue: guide("Lani, a girl from the island village", "a girl who draws maps of her island", 'guide',
+      "Hi! I'm Lani. I live in the village on this island, and I love drawing maps of it. Want to see?",
+      [
+        ["How do you draw a map?", "I imagine I'm a seagull flying high above! Then I draw what I'd see: the shape of the island, the beach around it, and the trees."],
+        ["Why is the sea blue on your map?", "Because almost every map uses blue for water. Then anyone who reads my map knows where to swim and where to walk."],
+        ["What's a key?", "It's a little box in the corner of a map that explains the symbols. My key says a 🌲 means forest and a 🏠 means a house in the village."],
+        ["What's a lagoon?", "A lagoon is calm, shallow water, sheltered from the big waves by a reef or a strip of land. It's the best place to paddle!"]
       ],
-      challenge: {
-        q: "Long ago, how did people keep fish from going bad?",
-        choices: ["They put it in a fridge", "They dried it, smoked it or salted it", "They kept it in a box of sand"],
-        answer: 1,
-        explain: "There were no fridges, so people dried fish in the sun, smoked it over a fire or packed it in salt."
-      },
-      farewell: "Thank you for helping with my net! Come back when the tide is in."
-    },
-    timeline: {
-      title: "Fishing through time",
-      events: [
-        { label: "People make fish hooks from sea snail shells", year: -21000, when: "about 23,000 years ago" },
-        { label: "The oldest fishing net we know of is made, from tree bark", year: -8300, when: "about 10,000 years ago" },
-        { label: "Egyptians paint pictures of people fishing with nets", year: -2500, when: "about 4,500 years ago" },
-        { label: "Fishing boats start to get steam engines", year: 1880, when: "about 1880" }
+      { q: "On Lani's map, what does blue usually show?", choices: ["Mountains", "Water", "Houses"], answer: 1, explain: "Almost every map uses blue for water: the sea, lakes and rivers." },
+      "Bye! Try drawing a map of your bedroom, the way a bird would see it!"),
+    maphunt: {
+      q: "Help Lani find these places on her island map!",
+      map: 'island',
+      clues: [
+        { q: "Where do the people live? Find the village with the little houses!", region: 'village', hint: "Look on the east side of the island." },
+        { q: "Where is the forest, full of trees?", region: 'forest', hint: "Look for the 🌲 and 🌴 on the west side." },
+        { q: "Find the volcano, the tall mountain in the north.", region: 'volcano', hint: "Look for the 🌋 at the top of the island." },
+        { q: "Where is the calm, shallow lagoon?", region: 'lagoon', hint: "It's small water inside the island, near the duck 🦆." },
+        { q: "Tap the sandy beach where the turtles lay their eggs.", region: 'beach', hint: "It runs along the south of the island, by the shell 🐚." },
+        { q: "Where is the coral reef, at the south-west edge?", region: 'reef', hint: "Look in the water, near the fish 🐠." }
       ]
     },
-    artifact: {
-      model: 'anchor',
-      name: "An anchor",
-      text: "The very first anchors were just heavy stones tied to a rope. Fishers dropped them over the side so their boat would not drift away. Later, anchors were made of metal, with hooks that dig into the sea floor."
-    },
     quiz: [
-      { q: "What did fishers use to catch fish long ago?", choices: ["Nets and hooks", "Magnets", "Big spoons"], answer: 0, hint: "One is like a big bag made of string.", explain: "Fishers used nets and hooks to catch fish." },
-      { q: "Why did fishers mend their nets?", choices: ["To make them prettier", "So fish could not swim out through holes", "To make them heavier"], answer: 1, hint: "What happens if a net has a big hole?", explain: "A net with holes lets the fish escape, so fishers tied the holes shut." },
-      { q: "What did people long, long ago make fish hooks from?", choices: ["Plastic", "Glass", "Shells"], answer: 2, hint: "You can find them on Shell Beach!", explain: "The oldest fish hooks we know of were made from sea snail shells, about 23,000 years ago." },
-      { q: "What weather told fishers to stay at home?", choices: ["Big dark clouds and strong wind", "A sunny day with no wind", "Calm, flat water"], answer: 0, hint: "Think of a stormy day.", explain: "Dark clouds and strong wind can mean a storm is coming, so it is not safe to go out in a boat." },
-      { q: "How did children help in a fishing village?", choices: ["They drove the boats' engines", "They mended nets and collected shellfish", "They worked in an office"], answer: 1, hint: "The work was on the beach.", explain: "Children mended nets, dug for clams and laid fish out to dry." }
+      { q: "A map shows a place as if you were…", choices: ["Inside a cave", "Looking down from the sky", "Under the ground"], answer: 1, hint: "Think of a bird flying over.", explain: "A map shows a place from above, the way a bird would see it." },
+      { q: "What does the key of a map tell you?", choices: ["What the symbols mean", "Who drew it", "How old it is"], answer: 0, hint: "It's a little box in the corner.", explain: "The key explains what each symbol on the map means." },
+      { q: "On a map, a little 🌲 symbol probably means…", choices: ["A lake", "A school", "A forest"], answer: 2, hint: "What does a tree stand for?", explain: "A tree symbol usually means a forest or woods." },
+      { q: "What is a lagoon?", choices: ["Calm, shallow water sheltered from the waves", "A tall mountain", "A busy road"], answer: 0, hint: "Lani likes to paddle there.", explain: "A lagoon is calm, shallow water, sheltered by a reef or a strip of land." },
+      { q: "What colour usually shows water on a map?", choices: ["Red", "Black", "Blue"], answer: 2, hint: "The colour of the sea.", explain: "Blue shows water: the sea, lakes and rivers." }
     ]
-  },
-
-  {
-    id: 'h1-sea-rafts-to-ships',
-    subject: 'history',
-    floor: 1,
-    realm: 'sea',
-    title: "From Rafts to Ships",
-    topic: 'boats',
-    topicName: 'Boats Through Time',
-    blurb: "Float on a log, paddle a canoe and sail a big ship.",
+  }),
+  lesson('geography1-sea-compass', 1, "North, East, South, West", 'compass-directions', 'Compass directions', "Find your way round the harbour with Kai and his compass.", ['chat', 'maphunt', 'treasure'], {
     reading: [
-      { title: "Floating logs", emoji: '🪵', text: "The very first boats were simple. People held on to floating logs, or tied logs together to make a raft." },
-      { title: "Canoes", emoji: '🛶', text: "Next, people dug out the middle of a big log to make a canoe. They pushed it along with paddles." },
-      { title: "Sails", emoji: '⛵', text: "A sail catches the wind, so the wind pushes the boat along. Sailors did not have to paddle all day!" },
-      { title: "Engines", emoji: '🚢', text: "About 200 years ago, boats got engines. Now giant ships carry food, toys and cars all around the world." }
+      card("Four directions", '🧭', "The four main directions are north, east, south and west. On most maps, north is at the top. Going round clockwise from the top: north, east, south, west."),
+      card("The Sun helps", '☀️', "The Sun rises in the east and sets in the west. At sunrise, if you face the Sun, north is on your left."),
+      card("A compass", '🧲', "A compass needle is a tiny magnet that swings round to point north. Sailors use one to find their way, even when they can't see land.")
     ],
-    dialogue: {
-      npc: { name: "Rosa", role: "a guide at a boat museum", look: 'guide', portrayal: 'generic' },
-      intro: "Welcome to the boat museum! I'm Rosa. Every boat in here once floated on the water. Which one shall we talk about?",
-      topics: [
-        { ask: "What was the very first boat?", answer: "Nobody knows for sure! People probably floated on logs or tied logs into rafts. The oldest boat ever found is a canoe dug out of a tree trunk. It is about 10,000 years old!" },
-        { ask: "How do you make a canoe?", answer: "Take a big log and hollow out the middle. Long ago, people used stone tools and fire to do it. It took a very long time!" },
-        { ask: "How does a sail work?", answer: "A sail is a big sheet of cloth. The wind pushes on it, and the push moves the boat. Clever sailors can turn the sail to go where they want." },
-        { ask: "Why don't big ships sink?", answer: "A ship's shape is like a big bowl full of air. That shape helps it float, even when it is made of metal! You can test floating in the Ocean Lab." },
-        { ask: "What do big ships carry today?", answer: "Huge ships carry big metal boxes called containers. They are full of food, clothes, toys and much more, going all around the world." }
+    dialogue: guide("Kai, a young sailor", "a boy who helps on his family's fishing boat", 'sailor',
+      "Ahoy! I'm Kai. I help my mum on our fishing boat, and I always know which way is home.",
+      [
+        ["How do you know which way is north?", "I look at my compass! Its needle always swings round to point north. Then I know where everything else is."],
+        ["Where does the Sun come up?", "In the east! Every morning it pops up over the sea on the east side of our harbour, and in the evening it sinks into the sea in the west."],
+        ["What's between north and east?", "North-east! And between north and west is north-west. Sailors use these in-between directions all the time."],
+        ["Do you ever get lost?", "Not with a map and a compass! Mum taught me: know where you are, know which way is north, and you can always find home."]
       ],
-      challenge: {
-        q: "What does a sail use to push a boat along?",
-        choices: ["The wind", "The fish", "The sand"],
-        answer: 0,
-        explain: "The wind pushes on the sail, and the sail moves the boat along. No paddling needed!"
-      },
-      farewell: "Thanks for visiting! Next time you see a boat, think of the very first log that floated."
-    },
-    timeline: {
-      title: "Boats through time",
-      events: [
-        { label: "The oldest boat ever found, a dug-out canoe, is made", year: -8000, when: "about 10,000 years ago" },
-        { label: "Egyptians sail boats with cloth sails on the River Nile", year: -3000, when: "about 5,000 years ago" },
-        { label: "Big wooden sailing ships cross the oceans", year: 1500, when: "about 1500" },
-        { label: "A steamboat called the Clermont starts carrying passengers in America", year: 1807, when: "1807" },
-        { label: "Container ships start carrying big boxes of goods", year: 1956, when: "1956" }
+      { q: "Where does the Sun rise?", choices: ["In the west", "In the east", "In the north"], answer: 1, explain: "The Sun rises in the east and sets in the west." },
+      "Fair winds! Next time you're outside, find out which way your window faces."),
+    maphunt: {
+      q: "Kai's harbour is in the middle. Use the compass to find each place!",
+      map: { regions: [
+        { id: 'harbour', label: "The harbour", kind: 'water', points: [[40, 23], [60, 23], [60, 37], [40, 37]], at: [50, 31], emoji: '⚓' },
+        { id: 'lighthouse', label: "The lighthouse", kind: 'land', points: [[44, 2], [56, 2], [57, 13], [43, 13]], at: [50, 12.5], emoji: '🗼' },
+        { id: 'market', label: "The fish market", kind: 'land', points: [[78, 23], [96, 23], [96, 37], [78, 37]], at: [87, 31], emoji: '🐟' },
+        { id: 'beach', label: "The beach", kind: 'land', points: [[36, 47], [64, 47], [66, 58], [34, 58]], at: [50, 54], emoji: '🏖️' },
+        { id: 'boatyard', label: "The boatyard", kind: 'land', points: [[4, 23], [22, 23], [22, 37], [4, 37]], at: [13, 31], emoji: '🛶' },
+        { id: 'seal-rock', label: "Seal Rock", kind: 'land', points: [[65, 4], [76, 4], [78, 12], [67, 14]], at: [71, 13], emoji: '🦭' }
+      ] },
+      clues: [
+        { q: "The lighthouse is north of the harbour. Tap it!", region: 'lighthouse', hint: "North is at the top of the map." },
+        { q: "The beach is south of the harbour. Where is it?", region: 'beach', hint: "South is at the bottom." },
+        { q: "Kai sells his fish east of the harbour. Find the fish market!", region: 'market', hint: "East is on the right." },
+        { q: "The boats are mended west of the harbour. Find the boatyard!", region: 'boatyard', hint: "West is on the left." },
+        { q: "The seals sun themselves north-east of the harbour. Where?", region: 'seal-rock', hint: "Between north (up) and east (right)." }
       ]
     },
-    artifact: {
-      model: 'ship-wheel',
-      name: "A ship's wheel",
-      text: "Big sailing ships were steered with a wooden wheel. Turning the wheel moved the rudder at the back of the ship, and the rudder turned the ship."
-    },
+    artifact: { model: 'compass', name: "A ship's compass", text: "A compass needle is a thin magnet that lines up with the Earth's own magnetism and points north. Sailors in China were using magnetic compasses at sea about 900 years ago, and soon sailors in many other lands used them too." },
     quiz: [
-      { q: "What were the very first boats like?", choices: ["Floating logs and rafts", "Giant metal ships", "Speedboats"], answer: 0, hint: "They were made from trees.", explain: "The first boats were simple floating logs and rafts made of logs tied together." },
-      { q: "How did people make a dug-out canoe?", choices: ["They folded paper", "They hollowed out a big log", "They melted metal"], answer: 1, hint: "The name tells you: it was dug out.", explain: "People hollowed out the middle of a big log to make a canoe." },
-      { q: "What pushes a sailboat along?", choices: ["A big engine", "Paddles under the water", "The wind in its sail"], answer: 2, hint: "You cannot see it, but you can feel it on a windy day.", explain: "The wind pushes on the sail and moves the boat." },
-      { q: "What helps a big metal ship float?", choices: ["Its shape, like a bowl full of air", "Its bright paint", "Its flag"], answer: 0, hint: "Think of a bowl floating in the bath.", explain: "A ship is shaped like a big bowl full of air, and that shape helps it float." },
-      { q: "What do huge container ships carry?", choices: ["Only fish", "Boxes of food, clothes, toys and more", "Only people"], answer: 1, hint: "Think of all the things in the shops.", explain: "Container ships carry big boxes full of all kinds of goods around the world." }
+      { q: "On most maps, which direction is at the top?", choices: ["South", "West", "North"], answer: 2, hint: "The compass needle points to it.", explain: "North is at the top of most maps." },
+      { q: "Which direction is opposite to east?", choices: ["West", "North", "South"], answer: 0, hint: "The Sun rises in one and sets in the other.", explain: "East and west are opposite each other." },
+      { q: "Which way does a compass needle point?", choices: ["Toward the nearest fish", "North", "Wherever you walk"], answer: 1, hint: "That's what makes it useful!", explain: "A compass needle swings round to point north." },
+      { q: "Where does the Sun set?", choices: ["In the east", "In the west", "In the north"], answer: 1, hint: "It rises in the east…", explain: "The Sun sets in the west." },
+      { q: "What do we call the direction between north and east?", choices: ["South-west", "East-south", "North-east"], answer: 2, hint: "Put the two names together.", explain: "Between north and east is north-east." }
     ]
-  },
+  }),
 
   // ───────────── Island 2: Coral Cove (about age 7–8) ─────────────
-  {
-    id: 'h2-sea-lighthouse-alexandria',
-    subject: 'history',
-    floor: 2,
-    realm: 'sea',
-    title: "The Lighthouse of Alexandria",
-    topic: 'lighthouse-alexandria',
-    topicName: 'The Lighthouse of Alexandria',
-    blurb: "Climb one of the Seven Wonders and keep its great fire burning.",
+  lesson('geography2-sea-continents-oceans', 2, "Seven Continents, Five Oceans", 'continents-oceans', 'Continents and oceans', "Sail round the world with Captain Rosa and find every continent and ocean.", ['chat', 'maphunt', 'sort'], {
     reading: [
-      { title: "A wonder of the world", emoji: '🗼', text: "About 2,300 years ago, a giant lighthouse was built at Alexandria, a busy port city in Egypt. It was one of the Seven Wonders of the Ancient World." },
-      { title: "Very, very tall", emoji: '📏', text: "It was probably more than 100 metres tall. For hundreds of years, it was one of the tallest buildings people had ever made." },
-      { title: "A fire on top", emoji: '🔥', text: "At night, a big fire burned at the top. Sailors far out at sea saw the light and steered safely into the harbour." },
-      { title: "What happened to it?", emoji: '🌊', text: "Over many years, earthquakes shook it until it fell down. Divers have found some of its huge stones under the sea." }
+      card("A watery world", '🌍', "Spin a globe and stop it with your finger, and you'll most likely land on water. The ocean covers far more of the Earth than land does."),
+      card("Seven continents", '🗺️', "The big pieces of land are the continents: Asia, Africa, North America, South America, Antarctica, Europe and Australia. Asia is the biggest, and Australia the smallest."),
+      card("Five oceans", '🌊', "The oceans are the Pacific, the Atlantic, the Indian, the Southern and the Arctic. They all join up into one world ocean. The Pacific is the biggest, and the Arctic the smallest.")
     ],
-    dialogue: {
-      npc: { name: "Theon", role: "a lighthouse keeper in Alexandria, long ago", look: 'keeper', portrayal: 'generic' },
-      intro: "Welcome to the Pharos, the great lighthouse! I'm Theon, one of its keepers. Mind the steps. There are a lot of them!",
-      topics: [
-        { ask: "Why do sailors need a lighthouse?", answer: "The coast here is flat, and there are rocks hiding under the water. At night, sailors cannot see the land. Our light shows them where the harbour is, so they can steer in safely." },
-        { ask: "How do you keep the fire going?", answer: "We carry fuel up to the top and keep the fire burning all night long. It is hard work, so there are lots of us to help!" },
-        { ask: "Is there a mirror at the top?", answer: "Old stories say a big metal mirror at the top sent the light far out to sea. Nobody today knows for sure if that is true!" },
-        { ask: "Why is it called the Pharos?", answer: "It stands on a little island called Pharos. The lighthouse was so famous that in many languages the word for lighthouse still sounds like Pharos, like 'faro' in Spanish and Italian." },
-        { ask: "Who built it?", answer: "The Greek kings who ruled Egypt, called the Ptolemies, ordered it. Many old writers say an architect named Sostratus designed it, and many workers built it." }
+    dialogue: guide("Captain Rosa, a round-the-world sailor", "a sailor who sailed her little boat around the world", 'sailor',
+      "Hello, sailor! I'm Captain Rosa. I've sailed my little boat all the way around the world, across three great oceans!",
+      [
+        ["Which ocean is the biggest?", "The Pacific! It's so big that all the continents together could fit inside it. It took me weeks and weeks to sail across."],
+        ["Are there walls between the oceans?", "No! They all join up into one big world ocean. People gave the different parts names to make maps easier."],
+        ["Which continent is the coldest?", "Antarctica, at the South Pole. It's covered in thick ice, and penguins live on its coasts. The only people there are scientists in research stations."],
+        ["What was the best part of your trip?", "Watching dolphins race beside my boat in the Atlantic, and seeing millions of stars over the Indian Ocean, far from any city lights."]
       ],
-      challenge: {
-        q: "What did the Lighthouse of Alexandria do for sailors at night?",
-        choices: ["It played music for them", "Its fire showed them where the harbour was", "It pulled their boats in with ropes"],
-        answer: 1,
-        explain: "The big fire at the top could be seen far out at sea, so sailors knew where to steer."
-      },
-      farewell: "Safe travels! If you ever sail at night, look for a light on the shore."
-    },
-    timeline: {
-      title: "The story of the Pharos",
-      events: [
-        { label: "The city of Alexandria is founded in Egypt", year: -331, when: "about 331 BCE" },
-        { label: "The great lighthouse is finished", year: -280, when: "about 280 BCE" },
-        { label: "A big earthquake badly damages the lighthouse", year: 1303, when: "1303" },
-        { label: "A fort is built on the same spot, using its old stones", year: 1480, when: "about 1480" },
-        { label: "Divers find huge stones from the lighthouse under the sea", year: 1994, when: "1994" }
+      { q: "How many continents are there?", choices: ["Five", "Ten", "Seven"], answer: 2, explain: "There are seven continents: Asia, Africa, North America, South America, Antarctica, Europe and Australia." },
+      "Fair winds! One day maybe you'll sail around the world too."),
+    maphunt: {
+      q: "Sail round the world map with Captain Rosa!",
+      map: 'world',
+      clues: [
+        { q: "Find the biggest continent, Asia.", region: 'asia', hint: "It's at the top right, the biggest land of all." },
+        { q: "Which ocean lies between Africa and Australia?", region: 'indian', hint: "It's south of Asia." },
+        { q: "Tap the coldest continent, covered in ice.", region: 'antarctica', hint: "Look at the very bottom of the map." },
+        { q: "Which ocean separates Europe and Africa from the Americas?", region: 'atlantic', hint: "It's in the middle, a long ocean shaped a bit like an S." },
+        { q: "Find the small, icy ocean around the North Pole.", region: 'arctic', hint: "Look at the very top." },
+        { q: "Tap South America, home of the Amazon rainforest.", region: 'south-america', hint: "It's below North America, on the left." }
       ]
     },
-    artifact: {
-      model: 'amphora',
-      name: "A storage jar from the harbour",
-      text: "Ships sailed in and out of Alexandria carrying jars like this, full of olive oil and wine. Ships also took Egypt's grain to faraway lands. The lighthouse helped them all find the way."
-    },
-    quiz: [
-      { q: "Where was the great lighthouse built?", choices: ["In Alexandria, Egypt", "In Rome, Italy", "In London, England"], answer: 0, hint: "It was a port city in Egypt.", explain: "The lighthouse stood at Alexandria, a busy port city in Egypt." },
-      { q: "Why was a fire lit at the top at night?", choices: ["To cook dinner", "So sailors could see where the harbour was", "To keep birds away"], answer: 1, hint: "Who needed to see it from far away?", explain: "The fire's light showed sailors the way into the harbour in the dark." },
-      { q: "The lighthouse was one of the Seven Wonders of which world?", choices: ["The Modern World", "The Ocean World", "The Ancient World"], answer: 2, hint: "It was built about 2,300 years ago.", explain: "It was one of the Seven Wonders of the Ancient World." },
-      { q: "What knocked the lighthouse down in the end?", choices: ["Strong winds", "Earthquakes", "A giant crab"], answer: 1, hint: "The ground shook.", explain: "Earthquakes shook the lighthouse over many years until it fell." },
-      { q: "In Spanish and Italian, a lighthouse is called a 'faro'. Where does that word come from?", choices: ["From Pharos, the island where the lighthouse stood", "From a word for fish", "From the name of a king"], answer: 0, hint: "What was the great lighthouse called?", explain: "The great lighthouse stood on the island of Pharos, and its name became a word for lighthouse." }
-    ]
-  },
-
-  {
-    id: 'h2-sea-shell-money',
-    subject: 'history',
-    floor: 2,
-    realm: 'sea',
-    title: "When Shells Were Money",
-    topic: 'shell-money',
-    topicName: 'Shell Money',
-    blurb: "Go shopping with seashells at a busy market long ago.",
-    reading: [
-      { title: "Before coins", emoji: '🐚', text: "Long before paper money, people in many places used small, shiny shells called cowries to buy and sell things." },
-      { title: "Why cowries?", emoji: '✨', text: "Cowries are small, strong and hard to fake. They are easy to count, and they last a very long time." },
-      { title: "All around the world", emoji: '🌍', text: "Cowrie shells came from warm seas, like the waters around the Maldives islands. Traders carried them to China, India and Africa." },
-      { title: "Shells into coins", emoji: '🪙', text: "In ancient China, people even made metal coins shaped like cowrie shells. Some Chinese written words about money still have a little shell sign inside them!" }
-    ],
-    dialogue: {
-      npc: { name: "Kadi", role: "a market trader in the Mali Empire, 1300s", look: 'mali', portrayal: 'generic' },
-      intro: "Welcome to the market! I'm Kadi. I sell cloth and salt. Do you have any cowries? Let me show you how we shop.",
-      topics: [
-        { ask: "What is a cowrie?", answer: "It is the shell of a small sea snail. It is smooth and shiny and fits in your hand. Here, far from the sea, cowries are special, so we use them as money!" },
-        { ask: "Where do the cowries come from?", answer: "From far away! They are gathered in warm seas, like the waters around the Maldives islands. Traders bring them on long journeys by ship and by camel." },
-        { ask: "How do you pay with cowries?", answer: "Small things cost a few cowries, and bigger things cost many. Some traders keep them on long strings, so they are quicker to count." },
-        { ask: "Why not use gold?", answer: "We do use gold for big things! But gold is too valuable for small things, like a bowl of grain. Cowries are just right for small shopping." },
-        { ask: "Do people still use cowries?", answer: "Not for shopping, but people still love them. They are sewn onto clothes and used in jewellery and games." }
-      ],
-      challenge: {
-        q: "Why were cowrie shells good to use as money?",
-        choices: ["They were small, strong and easy to count", "They were very big and heavy", "They grew on trees"],
-        answer: 0,
-        explain: "Cowries were small, strong, hard to fake and easy to count, so they made good money."
-      },
-      farewell: "Thanks for visiting my stall! Spend your cowries wisely."
-    },
-    timeline: {
-      title: "Shell money through time",
-      events: [
-        { label: "Cowrie shells are used as money in China", year: -1200, when: "about 1200 BCE" },
-        { label: "People in China make small bronze coins shaped like cowries", year: -400, when: "about 400 BCE" },
-        { label: "The traveller Ibn Battuta sees cowries used as money in Mali", year: 1352, when: "1352" },
-        { label: "Cowries are still used as money in parts of West Africa", year: 1850, when: "about 1850" }
+    sort: {
+      q: "Is it a continent or an ocean? Help Rosa sort her logbook!",
+      groups: [{ id: 'continent', label: "Continent (land)", emoji: '🏔️' }, { id: 'ocean', label: "Ocean (water)", emoji: '🌊' }],
+      items: [
+        { label: "Asia", emoji: '🐼', group: 'continent' },
+        { label: "Africa", emoji: '🦒', group: 'continent' },
+        { label: "Europe", emoji: '🏰', group: 'continent' },
+        { label: "Antarctica", emoji: '🐧', group: 'continent', hint: "Antarctica is land, buried under thick ice." },
+        { label: "Australia", emoji: '🦘', group: 'continent' },
+        { label: "North America", emoji: '🦬', group: 'continent' },
+        { label: "South America", emoji: '🦜', group: 'continent' },
+        { label: "Pacific", emoji: '🐋', group: 'ocean' },
+        { label: "Atlantic", emoji: '🐬', group: 'ocean' },
+        { label: "Indian", emoji: '🐢', group: 'ocean', hint: "The Indian Ocean, south of India." },
+        { label: "Arctic", emoji: '🐻‍❄️', group: 'ocean', hint: "The Arctic is a frozen ocean, with no land at the North Pole." },
+        { label: "Southern", emoji: '🧊', group: 'ocean' }
       ]
     },
-    artifact: {
-      model: 'coin',
-      name: "A bronze 'cowrie' coin",
-      text: "In ancient China, people made small bronze coins shaped like cowrie shells. Today some people call them 'ant-nose money' because of the funny marks on them."
+    quiz: [
+      { q: "Which is the biggest ocean?", choices: ["The Atlantic", "The Arctic", "The Pacific"], answer: 2, hint: "Captain Rosa took weeks to cross it.", explain: "The Pacific is the biggest ocean on Earth." },
+      { q: "Which is the biggest continent?", choices: ["Asia", "Europe", "Australia"], answer: 0, hint: "It's at the top right of the map.", explain: "Asia is the biggest continent." },
+      { q: "Which ocean is around the North Pole?", choices: ["The Southern Ocean", "The Arctic Ocean", "The Indian Ocean"], answer: 1, hint: "Polar bears live there.", explain: "The Arctic Ocean is around the North Pole." },
+      { q: "Does the Earth have more land or more ocean?", choices: ["More land", "Exactly the same", "More ocean"], answer: 2, hint: "Spin a globe!", explain: "The ocean covers far more of the Earth than land does." },
+      { q: "Which continent is covered in ice?", choices: ["Africa", "Antarctica", "South America"], answer: 1, hint: "It's at the South Pole.", explain: "Antarctica is covered in thick ice." }
+    ]
+  }),
+  lesson('geography2-sea-coast-shapes', 2, "Island, Peninsula, Bay and Cape", 'coastal-landforms', 'Shapes of the coast', "Paddle along a coast with Mateo and name its shapes: island, peninsula, bay, cape and strait.", ['chat', 'maphunt'], {
+    reading: [
+      card("Island", '🏝️', "An island is land with water all around it. Some are tiny; the biggest, Greenland, is huge."),
+      card("Peninsula", '👆', "A peninsula is land with water on three sides, joined to bigger land on the fourth, like a finger sticking out into the sea. Korea and Italy are peninsulas."),
+      card("Bay", '🌙', "A bay is where the sea curves into the land. Its water is calmer and sheltered, so many harbours are built in bays."),
+      card("Cape and strait", '🗺️', "A cape is a point of land poking out into the sea. A strait is a narrow strip of sea between two pieces of land.")
+    ],
+    dialogue: guide("Mateo, a sea kayaker", "a kayaker who paddles along coasts all over the world", 'explorer',
+      "¡Hola! I'm Mateo. I paddle my sea kayak along coasts all over the world, and every coast has its own shapes.",
+      [
+        ["What's your favourite coast shape?", "Bays! When the wind blows hard, I paddle into a bay, where the water is calm and sheltered. That's why so many harbours are built in bays."],
+        ["Is a peninsula an island?", "Almost, but not quite! A peninsula is joined to the land on one side. An island has water all the way around it."],
+        ["What's the trickiest part of a coast?", "Going round a cape. The wind and waves can be strong at the tip, so sailors take extra care there."],
+        ["Can you paddle across a strait?", "Some, if they're short and calm! The Strait of Gibraltar, between Europe and Africa, is only about 14 kilometres wide at its narrowest, but its currents are strong, so only experts try."]
+      ],
+      { q: "Which has water on three sides but is joined to land on the fourth?", choices: ["An island", "A bay", "A peninsula"], answer: 2, explain: "A peninsula sticks out into the sea, with water on three sides." },
+      "¡Adiós! Next time you see a map of a coast, look for its bays and capes."),
+    maphunt: {
+      q: "Paddle along Mateo's coast and find each shape!",
+      map: { regions: [
+        { id: 'open-sea', label: "The open sea", kind: 'water', points: [[0, 0], [100, 0], [100, 60], [0, 60]], at: [46, 11], emoji: '🌊' },
+        { id: 'mainland', label: "The mainland", kind: 'land', points: [[0, 40], [24, 40], [40, 40], [60, 44], [74, 44], [84, 42], [100, 44], [100, 60], [0, 60]], at: [55, 53], emoji: '🏘️' },
+        { id: 'bay', label: "The bay", kind: 'water', points: [[24, 39], [40, 39], [38, 48], [31, 51], [25, 48]], at: [31, 44], emoji: '⛵' },
+        { id: 'peninsula', label: "The peninsula", kind: 'land', points: [[60, 45], [62, 30], [64, 18], [68, 12], [72, 16], [73, 30], [74, 45]], at: [67, 30], emoji: '🌲' },
+        { id: 'cape', label: "The cape", kind: 'land', points: [[84, 43], [90, 31], [95, 24], [97, 29], [96, 43]], at: [92, 36], emoji: '🗼' },
+        { id: 'island', label: "The island", kind: 'land', points: [[6, 17], [20, 14], [27, 20], [24, 29], [8, 30]], at: [16, 23], emoji: '🏝️' },
+        { id: 'strait', label: "The strait", kind: 'water', points: [[4, 31.5], [25, 30.5], [25, 39], [4, 39]], at: [15, 38.8], emoji: '🛶' }
+      ] },
+      clues: [
+        { q: "Find the island: land with water all around it.", region: 'island', hint: "It's out in the sea, not touching the mainland." },
+        { q: "Find the peninsula: a finger of land with water on three sides.", region: 'peninsula', hint: "It points north from the mainland." },
+        { q: "Where is the bay, where the sea curves into the land?", region: 'bay', hint: "Look for calm water tucked into the mainland." },
+        { q: "Find the strait: the narrow strip of sea between the island and the mainland.", region: 'strait', hint: "It's just below the island." },
+        { q: "Find the cape: the pointed tip of land at the far east.", region: 'cape', hint: "East is on the right. Look for the lighthouse." }
+      ]
     },
     quiz: [
-      { q: "What is a cowrie?", choices: ["A kind of gold coin", "The shell of a small sea snail", "A type of fish"], answer: 1, hint: "You might find one on Shell Beach.", explain: "A cowrie is the shiny shell of a small sea snail." },
-      { q: "Where did cowrie shells come from?", choices: ["Warm seas, like around the Maldives", "Snowy mountains", "Deep caves"], answer: 0, hint: "Sea snails live in the sea.", explain: "Cowries were gathered in warm seas, like the waters around the Maldives islands." },
-      { q: "In ancient China, what did people make in the shape of cowrie shells?", choices: ["Hats", "Boats", "Bronze coins"], answer: 2, hint: "It is a kind of money too.", explain: "People in China made small bronze coins shaped like cowrie shells." },
-      { q: "In Kadi's market, what were cowries used for?", choices: ["Building houses", "Small, everyday shopping", "Feeding camels"], answer: 1, hint: "Gold was for big things.", explain: "Cowries were used for small, everyday shopping. Gold was kept for big things." },
-      { q: "How did cowries get to faraway places?", choices: ["They swam there", "The wind blew them", "Traders carried them by ship and camel"], answer: 2, hint: "People took them on long journeys.", explain: "Traders carried cowries on long journeys by ship and by camel." }
+      { q: "Land with water all around it is…", choices: ["A bay", "An island", "A strait"], answer: 1, hint: "Like Lani's home!", explain: "An island has water all around it." },
+      { q: "Why do boats like bays?", choices: ["The water is calmer and sheltered", "Bays are deeper than the ocean", "Bays have no fish"], answer: 0, hint: "Mateo paddles in when the wind blows.", explain: "A bay curves into the land, so its water is calmer and sheltered from big waves." },
+      { q: "A narrow strip of sea between two pieces of land is…", choices: ["A cape", "A peninsula", "A strait"], answer: 2, hint: "Like the one between Europe and Africa.", explain: "A narrow strip of sea between two lands is a strait." },
+      { q: "Which country is on a peninsula?", choices: ["Iceland", "Korea", "Madagascar"], answer: 1, hint: "Iceland and Madagascar are islands.", explain: "Korea is a peninsula, with sea on three sides. Iceland and Madagascar are islands." },
+      { q: "What is the biggest island in the world?", choices: ["Greenland", "Australia", "Japan"], answer: 0, hint: "Australia is so big it counts as a continent.", explain: "Greenland is the biggest island. Australia is bigger, but it's counted as a continent." }
     ]
-  },
+  }),
 
   // ───────────── Island 3: Turtle Lagoon (about age 8–9) ─────────────
-  {
-    id: 'h3-sea-pacific-wayfinders',
-    subject: 'history',
-    floor: 3,
-    realm: 'sea',
-    title: "Wayfinders of the Pacific",
-    topic: 'wayfinding',
-    topicName: 'Polynesian Wayfinding',
-    blurb: "Steer a voyaging canoe by stars, waves and birds, with no map at all.",
+  lesson('geography3-sea-korea', 3, "Korea's Seas, Islands and Tidal Flats", 'korea-coasts', "Korea's coasts and islands", "Explore the Korean Peninsula with Sun-ja, a haenyeo diver from Jeju.", ['chat', 'maphunt'], {
     reading: [
-      { title: "The biggest ocean", emoji: '🌊', text: "The Pacific is the biggest ocean on Earth. Its islands are tiny dots, far apart. Long ago, Polynesian sailors found and settled almost all of them." },
-      { title: "Double canoes", emoji: '🛶', text: "They sailed in double-hulled canoes: two canoes joined by a deck, with sails woven from leaves. There was room for families, food, plants and animals." },
-      { title: "Reading nature", emoji: '⭐', text: "Wayfinders used no compass and no map. They learned where stars rise and set, felt the shape of the waves, and watched birds, clouds and the colour of the water." },
-      { title: "Still sailing today", emoji: '🌺', text: "In 1976, a canoe called Hōkūleʻa sailed from Hawaiʻi to Tahiti using only these old skills. It showed the world how clever the wayfinders were." }
+      card("A peninsula", '🗺️', "Korea is a peninsula: the sea surrounds it on the west, the south and the east, and it joins the rest of Asia in the north."),
+      card("Thousands of islands", '🏝️', "South Korea has more than 3,000 islands, most of them off its south and west coasts. The biggest is Jeju, a volcanic island with Hallasan, South Korea's highest mountain, in the middle."),
+      card("Mud that's full of life", '🦀', "On the west coast the tide goes out a very long way, leaving huge mudflats called getbol. They're full of crabs, worms and shellfish, and feed millions of migrating birds. In 2021 they became a UNESCO World Heritage Site."),
+      card("The haenyeo", '🤿', "On Jeju, women divers called haenyeo dive without air tanks, holding their breath, to gather shellfish and seaweed. Many of them are grandmothers! UNESCO honours their way of life.")
     ],
-    dialogue: {
-      npc: { name: "Kaimana", role: "a wayfinder on a voyaging canoe", look: 'wayfinder', portrayal: 'generic' },
-      intro: "Aloha! I'm Kaimana, a wayfinder. Our canoe leaves at sunset, when the first stars come out. Sit with me on the deck.",
-      topics: [
-        { ask: "How do you find your way without a map?", answer: "I keep the map in my head! I know where many stars rise and set on the horizon. If I steer towards the right star, I keep going the right way." },
-        { ask: "What do you do in the daytime?", answer: "I watch the sun, and I feel the swells: the long waves that roll across the ocean. I can feel them through the canoe, even with my eyes closed!" },
-        { ask: "How do you know an island is near?", answer: "Some seabirds fly out to sea in the morning to fish, then fly back to land in the evening. If I follow them at dusk, they lead me to land. Clouds also pile up over islands." },
-        { ask: "What do you bring on the canoe?", answer: "Food, water, and plants and animals for a new home: coconuts, taro, breadfruit, pigs, chickens and dogs. We might stay on the island we find!" },
-        { ask: "How far have your people sailed?", answer: "All the way across the Pacific: to Hawaiʻi in the north, Aotearoa (New Zealand) in the south and Rapa Nui (Easter Island) in the east. That is a huge triangle of ocean!" }
+    dialogue: guide("Sun-ja, a haenyeo diver from Jeju", "a woman diver who has dived in Jeju's sea for fifty years", 'diver',
+      "Hello, little one! I'm Sun-ja. I've been a haenyeo, a sea woman of Jeju, for more than fifty years. Shall I tell you about our island and our sea?",
+      [
+        ["How long can you hold your breath?", "Usually a minute or two for each dive. Then I come up and let my breath out with a whistle. We call it sumbisori. Then down I go again, for hours!"],
+        ["What do you gather?", "Sea urchins, abalone, conch shells and seaweed. We have rules: we don't take the little ones, and in some seasons we don't dive at all, so the sea can recover."],
+        ["What's special about Jeju?", "It was made by a volcano! In the middle is Hallasan, the highest mountain in South Korea, and our stone walls and many of our beaches are black volcanic rock."],
+        ["Are there other islands?", "Thousands! South Korea has more than 3,000 islands. And on the west coast, the tide goes out so far that you can walk on the mudflats for kilometres."]
       ],
-      challenge: {
-        q: "How did wayfinders know which way to go at night?",
-        choices: ["They used a magnetic compass", "They followed where certain stars rose and set", "They used a radio"],
-        answer: 1,
-        explain: "Wayfinders learned where many stars rise and set on the horizon, and steered by them."
-      },
-      farewell: "The stars are out. Time to sail! Remember: to a wayfinder, the ocean is a road, not a wall."
+      { q: "Why are so many of Jeju's rocks black?", choices: ["They were painted", "They are burnt wood", "They are volcanic rock"], answer: 2, explain: "Jeju was made by a volcano, so much of its rock is black volcanic rock." },
+      "Take care of the sea, little one, and it will take care of you."),
+    maphunt: {
+      q: "Explore Korea's coasts with Sun-ja!",
+      map: { regions: [
+        { id: 'china', label: "China", kind: 'land', points: [[0, 0], [62, 0], [61.7, 1.2], [58, 2.5], [53.3, 4.6], [48, 7], [42, 11], [35.4, 17.5], [28, 17], [20, 24], [14, 19], [0, 20]], at: [22, 8] },
+        { id: 'west-sea', label: "The Yellow Sea (West Sea)", kind: 'water', points: [[0, 20], [14, 19], [20, 24], [28, 17], [35.4, 17.5], [38.2, 20.2], [40.6, 24.4], [38.7, 29.2], [43, 30.5], [40, 36], [40, 46], [41, 52], [36, 60], [0, 60]], at: [20, 42], emoji: '🐟' },
+        { id: 'south-sea', label: "The South Sea", kind: 'water', points: [[41, 52], [44.8, 51], [51.4, 49], [55.6, 48], [57.7, 46.5], [62, 46], [74, 50], [74, 60], [36, 60]], at: [63, 57], emoji: '⛵' },
+        { id: 'peninsula', label: "The Korean Peninsula", kind: 'land', points: [[35.4, 17.5], [42, 11], [48, 7], [53.3, 4.6], [58, 2.5], [61.7, 1.2], [65.5, 2.8], [61.3, 5.8], [58.4, 12.4], [54, 15.5], [50.9, 17.8], [50, 21.7], [52.5, 23.5], [55.2, 26.2], [57, 30.1], [58.5, 35], [59.4, 40.6], [59.4, 43.6], [57.7, 46], [55.6, 47.5], [51.4, 48.4], [45.8, 50.8], [44.8, 49], [45.5, 45], [46.2, 40.9], [43.9, 35.8], [45, 33.5], [46.2, 31.9], [43, 30.5], [38.7, 29.2], [40.6, 24.4], [38.2, 20.2]], at: [52, 39], emoji: '⛰️' },
+        { id: 'getbol', label: "The west coast's tidal flats (getbol)", kind: 'land', points: [[45.5, 31.5], [46.3, 33.5], [44.2, 35.8], [46.2, 40.9], [45.4, 45], [44.6, 49.5], [40.5, 49], [40, 42], [40.5, 36], [42.5, 32]], at: [43.2, 46.5], emoji: '🦀' },
+        { id: 'seoul', label: "Seoul, the capital", kind: 'land', points: [[46.5, 29], [51, 29], [51, 33.5], [46.5, 33.5]], at: [48.8, 33], emoji: '🏙️' },
+        { id: 'busan', label: "Busan, Korea's biggest port", kind: 'land', points: [[56, 43], [60.5, 42.5], [61, 47], [56.5, 47.5]], at: [58.5, 47], emoji: '🚢' },
+        { id: 'jeju', label: "Jeju Island", kind: 'land', points: [[42, 54], [49, 53.5], [50.5, 56], [46, 58.5], [41.5, 57]], at: [46, 58], emoji: '🌋' }
+      ] },
+      clues: [
+        { q: "Tap the Korean Peninsula, with the sea on three sides.", region: 'peninsula', hint: "It's the long land in the middle, joined to China and the rest of Asia at the top." },
+        { q: "Find Jeju, the volcanic island in the south, where the haenyeo dive.", region: 'jeju', hint: "Look for the volcano 🌋 out in the sea, south of the peninsula." },
+        { q: "Where are the huge mudflats, the getbol, full of crabs?", region: 'getbol', hint: "On the west coast, by the crab 🦀." },
+        { q: "Find Busan, Korea's biggest port, in the south-east.", region: 'busan', hint: "Look for the ship 🚢 at the bottom right of the peninsula." },
+        { q: "Which sea lies west of Korea, between Korea and China?", region: 'west-sea', hint: "West is on the left." },
+        { q: "Find Seoul, the capital, near the west coast on the Han River.", region: 'seoul', hint: "Look for the city 🏙️ in the north-west of South Korea." }
+      ]
+    },
+    quiz: [
+      { q: "Korea is a peninsula. What does that mean?", choices: ["It has water all around it", "It has sea on three sides and is joined to land on the fourth", "It has no coast at all"], answer: 1, hint: "Like a finger of land.", explain: "A peninsula has sea on three sides and is joined to land on the fourth. Korea is joined to Asia in the north." },
+      { q: "What are getbol?", choices: ["High mountains", "Fast rivers", "Huge mudflats on the west coast"], answer: 2, hint: "Crabs and birds love them.", explain: "Getbol are the huge tidal mudflats on Korea's west coast, a UNESCO World Heritage Site since 2021." },
+      { q: "Who are the haenyeo?", choices: ["Jeju's women divers", "Fishing boats", "A kind of seaweed"], answer: 0, hint: "Sun-ja is one.", explain: "The haenyeo are Jeju's women divers, who dive holding their breath." },
+      { q: "What is Hallasan?", choices: ["A busy port", "The volcano mountain on Jeju, South Korea's highest", "A river in Seoul"], answer: 1, hint: "It's in the middle of Jeju.", explain: "Hallasan is the volcano in the middle of Jeju, the highest mountain in South Korea." },
+      { q: "About how many islands does South Korea have?", choices: ["More than 3,000", "About 30", "Only Jeju"], answer: 0, hint: "Sun-ja said thousands!", explain: "South Korea has more than 3,000 islands." }
+    ]
+  }),
+  lesson('geography3-sea-equator', 3, "The Equator, the Poles and the Two Halves of the World", 'equator-hemispheres', 'The equator, poles and hemispheres', "Sail from pole to pole with Ingrid and cross the line around the Earth's middle.", ['chat', 'maphunt', 'sort'], {
+    reading: [
+      card("The equator", '🌐', "The equator is an imaginary line around the middle of the Earth, exactly halfway between the North Pole and the South Pole."),
+      card("Two halves", '🌗', "The equator splits the Earth into two halves, called hemispheres: the Northern Hemisphere above it and the Southern Hemisphere below it."),
+      card("Warm middle, cold ends", '🌡️', "Near the equator the midday Sun is high in the sky all year, so it's warm. Near the poles, sunlight arrives low and slanting, so it's cold."),
+      card("Opposite seasons", '🔄', "When it's summer in the Northern Hemisphere, it's winter in the Southern Hemisphere. In Australia, Christmas comes in summer!")
+    ],
+    dialogue: guide("Ingrid, a polar scientist", "a scientist who sails to the Arctic and the Antarctic", 'scientist',
+      "Hello! I'm Ingrid. I study ice and the animals that live near it, so my research ship sails from the Arctic all the way to Antarctica. On the way we cross the equator, and the crew has a party on deck!",
+      [
+        ["Can you see the equator from the ship?", "No! It's an imaginary line, like the lines drawn on maps. Our instruments tell us when we're exactly halfway between the poles."],
+        ["Why do sailors party at the equator?", "It's an old sailors' tradition called 'crossing the line'. Anyone crossing for the first time gets a silly ceremony, with costumes and buckets of sea water!"],
+        ["Is it hot at the equator?", "Warm all year round! The Sun is nearly overhead at midday. Near the poles, the sunshine comes in low and weak, so the sea there stays icy."],
+        ["Who lives near the poles?", "Polar bears live on the sea ice around the North Pole. Penguins live in the far south, around Antarctica. Polar bears and penguins never meet in the wild!"]
+      ],
+      { q: "What does the equator split the Earth into?", choices: ["Seven continents", "Two hemispheres", "Four oceans"], answer: 1, explain: "The equator splits the Earth into the Northern and Southern Hemispheres." },
+      "Next time you see a globe, find the equator and run your finger along it!"),
+    maphunt: {
+      q: "A pole-to-pole map of the world. Find each place with Ingrid!",
+      map: { regions: [
+        { id: 'north-pole', label: "The North Pole (sea ice)", kind: 'water', points: [[0, 0], [100, 0], [100, 10], [0, 10]], at: [62, 9.5], emoji: '🐻‍❄️' },
+        { id: 'northern', label: "The Northern Hemisphere", kind: 'water', points: [[0, 10], [100, 10], [100, 26.5], [0, 26.5]], at: [18, 23], emoji: '🧭' },
+        { id: 'equator', label: "The equator", kind: 'water', points: [[0, 26.5], [100, 26.5], [100, 33.5], [0, 33.5]], at: [62, 30] },
+        { id: 'southern', label: "The Southern Hemisphere", kind: 'water', points: [[0, 33.5], [100, 33.5], [100, 50], [0, 50]], at: [18, 47], emoji: '🎄' },
+        { id: 'south-pole', label: "The South Pole (Antarctica)", kind: 'land', points: [[0, 50], [100, 50], [100, 60], [0, 60]], at: [62, 59], emoji: '🐧' },
+        { id: 'ecuador', label: "Ecuador", kind: 'land', points: [[30, 23], [38, 23], [39, 36], [31, 36]], at: [34.5, 34.5], emoji: '🌋' },
+        { id: 'australia', label: "Australia", kind: 'land', points: [[72, 35], [86, 34.5], [88, 43], [80, 48], [72, 44]], at: [80, 45], emoji: '🦘' }
+      ] },
+      clues: [
+        { q: "Polar bears hunt on the sea ice near the North Pole. Tap it!", region: 'north-pole', hint: "North is at the very top." },
+        { q: "Penguins live in the far south, around the South Pole. Where?", region: 'south-pole', hint: "Look at the very bottom." },
+        { q: "Find the equator, the line around the Earth's middle.", region: 'equator', hint: "It's the thin band across the middle of the map, halfway between the poles." },
+        { q: "The country of Ecuador is named after the equator, which runs right through it. Find it!", region: 'ecuador', hint: "Look for land sitting right on the equator." },
+        { q: "Tap the half of the world where Christmas comes in summer.", region: 'southern', hint: "Below the equator, by the Christmas tree 🎄." },
+        { q: "Kangaroos live in Australia, south of the equator. Find it!", region: 'australia', hint: "Look for the kangaroo 🦘." }
+      ]
+    },
+    sort: {
+      q: "Is each place in the Northern Hemisphere or the Southern Hemisphere?",
+      groups: [{ id: 'north', label: "Northern Hemisphere", emoji: '⬆️' }, { id: 'south', label: "Southern Hemisphere", emoji: '⬇️' }],
+      items: [
+        { label: "Korea", emoji: '🏯', group: 'north' },
+        { label: "Japan", emoji: '🗻', group: 'north' },
+        { label: "Canada", emoji: '🍁', group: 'north' },
+        { label: "Egypt", emoji: '🐪', group: 'north' },
+        { label: "The United Kingdom", emoji: '💂', group: 'north' },
+        { label: "Australia", emoji: '🦘', group: 'south' },
+        { label: "New Zealand", emoji: '🥝', group: 'south' },
+        { label: "Argentina", emoji: '🐧', group: 'south', hint: "Argentina is in the south of South America, below the equator." },
+        { label: "South Africa", emoji: '🦓', group: 'south' }
+      ]
+    },
+    quiz: [
+      { q: "Where is the equator?", choices: ["At the North Pole", "Around the middle of the Earth", "Along the bottom of Antarctica"], answer: 1, hint: "Halfway between the poles.", explain: "The equator runs around the middle of the Earth, halfway between the poles." },
+      { q: "Why is it warm near the equator all year?", choices: ["The midday Sun is high in the sky", "It's closer to the Moon", "There are no clouds"], answer: 0, hint: "Think about where the Sun is at midday.", explain: "Near the equator the midday Sun is high all year, so the sunshine is strong." },
+      { q: "It's summer in Korea. What season is it in Australia?", choices: ["Summer too", "Spring", "Winter"], answer: 2, hint: "The hemispheres have opposite seasons.", explain: "Korea is in the Northern Hemisphere and Australia in the Southern, so their seasons are opposite." },
+      { q: "Which country is named after the equator?", choices: ["Ecuador", "Egypt", "Canada"], answer: 0, hint: "Say the two names out loud.", explain: "Ecuador means 'equator' in Spanish. The equator runs right through it." },
+      { q: "Where do penguins live in the wild?", choices: ["Near the North Pole", "In the far south, around Antarctica", "In the Sahara"], answer: 1, hint: "Polar bears and penguins never meet.", explain: "Wild penguins live in the Southern Hemisphere, many around Antarctica." }
+    ]
+  }),
+
+  // ───────────── Island 4: Lighthouse Point (about age 9–10) ─────────────
+  lesson('geography4-sea-latitude-longitude', 4, "Latitude and Longitude: An Address at Sea", 'latitude-longitude', 'Latitude and longitude', "Every place on Earth has an address in degrees. Find ships and whales by theirs.", ['chat', 'maphunt'], {
+    reading: [
+      card("Lines of latitude", '↔️', "Lines of latitude run east–west around the Earth, like the rungs of a ladder. They're measured in degrees north or south of the equator, which is 0°. The poles are at 90°N and 90°S."),
+      card("Lines of longitude", '↕️', "Lines of longitude run from pole to pole. They're measured in degrees east or west of the Prime Meridian, 0°, which passes through Greenwich in London. They go up to 180°."),
+      card("An address for anywhere", '📍', "Put the two together and you get an exact address. Seoul is at about 37°N, 127°E. A ship's position at sea is given the same way."),
+      card("Why it mattered", '⛵', "Sailors could find latitude from the height of the Sun or the North Star. Longitude was much harder, until accurate sea clocks were made in the 1700s.")
+    ],
+    dialogue: guide("Ines, a navigation teacher", "a teacher at a sailing school who teaches young sailors to navigate", 'guide',
+      "Welcome aboard! I'm Ines. I teach young sailors how to find their exact place on the ocean, where there are no signposts at all.",
+      [
+        ["Why is Greenwich 0°?", "In 1884, people from many countries met in Washington and agreed to start counting longitude from Greenwich, in London, because most sea charts already did."],
+        ["How do you find latitude?", "In the Northern Hemisphere, measure how high the North Star is above the horizon. If it's 37° up, you're at about 37°N! At noon, you can use the Sun's height too."],
+        ["Why was longitude so hard?", "The Earth turns 15° every hour. To know how far east or west you are, you compare the time where you are with the time at home, and old clocks went wrong on rolling ships. John Harrison's sea clocks fixed that in the 1700s."],
+        ["What do sailors use now?", "Satellite navigation tells us our latitude and longitude in a second. But every good navigator still learns the stars, in case the electronics fail."]
+      ],
+      { q: "What is the latitude of the equator?", choices: ["90°", "180°", "0°"], answer: 2, explain: "Latitude is counted from the equator, so the equator is 0°." },
+      "Remember: north or south first, then east or west, and you'll never be lost!"),
+    maphunt: {
+      q: "Ships, planes and whales have sent their positions. Tap where each one is!",
+      map: 'world',
+      clues: [
+        { q: "A ship reports: 0°, 160°W. Which ocean is it in?", region: 'pacific', hint: "0° is the equator. 160°W is far to the west, past the Americas." },
+        { q: "A plane flies over 25°S, 135°E. Which continent is below?", region: 'australia', hint: "South of the equator and far to the east." },
+        { q: "A whale is spotted at 20°S, 80°E. Which ocean?", region: 'indian', hint: "South of India, between Africa and Australia." },
+        { q: "A lighthouse stands at 48°N, 2°E. Which continent?", region: 'europe', hint: "North of the equator, just east of Greenwich." },
+        { q: "A sailing boat is at 30°N, 40°W. Which ocean?", region: 'atlantic', hint: "North of the equator, west of Europe and Africa." },
+        { q: "A research station sits at 75°S, 0°. Where is it?", region: 'antarctica', hint: "75° south is very close to the South Pole." }
+      ]
+    },
+    quiz: [
+      { q: "Which lines run from the North Pole to the South Pole?", choices: ["Lines of longitude", "Lines of latitude", "The equator"], answer: 0, hint: "Latitude lines are like ladder rungs.", explain: "Lines of longitude run from pole to pole." },
+      { q: "Where is 0° longitude, the Prime Meridian?", choices: ["Through Seoul", "Through Greenwich, in London", "Along the equator"], answer: 1, hint: "Countries agreed on it in 1884.", explain: "The Prime Meridian, 0° longitude, passes through Greenwich in London." },
+      { q: "What is the latitude of the North Pole?", choices: ["0°", "180°", "90°N"], answer: 2, hint: "It's as far north as you can go.", explain: "The North Pole is at 90°N." },
+      { q: "A place is at 37°N, 127°E. Which city is it?", choices: ["Seoul", "Sydney", "New York"], answer: 0, hint: "North of the equator, far east of Greenwich.", explain: "Seoul is at about 37°N, 127°E." },
+      { q: "Why was finding longitude at sea so hard long ago?", choices: ["The stars kept moving away", "Clocks went wrong on rolling ships", "Nobody had maps"], answer: 1, hint: "Longitude needs good timekeeping.", explain: "Finding longitude needs an accurate clock. Old clocks went wrong on rolling ships, until sea clocks were made in the 1700s." }
+    ]
+  }),
+  lesson('geography4-sea-ports', 4, "Ports and Ships: How Things Cross the Sea", 'ports-shipping', 'Ports and shipping', "Steer a giant ship into Busan with a harbour pilot, and find out how your things crossed the sea.", ['chat', 'maphunt', 'timeline'], {
+    reading: [
+      card("Ports", '⚓', "A port is a place where ships load and unload. Big ports have deep water, tall cranes, warehouses, and roads and railways to carry goods inland."),
+      card("Shipping containers", '📦', "Most goods travel in big steel boxes called containers. They all come in standard sizes, so cranes, ships, trains and lorries can all carry them. The idea took off after 1956."),
+      card("Most trade goes by sea", '🚢', "Ships carry most of the world's trade, about four fifths of it by weight. Many things in your home probably came across the sea."),
+      card("Shortcuts", '✂️', "Canals are shortcuts dug for ships. The Suez Canal joins the Mediterranean Sea and the Red Sea; the Panama Canal joins the Atlantic and Pacific Oceans.")
+    ],
+    dialogue: guide("Captain Park, a harbour pilot", "a harbour pilot who guides giant ships into the port of Busan", 'keeper',
+      "Hello! I'm Captain Park, a harbour pilot in Busan. When a giant ship arrives, I climb aboard and steer it safely into port.",
+      [
+        ["Why does a ship need a pilot?", "Every harbour has its own shallow spots, currents and busy traffic. The ship's captain knows the ocean; I know this harbour like my own home."],
+        ["How big are container ships?", "The biggest are about 400 metres long, longer than three football pitches end to end, and carry more than 20,000 containers' worth of goods!"],
+        ["What's inside the containers?", "Almost everything! Clothes, toys, phones, car parts, and bananas in cold containers. Many things in your home came by sea."],
+        ["Which ports are the busiest?", "Shanghai is the busiest container port in the world. Singapore, Ningbo and Busan are among the busiest too."]
+      ],
+      { q: "Why are shipping containers all made in standard sizes?", choices: ["So they float better", "So cranes, ships, trains and lorries can all handle them", "So they all look the same"], answer: 1, explain: "Standard sizes mean any crane, ship, train or lorry can carry any container, which makes moving goods quick and cheap." },
+      "Next time you open a parcel, think about the ships that carried it!"),
+    maphunt: {
+      q: "Help Captain Park guide a container ship into the harbour!",
+      map: { regions: [
+        { id: 'town', label: "The town", kind: 'land', points: [[0, 43], [100, 43], [100, 60], [0, 60]], at: [30, 54], emoji: '🏘️' },
+        { id: 'container-terminal', label: "The container terminal", kind: 'land', points: [[55, 31], [92, 31], [92, 43], [55, 43]], at: [74, 38], emoji: '🏗️' },
+        { id: 'fishing-harbour', label: "The fishing harbour", kind: 'water', points: [[6, 30], [30, 30], [30, 43], [6, 43]], at: [18, 38], emoji: '🎣' },
+        { id: 'ferry-pier', label: "The ferry pier", kind: 'land', points: [[38, 27], [44, 27], [44, 43], [38, 43]], at: [41, 36], emoji: '⛴️' },
+        { id: 'breakwater', label: "The breakwater", kind: 'land', points: [[3, 20], [56, 16], [56, 20.5], [3, 24.5]], at: [28, 20.5], emoji: '🪨' },
+        { id: 'lighthouse', label: "The lighthouse", kind: 'land', points: [[56, 13], [63, 13], [63, 23], [56, 23]], at: [59.5, 19], emoji: '🗼' },
+        { id: 'lane', label: "The shipping lane", kind: 'water', points: [[66, 3], [80, 3], [80, 30], [66, 30]], at: [73, 18], emoji: '🚢' },
+        { id: 'anchorage', label: "The anchorage, where ships wait", kind: 'water', points: [[4, 2], [26, 2], [26, 13], [4, 13]], at: [15, 12.5], emoji: '⚓' }
+      ] },
+      clues: [
+        { q: "Ships wait their turn out at sea, at anchor. Where?", region: 'anchorage', hint: "Look for the anchor ⚓ out at sea, in the north-west." },
+        { q: "Big ships must follow the deep, marked channel into port. Tap the shipping lane!", region: 'lane', hint: "The ship 🚢 is in it, heading south." },
+        { q: "The long stone wall that keeps big waves out of the harbour is the breakwater. Find it!", region: 'breakwater', hint: "A long, thin wall running west from the lighthouse." },
+        { q: "Tap the lighthouse that guides ships in at night.", region: 'lighthouse', hint: "It's at the end of the breakwater." },
+        { q: "Giant container ships are unloaded by tall cranes. Where?", region: 'container-terminal', hint: "Look for the crane 🏗️." },
+        { q: "Where do the little fishing boats tie up?", region: 'fishing-harbour', hint: "In the calm water behind the breakwater, in the west." }
+      ]
+    },
+    timeline: {
+      title: "Ships and shortcuts",
+      events: [
+        { label: "The Suez Canal opens, joining the Mediterranean and the Red Sea", year: 1869, when: "1869" },
+        { label: "The Panama Canal opens, joining the Atlantic and the Pacific", year: 1914, when: "1914" },
+        { label: "The Ideal X carries the first containers on a long sea voyage, in the USA", year: 1956, when: "1956" },
+        { label: "Bigger locks open on the Panama Canal, for bigger ships", year: 2016, when: "2016" }
+      ]
+    },
+    quiz: [
+      { q: "What is a port?", choices: ["A place where ships load and unload", "A kind of boat", "An island with no people"], answer: 0, hint: "Captain Park works at one.", explain: "A port is where ships load and unload goods and passengers." },
+      { q: "About how much of the world's trade, by weight, travels by ship?", choices: ["About a tenth", "About four fifths", "None of it"], answer: 1, hint: "It's most of it!", explain: "Ships carry about four fifths of the world's trade by weight." },
+      { q: "What does the Panama Canal join?", choices: ["The Atlantic and the Pacific", "The Red Sea and the Mediterranean", "Two rivers in Europe"], answer: 0, hint: "Panama is in the Americas.", explain: "The Panama Canal joins the Atlantic and Pacific Oceans, so ships don't have to sail all the way round South America." },
+      { q: "What job does a breakwater do?", choices: ["It breaks ships", "It makes waves bigger", "It keeps big waves out of the harbour"], answer: 2, hint: "It's a long stone wall.", explain: "A breakwater shelters the harbour, so ships can load and unload in calm water." },
+      { q: "Why does a giant ship take a harbour pilot aboard?", choices: ["The pilot knows the harbour's shallows, currents and traffic", "To cook dinner", "To count the containers"], answer: 0, hint: "Every harbour is different.", explain: "The pilot knows the local waters, so the ship gets into port safely." }
+    ]
+  }),
+
+  // ───────────── Island 5: Pearl Reef (about age 10–11) ─────────────
+  lesson('geography5-sea-wayfinders', 5, "Wayfinders of the Pacific", 'polynesian-wayfinding', 'Polynesian wayfinding', "Read the stars, swells and birds like the Pacific wayfinders, and find the islands of the Polynesian Triangle.", ['chat', 'maphunt', 'timeline'], {
+    reading: [
+      card("Wayfinding", '🌊', "Long before compasses reached the Pacific, Polynesian navigators sailed thousands of kilometres between islands with no instruments at all, reading the sea and the sky. This is called wayfinding."),
+      card("The star compass", '✨', "Wayfinders memorise where many stars rise and set on the horizon. A star rising in a known spot points the way, like a compass made of the night sky."),
+      card("Swells, birds and clouds", '🐦', "Ocean swells keep a steady direction, and wayfinders feel them through the canoe. Some seabirds fly out to fish at dawn and home to land at dusk. Clouds often pile up over islands hidden beyond the horizon."),
+      card("The Polynesian Triangle", '🔺', "Polynesians settled a huge triangle of ocean, with Hawaiʻi, Aotearoa (New Zealand) and Rapa Nui (Easter Island) at its corners.")
+    ],
+    dialogue: guide("Kaimana, a Hawaiian wayfinder", "a navigator who sails a voyaging canoe the old way", 'wayfinder',
+      "Aloha! I'm Kaimana. I learned to sail a voyaging canoe the old way: no compass, no map and no GPS. Just the stars, the waves and the birds.",
+      [
+        ["How can you sail without a compass?", "We read everything around us! Stars rise and set in the same places on the horizon every night, so a rising star shows a direction. By day we use the Sun and the long ocean swells."],
+        ["What is Hōkūleʻa?", "A voyaging canoe built in Hawaiʻi in the 1970s. In 1976 she sailed all the way to Tahiti, guided by Mau Piailug, a master navigator from Micronesia, using only the old ways. She showed the world that our ancestors' voyages were planned, not lucky accidents."],
+        ["How do birds help?", "Some seabirds, like terns and noddies, fly out to sea in the morning to fish and fly home to land in the evening. If you see them flying home at sunset, follow them!"],
+        ["How did people remember it all?", "In chants, songs and stories, passed from teacher to student. A navigator has to hold the whole map in their head."]
+      ],
+      { q: "What does a wayfinder use instead of a compass?", choices: ["A phone", "The stars, the swells and the birds", "A paper map"], answer: 1, explain: "Wayfinders read the stars, the Sun, the ocean swells, the birds and the clouds." },
+      "Aloha! Tonight, look for a bright star near the horizon, and see where it rises."),
+    maphunt: {
+      q: "Sail across the Polynesian Triangle with Kaimana!",
+      map: { regions: [
+        { id: 'triangle', label: "The Polynesian Triangle", kind: 'water', points: [[40, 9], [9, 53], [90, 43.5]], at: [44, 28], emoji: '🔺' },
+        { id: 'hawaii', label: "Hawaiʻi", kind: 'land', points: [[34, 6], [42, 5], [46, 10], [40, 13], [35, 11]], at: [40, 11], emoji: '🌺' },
+        { id: 'aotearoa', label: "Aotearoa (New Zealand)", kind: 'land', points: [[8, 47], [14, 46], [13, 53], [9, 59], [4, 59], [6, 53]], at: [9, 54], emoji: '🥝' },
+        { id: 'rapa-nui', label: "Rapa Nui (Easter Island)", kind: 'land', points: [[86, 40], [94, 40], [94, 47], [86, 47]], at: [90, 44.5], emoji: '🗿' },
+        { id: 'tahiti', label: "Tahiti", kind: 'land', points: [[45, 33], [52, 33], [52, 39], [45, 39]], at: [48.5, 37], emoji: '🌴' },
+        { id: 'samoa-tonga', label: "Samoa and Tonga", kind: 'land', points: [[17, 30], [27, 30], [27, 41], [17, 41]], at: [22, 37.5], emoji: '🛶' }
+      ] },
+      clues: [
+        { q: "Find Hawaiʻi, the northern corner of the triangle.", region: 'hawaii', hint: "North is at the top. Look for the flower 🌺." },
+        { q: "In 1976, Hōkūleʻa sailed from Hawaiʻi to this island, far to the south. Tap it!", region: 'tahiti', hint: "Look south of Hawaiʻi, in the middle of the triangle, by the palm 🌴." },
+        { q: "Find Aotearoa, the big islands at the south-west corner.", region: 'aotearoa', hint: "South-west is bottom left." },
+        { q: "Rapa Nui, with its giant stone moai statues, is the lonely eastern corner. Where?", region: 'rapa-nui', hint: "Look far to the east, by the 🗿." },
+        { q: "The ancestors of the Polynesians first reached these islands in the west, about 3,000 years ago. Tap them!", region: 'samoa-tonga', hint: "West is on the left, by the canoe 🛶." },
+        { q: "Now tap the wide open ocean inside the triangle, where the wayfinders sailed.", region: 'triangle', hint: "The water between the three corners." }
+      ]
     },
     timeline: {
       title: "Voyages across the Pacific",
       events: [
-        { label: "Sailors begin to settle the islands of Tonga and Samoa", year: -800, when: "about 800 BCE" },
-        { label: "Wayfinders reach Hawaiʻi", year: 1000, when: "about 1000" },
-        { label: "Wayfinders reach Rapa Nui (Easter Island)", year: 1200, when: "about 1200" },
-        { label: "Wayfinders reach Aotearoa (New Zealand)", year: 1250, when: "about 1250" },
-        { label: "The canoe Hōkūleʻa sails from Hawaiʻi to Tahiti with no instruments", year: 1976, when: "1976" },
-        { label: "Hōkūleʻa finishes a voyage around the world", year: 2017, when: "2017" }
+        { label: "Seafaring people, the ancestors of the Polynesians, reach Tonga and Samoa", year: -900, when: "about 900 BCE" },
+        { label: "Voyagers reach and settle Hawaiʻi", year: 1000, when: "about 1000 CE" },
+        { label: "Voyagers reach and settle Rapa Nui", year: 1200, when: "about 1200 CE" },
+        { label: "Voyagers reach and settle Aotearoa", year: 1280, when: "about 1280 CE" },
+        { label: "Hōkūleʻa sails from Hawaiʻi to Tahiti with no instruments", year: 1976, when: "1976" },
+        { label: "Hōkūleʻa finishes a voyage around the whole world", year: 2017, when: "2014–2017" }
       ]
     },
-    artifact: {
-      model: 'conch',
-      name: "A conch shell trumpet",
-      text: "Pacific Islanders blew into big conch shells to make a loud, deep sound. It could call people together or mark the start of something important, like a canoe setting out to sea."
-    },
     quiz: [
-      { q: "What kind of boat did Polynesian wayfinders sail?", choices: ["A steamship", "A double-hulled canoe", "A submarine"], answer: 1, hint: "Two canoes joined together.", explain: "They sailed double-hulled canoes: two canoes joined by a deck." },
-      { q: "Which of these did wayfinders use to find their way?", choices: ["Stars, waves and birds", "A phone map", "A compass"], answer: 0, hint: "They used only nature.", explain: "Wayfinders read the stars, the swells, the birds and the clouds." },
-      { q: "Why might a wayfinder follow seabirds in the evening?", choices: ["The birds want to race", "The birds are looking for the Moon", "The birds are flying home to land"], answer: 2, hint: "Where do the birds sleep?", explain: "Some seabirds fly back to land in the evening, so they can lead a canoe to an island." },
-      { q: "What did the voyage of Hōkūleʻa in 1976 show?", choices: ["That canoes cannot cross oceans", "That the old wayfinding skills really work", "That Hawaiʻi is the biggest island"], answer: 1, hint: "It sailed with no instruments.", explain: "Hōkūleʻa sailed from Hawaiʻi to Tahiti using only the old skills, showing they really work." },
-      { q: "What are the long waves that roll across the open ocean called?", choices: ["Swells", "Puddles", "Bubbles"], answer: 0, hint: "Kaimana feels them through the canoe.", explain: "Swells are long waves that roll across the ocean. Wayfinders feel them to keep their direction." }
+      { q: "What is wayfinding?", choices: ["Finding the way at sea by reading nature, with no instruments", "Building roads", "Using a satellite phone"], answer: 0, hint: "Stars, swells and birds.", explain: "Wayfinding is navigating by the stars, the Sun, the swells, the birds and the clouds." },
+      { q: "Which three islands are the corners of the Polynesian Triangle?", choices: ["Japan, Korea and Taiwan", "Hawaiʻi, Aotearoa and Rapa Nui", "Iceland, Ireland and Greenland"], answer: 1, hint: "North, south-west and east.", explain: "Hawaiʻi, Aotearoa (New Zealand) and Rapa Nui (Easter Island) are the corners." },
+      { q: "Seabirds are flying home toward the horizon at sunset. What does a wayfinder think?", choices: ["A storm is coming", "It's time for bed", "Land is probably that way"], answer: 2, hint: "Where do terns sleep?", explain: "Some seabirds return to land each evening, so they point the way to an island." },
+      { q: "Who guided Hōkūleʻa to Tahiti in 1976?", choices: ["Mau Piailug, a master navigator from Micronesia", "A ship's computer", "Captain Cook"], answer: 0, hint: "He used only the old ways.", explain: "Mau Piailug, a master navigator from Micronesia, guided Hōkūleʻa without instruments." },
+      { q: "How do wayfinders use the stars?", choices: ["They count them", "They remember where stars rise and set on the horizon", "They wait for shooting stars"], answer: 1, hint: "A star compass.", explain: "Each star rises and sets at the same place on the horizon, so a rising star points a direction." }
     ]
-  },
-
-  {
-    id: 'h3-sea-phoenician-traders',
-    subject: 'history',
-    floor: 3,
-    realm: 'sea',
-    title: "The Phoenician Sea Traders",
-    topic: 'phoenicians',
-    topicName: 'The Phoenicians',
-    blurb: "Sail the Mediterranean with traders of purple cloth, cedar wood and a brand-new alphabet.",
+  }),
+  lesson('geography5-sea-island-nations', 5, "Island Nations: The Maldives, Japan and More", 'island-nations', 'Island countries and their capitals', "Meet countries made only of islands, and find which ocean each one is in.", ['chat', 'sort', 'maphunt'], {
     reading: [
-      { title: "Cities by the sea", emoji: '🏛️', text: "About 3,000 years ago, the Phoenicians lived in busy port cities like Tyre, Sidon and Byblos, in what is now Lebanon." },
-      { title: "Great sailors", emoji: '⛵', text: "Phoenician ships sailed all over the Mediterranean Sea. They traded cedar wood, glass, cloth and much more." },
-      { title: "Purple from snails", emoji: '🐌', text: "They made a famous purple dye from small sea snails. It took thousands of snails to dye one robe, so only rich people and kings could buy it." },
-      { title: "An alphabet", emoji: '🔤', text: "The Phoenicians wrote with an alphabet of just 22 letters. The Greeks borrowed it, and many alphabets today, including the one you are reading, grew from it." }
+      card("Island countries", '🏝️', "Some countries are made only of islands: Japan, the Philippines, Indonesia, Iceland, Madagascar, New Zealand and the Maldives are all island nations."),
+      card("Japan", '🗾', "Japan has four main islands, Honshu, Hokkaido, Kyushu and Shikoku, and thousands of smaller ones. Its capital, Tokyo, is on Honshu, the biggest."),
+      card("The Maldives", '🐠', "The Maldives, in the Indian Ocean, is made of about 1,200 small coral islands grouped in rings called atolls. Its capital is Malé. It's the lowest country in the world: most of its land is only a metre or two above the sea."),
+      card("Many islands, one country", '⛴️', "Indonesia has more than 17,000 islands, and the Philippines more than 7,000. In island nations, ferries and boats are like buses.")
     ],
-    dialogue: {
-      npc: { name: "Adon", role: "a Phoenician trader from Tyre", look: 'sailor', portrayal: 'generic' },
-      intro: "Welcome aboard my ship! I'm Adon, a trader from Tyre. We sail with the morning wind. What would you like to know?",
-      topics: [
-        { ask: "What do you trade?", answer: "Cedar wood from our mountains, glass, fine purple cloth and wine. We come home with metals like silver and tin, and goods from all around the sea." },
-        { ask: "How do you make purple dye?", answer: "From little sea snails called murex. We collect thousands of them, and a tiny part of each snail makes the dye. It smells terrible, but the colour is beautiful and does not fade!" },
-        { ask: "Why do you need an alphabet?", answer: "Traders must keep records: who bought what, and for how much. Our alphabet has only 22 letters, so it is quick to learn. That is much easier than learning hundreds of picture signs!" },
-        { ask: "How do you find your way at sea?", answer: "We often sail where we can see the coast. At night we steer by the stars near the North Pole of the sky. The Greeks even named one group of those stars after us!" },
-        { ask: "Have you built new cities?", answer: "Yes! We set up trading towns all around the sea. The most famous is Carthage, in North Africa. Old stories say a princess from Tyre founded it." }
+    dialogue: guide("Aminath, a teacher from the Maldives", "a teacher from Malé, the capital of the Maldives", 'guide',
+      "Hello! I'm Aminath, a teacher from Malé, the capital of the Maldives. My country is made of about 1,200 little coral islands!",
+      [
+        ["How do children get to school?", "On my island, we walk! But many children ride a boat to school, or to the hospital, or to visit their grandparents. Boats are our buses."],
+        ["What is an atoll?", "A ring of coral reef with little islands on it, around a calm lagoon in the middle. The Maldives has 26 atolls."],
+        ["Why does sea level matter so much to you?", "Most of our land is only a metre or two above the sea. If the sea keeps rising, some islands could flood, so we work hard to protect our reefs and coasts."],
+        ["What other island countries do you like?", "Japan, with its four big islands and its volcanoes; Iceland, with its geysers; and the Philippines, with more than 7,000 islands. We islanders understand each other!"]
       ],
-      challenge: {
-        q: "Which famous thing did the Phoenicians pass on to the Greeks?",
-        choices: ["Their alphabet", "The steam engine", "Paper money"],
-        answer: 0,
-        explain: "The Greeks borrowed the Phoenician alphabet, and many of today's alphabets grew from it."
-      },
-      farewell: "Fair winds! Every time you write a letter of the alphabet, remember the traders from Tyre."
-    },
-    timeline: {
-      title: "Phoenician sea trade",
-      events: [
-        { label: "Ships carry cedar wood from Byblos to Egypt", year: -2600, when: "about 2600 BCE" },
-        { label: "Phoenician port cities grow rich from sea trade", year: -1100, when: "about 1100 BCE" },
-        { label: "The Phoenician alphabet is in use", year: -1050, when: "about 1050 BCE" },
-        { label: "Carthage is founded in North Africa", year: -814, when: "814 BCE, as old stories tell" },
-        { label: "The Greeks borrow the Phoenician alphabet", year: -800, when: "about 800 BCE" }
+      { q: "What is an atoll?", choices: ["A volcano", "A ring of coral reef around a lagoon", "A big river"], answer: 1, explain: "An atoll is a ring of coral reef, often with little islands on it, around a calm lagoon." },
+      "Come and visit one day! Bring your snorkel."),
+    sort: {
+      q: "Which ocean is each island nation in? Sort them!",
+      groups: [{ id: 'pacific', label: "Pacific Ocean", emoji: '🐋' }, { id: 'atlantic', label: "Atlantic Ocean", emoji: '🐬' }, { id: 'indian', label: "Indian Ocean", emoji: '🐢' }],
+      items: [
+        { label: "Japan", emoji: '🗾', group: 'pacific' },
+        { label: "The Philippines", emoji: '🥭', group: 'pacific' },
+        { label: "New Zealand", emoji: '🥝', group: 'pacific' },
+        { label: "Fiji", emoji: '🌺', group: 'pacific' },
+        { label: "Iceland", emoji: '🌋', group: 'atlantic', hint: "Iceland is in the North Atlantic, near the Arctic." },
+        { label: "Cape Verde", emoji: '🏜️', group: 'atlantic', hint: "Cape Verde lies off the west coast of Africa." },
+        { label: "The Bahamas", emoji: '🦩', group: 'atlantic' },
+        { label: "The Maldives", emoji: '🐠', group: 'indian' },
+        { label: "Madagascar", emoji: '🦎', group: 'indian', hint: "Madagascar lies off the east coast of Africa." },
+        { label: "Sri Lanka", emoji: '🐘', group: 'indian' },
+        { label: "Mauritius", emoji: '🏖️', group: 'indian' }
       ]
     },
-    artifact: {
-      model: 'silk-bolt',
-      name: "A roll of purple cloth",
-      text: "Cloth dyed with the Phoenicians' famous purple was so costly that kings and emperors wore it to show how rich and important they were. The colour became known as Tyrian purple, after the city of Tyre."
-    },
-    quiz: [
-      { q: "Where did the Phoenicians live?", choices: ["In the mountains of China", "In port cities like Tyre and Byblos, in today's Lebanon", "On islands in the Pacific"], answer: 1, hint: "They lived by the Mediterranean Sea.", explain: "The Phoenicians lived in port cities like Tyre, Sidon and Byblos, in what is now Lebanon." },
-      { q: "What did the Phoenicians make their famous purple dye from?", choices: ["Berries", "Purple rocks", "Sea snails"], answer: 2, hint: "It came from the sea.", explain: "The dye came from small sea snails called murex." },
-      { q: "Why was purple cloth so costly?", choices: ["It took thousands of snails to dye one robe", "It was made on the Moon", "Only one person knew how to sew"], answer: 0, hint: "Think about how many snails were needed.", explain: "Each snail gave only a tiny bit of dye, so thousands were needed for one robe." },
-      { q: "How many letters did the Phoenician alphabet have?", choices: ["5", "22", "100"], answer: 1, hint: "It was quick to learn.", explain: "The Phoenician alphabet had 22 letters." },
-      { q: "Which wood from Phoenicia was famous and sent to Egypt?", choices: ["Bamboo", "Balsa", "Cedar"], answer: 2, hint: "It grew on the mountains of Lebanon.", explain: "Cedar wood from the mountains of Lebanon was shipped to Egypt and many other lands." }
-    ]
-  },
-
-  // ───────────── Island 4: Lighthouse Point (about age 9–10) ─────────────
-  {
-    id: 'h4-sea-zheng-he',
-    subject: 'history',
-    floor: 4,
-    realm: 'sea',
-    title: "Zheng He's Treasure Fleet",
-    topic: 'zheng-he',
-    topicName: "Zheng He's Voyages",
-    blurb: "Sail with the giant ships of Ming China, all the way to Africa.",
-    reading: [
-      { title: "A great admiral", emoji: '⚓', text: "Zheng He was born around 1371 in Yunnan, in south-west China. He grew up to become an admiral of the Ming dynasty, trusted by the Yongle Emperor." },
-      { title: "Seven voyages", emoji: '🗺️', text: "Between 1405 and 1433, Zheng He led seven great voyages across the Indian Ocean. His fleets visited places that are now Vietnam, Indonesia, Sri Lanka, India, Arabia and East Africa." },
-      { title: "Treasure ships", emoji: '🚢', text: "The first fleet had more than 200 ships and about 27,000 people. The biggest 'treasure ships' carried silk, porcelain and gifts. Old records say they were huge, but historians still argue about their real size." },
-      { title: "A giraffe for the emperor", emoji: '🦒', text: "The fleets came home with gifts from faraway rulers, including giraffes from East Africa. People in China had never seen such an animal, and some thought it was the qilin, a gentle creature from old stories." }
-    ],
-    dialogue: {
-      npc: { name: "Zheng He", role: "admiral of the Ming treasure fleet", look: 'china', portrayal: 'portrayal' },
-      intro: "Welcome aboard! I am Zheng He, admiral of the treasure fleet. The winds are good today. Ask me about our voyages.",
-      topics: [
-        { ask: "Why did the emperor send your fleets?", answer: "To show the world how rich and powerful Ming China was, to make friends with faraway rulers, and to trade. We carried gifts, and many rulers sent visitors and gifts back to the emperor." },
-        { ask: "How did you find your way?", answer: "We used compasses, star charts and a long map of harbours, islands and sailing directions. At night, we measured how high certain stars stood above the sea." },
-        { ask: "How big were your ships?", answer: "The treasure ships were the giants of the fleet, with many masts. Records say they were enormous, but nobody today knows their exact size. Historians are still studying the evidence." },
-        { ask: "What did you bring back?", answer: "Spices, medicines, gems and amazing animals: ostriches, zebras and giraffes! The giraffe caused a great stir at the emperor's court." },
-        { ask: "Why did the voyages stop?", answer: "After the Yongle Emperor died, many at court said the voyages cost too much. China turned its attention to matters at home, and the great fleets were not sent out again." }
-      ],
-      challenge: {
-        q: "Which faraway coast did Zheng He's fleets reach?",
-        choices: ["East Africa", "South America", "Antarctica"],
-        answer: 0,
-        explain: "The fleets crossed the Indian Ocean as far as East Africa, to ports in what are now Somalia and Kenya."
-      },
-      farewell: "May the winds be kind to you! The ocean joins lands together. It does not keep them apart."
-    },
-    timeline: {
-      title: "The treasure fleet",
-      events: [
-        { label: "Zheng He is born in Yunnan, China", year: 1371, when: "about 1371" },
-        { label: "The first voyage of the treasure fleet sets sail", year: 1405, when: "1405" },
-        { label: "A giraffe arrives at the emperor's court", year: 1414, when: "1414" },
-        { label: "The fleet reaches the coast of East Africa", year: 1418, when: "about 1418" },
-        { label: "The seventh and last voyage returns home", year: 1433, when: "1433" }
+    maphunt: {
+      q: "Find where these island nations are on the world map!",
+      map: 'world',
+      clues: [
+        { q: "The Maldives lie south-west of India. Which ocean are they in?", region: 'indian', hint: "Between Africa and Australia." },
+        { q: "Iceland sits in the cold north, between North America and Europe. Which ocean?", region: 'atlantic', hint: "The ocean between the Americas and Europe." },
+        { q: "Japan lies off the east coast of which continent?", region: 'asia', hint: "The biggest continent." },
+        { q: "Fiji's more than 300 islands lie in the biggest ocean of all. Tap it!", region: 'pacific', hint: "It's on both sides of the map." },
+        { q: "Madagascar lies off the east coast of which continent?", region: 'africa', hint: "Lemurs live only on Madagascar, next to this big continent." }
       ]
     },
-    artifact: {
-      model: 'scroll',
-      name: "The Mao Kun map",
-      text: "This long strip map shows the routes of Zheng He's fleets, with coasts, islands, harbours and sailing directions. It survives in a book printed in the 1600s, about 200 years after the voyages."
-    },
     quiz: [
-      { q: "Which Chinese dynasty sent out Zheng He's fleets?", choices: ["The Han dynasty", "The Ming dynasty", "The Qin dynasty"], answer: 1, hint: "Its emperor was the Yongle Emperor.", explain: "Zheng He was an admiral of the Ming dynasty." },
-      { q: "How many great voyages did Zheng He lead?", choices: ["Two", "Twenty", "Seven"], answer: 2, hint: "Between 1405 and 1433.", explain: "Zheng He led seven great voyages between 1405 and 1433." },
-      { q: "Which animal amazed the emperor's court?", choices: ["A giraffe", "A penguin", "A kangaroo"], answer: 0, hint: "It has a very long neck.", explain: "A giraffe from Africa caused a great stir at the emperor's court." },
-      { q: "Why do historians still argue about the treasure ships?", choices: ["Nobody is sure what they were called", "Nobody knows their exact size", "Nobody knows if they floated"], answer: 1, hint: "Old records say they were huge.", explain: "Records say the ships were enormous, but their exact size is still debated." },
-      { q: "Which tools helped the fleet find its way?", choices: ["Satellites and radio", "Only luck", "Compasses, star charts and sea maps"], answer: 2, hint: "This was about 600 years ago.", explain: "The fleet used compasses, star charts and maps of harbours and sailing directions." }
+      { q: "What is the capital of Japan?", choices: ["Tokyo", "Malé", "Manila"], answer: 0, hint: "It's on Honshu.", explain: "Tokyo, on the island of Honshu, is Japan's capital." },
+      { q: "What is the capital of the Maldives?", choices: ["Jakarta", "Malé", "Reykjavík"], answer: 1, hint: "Aminath lives there.", explain: "Malé is the capital of the Maldives." },
+      { q: "Which country has more than 17,000 islands?", choices: ["Iceland", "Japan", "Indonesia"], answer: 2, hint: "It's in South-East Asia.", explain: "Indonesia has more than 17,000 islands, the most of any country." },
+      { q: "Why does rising sea level worry the Maldives so much?", choices: ["Most of its land is only a metre or two above the sea", "It has no beaches", "It is very cold"], answer: 0, hint: "It's the lowest country in the world.", explain: "The Maldives is very low, so even a small rise in sea level could flood islands." },
+      { q: "How many main islands does Japan have?", choices: ["Two", "Four", "Forty"], answer: 1, hint: "Honshu, Hokkaido, Kyushu and…", explain: "Japan has four main islands: Honshu, Hokkaido, Kyushu and Shikoku." }
     ]
-  },
-
-  {
-    id: 'h4-sea-compass-and-knots',
-    subject: 'history',
-    floor: 4,
-    realm: 'sea',
-    title: "Compass, Log and Knots",
-    topic: 'navigation',
-    topicName: 'Finding the Way at Sea',
-    blurb: "Steer by the compass, measure speed in knots and test the depth with a lead line.",
-    reading: [
-      { title: "A needle that points north", emoji: '🧭', text: "A magnetised needle swings round to point north and south. By about 1100, Chinese sailors used compasses at sea, and about 100 years later sailors in Europe did too." },
-      { title: "The compass rose", emoji: '🌹', text: "Sea charts had a star-shaped 'compass rose' showing the directions: north, south, east, west and the points in between. Navigators used it to plan their course." },
-      { title: "Speed in knots", emoji: '🪢', text: "To measure speed, sailors threw a wooden board on a rope off the back of the ship. The rope had knots tied along it. Counting how many knots ran out in a short time told them the speed. That is why ships' speeds are still given in knots!" },
-      { title: "How deep is the water?", emoji: '⚓', text: "A lead line was a rope with a heavy lump of lead on the end. Sailors dropped it to the sea floor to measure the depth, so the ship would not get stuck on the bottom." }
-    ],
-    dialogue: {
-      npc: { name: "Ines", role: "a ship's navigator, 1600s", look: 'explorer', portrayal: 'generic' },
-      intro: "Good morning, sailor! I'm Ines, the navigator. My job is to know where our ship is, all the time. Let me show you my tools.",
-      topics: [
-        { ask: "How does a compass work?", answer: "The Earth acts like a giant magnet. A magnetised needle that can spin freely lines up with it, so one end points north. Even under cloudy skies, it shows our direction." },
-        { ask: "What is dead reckoning?", answer: "It is how I mark our position. I know where we started, which way we steered, how fast we sailed and for how long. From that, I work out where we must be now, and mark it on the chart." },
-        { ask: "How do you measure our speed?", answer: "We throw the log, a wooden board on a knotted rope, off the back of the ship and turn a small sand timer. When the sand runs out, we count the knots that went over the side. More knots means a faster ship!" },
-        { ask: "What else does the lead line tell you?", answer: "There is a hollow in the bottom of the lead, filled with sticky fat. It picks up sand, shells or mud from the sea floor. The kind of bottom helps us know where we are." },
-        { ask: "What can go wrong with a compass?", answer: "Keep iron away from it! A nail or a knife close by can pull the needle the wrong way. And the compass points to magnetic north, which is not quite the same as true north, so we must correct for that." }
-      ],
-      challenge: {
-        q: "Why are ships' speeds measured in 'knots'?",
-        choices: ["Sailors counted knots on a rope to measure speed", "Ships are tied up with knots", "'Knots' is a sailors' word for waves"],
-        answer: 0,
-        explain: "Sailors counted the knots on the log line that ran out in a set time. The more knots, the faster the ship."
-      },
-      farewell: "Keep your compass dry and your iron far away from it! Good sailing."
-    },
-    timeline: {
-      title: "Tools for finding the way",
-      events: [
-        { label: "Chinese scholar Shen Kuo writes about a magnetic needle that points north", year: 1088, when: "1088" },
-        { label: "A Chinese book describes sailors using a compass at sea", year: 1117, when: "about 1117" },
-        { label: "A writer in Europe describes sailors' compasses", year: 1190, when: "about 1190" },
-        { label: "The Catalan Atlas shows one of the first compass roses on a map", year: 1375, when: "1375" },
-        { label: "Sailors in Europe measure speed with a knotted log line", year: 1600, when: "about 1600" }
-      ]
-    },
-    artifact: {
-      model: 'compass',
-      name: "A ship's compass",
-      text: "On a ship, the compass sat in a special stand. It hung so that it stayed level even when the ship rocked, and the needle could swing freely."
-    },
-    quiz: [
-      { q: "Which way does a compass needle point?", choices: ["East and west", "North and south", "Up and down"], answer: 1, hint: "Think of the top of a map.", explain: "A compass needle lines up north and south." },
-      { q: "What did sailors count to measure a ship's speed?", choices: ["Knots on a rope", "Waves on the sea", "Fish in the net"], answer: 0, hint: "The answer is still used for speed at sea today.", explain: "Sailors counted the knots on the log line that ran out in a set time." },
-      { q: "What was a lead line used for?", choices: ["Catching fish", "Pulling up the anchor", "Measuring how deep the water was"], answer: 2, hint: "It had a heavy weight on the end.", explain: "Sailors dropped the lead line to the sea floor to measure the depth." },
-      { q: "Why should you keep iron away from a compass?", choices: ["It makes the compass heavier", "It can pull the needle the wrong way", "It makes the compass rusty"], answer: 1, hint: "The needle is a magnet.", explain: "Iron near a compass pulls on the magnetised needle and makes it point the wrong way." },
-      { q: "A navigator uses where the ship started, its direction, speed and time to work out where it is. What is this called?", choices: ["Dead reckoning", "Star gazing", "Fishing"], answer: 0, hint: "Ines told you about it.", explain: "Working out your position from direction, speed and time is called dead reckoning." }
-    ]
-  },
-  // ───────────── Island 5: Pearl Reef (about age 10–11) ─────────────
-  {
-    id: 'h5-sea-chartmakers',
-    subject: 'history',
-    floor: 5,
-    realm: 'sea',
-    title: "Mapmakers and Sea Charts",
-    topic: 'sea-charts',
-    topicName: 'Maps and Sea Charts',
-    blurb: "Draw coasts on sheepskin, learn Mercator's clever trick and print a map for every sailor.",
-    reading: [
-      { title: "Charts for sailors", emoji: '🗺️', text: "A sea chart is a map made for sailors. It shows coasts, harbours, dangerous rocks and how deep the water is. The oldest sea chart that still survives, the Carta Pisana, was drawn in Italy around 1275." },
-      { title: "Webs of lines", emoji: '🕸️', text: "Early charts called portolan charts were covered in criss-crossing lines spreading out from compass roses. A sailor found the line joining two harbours and steered in that compass direction." },
-      { title: "Mercator's clever trick", emoji: '🌍', text: "A round Earth can't be drawn on flat paper without stretching it. In 1569, Gerardus Mercator made a world map on which a steady compass course is always a straight line. It made steering easier, but it makes lands near the poles look far too big." },
-      { title: "Measure, measure, measure", emoji: '📐', text: "Every chart starts with careful measuring. Surveyors measured coasts and dropped lead lines thousands of times. Today ships use sound echoes and satellites, but the idea is the same." }
-    ],
-    dialogue: {
-      npc: { name: "Jan", role: "an engraver in a mapmaker's workshop, 1569", look: 'printer', portrayal: 'generic' },
-      intro: "Welcome to the workshop! I'm Jan. I carve maps into copper plates so we can print many copies. Careful, the ink is still wet!",
-      topics: [
-        { ask: "Why print maps?", answer: "Before printing, every map was drawn by hand, one at a time, and copying caused mistakes. With an engraved copper plate, we can print hundreds of copies, and every sailor gets the same careful map." },
-        { ask: "What is special about Master Mercator's new map?", answer: "On his map, a line of steady compass direction is perfectly straight. A navigator can draw a straight line from port to port, measure its angle, and steer by that compass direction." },
-        { ask: "Why do lands near the poles look so big?", answer: "To keep the compass lines straight, the map stretches places more and more the farther they are from the equator. Greenland looks as big as Africa, but Africa is really about 14 times bigger!" },
-        { ask: "What did older charts look like?", answer: "Portolan charts were drawn by hand on sheepskin. They show coasts and harbours in great detail, with a web of compass lines. Chartmakers in Italy and on the island of Mallorca were famous for them." },
-        { ask: "What goes in the empty parts of the map?", answer: "Where nobody had measured, mapmakers sometimes drew ships, sea creatures or decorations. A good chart tells the truth about what we know, and also shows what we don't know yet." }
-      ],
-      challenge: {
-        q: "What was special about Mercator's world map of 1569?",
-        choices: ["It showed the world as a perfect circle", "A steady compass course is drawn as a straight line", "It was the first map of the Moon"],
-        answer: 1,
-        explain: "On Mercator's map, a steady compass course is a straight line, which made planning a voyage much easier."
-      },
-      farewell: "Off you go! Whenever you look at a map, ask yourself: who measured this, and how?"
-    },
-    timeline: {
-      title: "Charts through time",
-      events: [
-        { label: "The Carta Pisana, the oldest surviving sea chart, is drawn", year: 1275, when: "about 1275" },
-        { label: "The Catalan Atlas is made on the island of Mallorca", year: 1375, when: "1375" },
-        { label: "Mercator publishes his famous world map", year: 1569, when: "1569" },
-        { label: "Britain sets up an office just for making sea charts", year: 1795, when: "1795" },
-        { label: "Ships begin measuring the depth of the sea with sound echoes", year: 1920, when: "about 1920" }
-      ]
-    },
-    artifact: {
-      model: 'scroll',
-      name: "A portolan chart",
-      text: "Portolan charts were drawn in ink on sheepskin. Harbour names were written along the coasts, and lines from compass roses criss-crossed the sea."
-    },
-    quiz: [
-      { q: "What is a sea chart?", choices: ["A list of fish names", "A map made for sailors, showing coasts, rocks and depths", "A chart of the weather"], answer: 1, hint: "Sailors use it to plan a safe route.", explain: "A sea chart is a map for sailors, showing coasts, harbours, rocks and water depths." },
-      { q: "What were portolan charts drawn on?", choices: ["Plastic", "Glass", "Sheepskin"], answer: 2, hint: "It came from an animal.", explain: "Portolan charts were drawn in ink on sheepskin." },
-      { q: "On Mercator's map, why does Greenland look as big as Africa?", choices: ["The map stretches places far from the equator", "Greenland grew bigger", "Mercator's pen slipped"], answer: 0, hint: "Greenland is very far north.", explain: "Mercator's map stretches places more and more the farther they are from the equator." },
-      { q: "Africa is about 14 times bigger than Greenland. If Greenland is about 2 million km², about how big is Africa?", choices: ["16 million km²", "28 million km²", "140 million km²"], answer: 1, hint: "Multiply 2 million by 14.", explain: "14 × 2 million = 28 million km². (Africa's real area is about 30 million km².)" },
-      { q: "Why did engravers carve maps into copper plates?", choices: ["So many copies could be printed", "So the maps would shine", "So the maps would be heavy"], answer: 0, hint: "Think about printing.", explain: "An engraved plate could print hundreds of identical copies, so every sailor got the same map." }
-    ]
-  },
-
-  {
-    id: 'h5-sea-harrison-clock',
-    subject: 'history',
-    floor: 5,
-    realm: 'sea',
-    title: "John Harrison's Sea Clock",
-    topic: 'longitude',
-    topicName: 'The Longitude Problem',
-    blurb: "Help a carpenter build the clock that solved the hardest puzzle at sea.",
-    reading: [
-      { title: "East or west?", emoji: '🌊', text: "Sailors could find their latitude (how far north or south they were) from the Sun and stars. But longitude, how far east or west, was a puzzle. Ships crossing an ocean often had no sure idea how far they had sailed." },
-      { title: "Time is the key", emoji: '⏰', text: "The Earth turns 360° in 24 hours: that is 15° every hour. If you know the time at home and the time where you are, the difference tells you your longitude. 1 hour of difference means 15° east or west." },
-      { title: "A prize", emoji: '🏆', text: "In 1714, the British Parliament offered a huge prize, up to £20,000, for a way to find longitude at sea. But the clocks of the time could not keep good time on a rolling, damp ship." },
-      { title: "The carpenter clockmaker", emoji: '🔧', text: "John Harrison, a carpenter who taught himself clockmaking, spent over 40 years building sea clocks. His fourth, called H4, looked like a big pocket watch. On a voyage to Jamaica in 1761, it lost only about 5 seconds." }
-    ],
-    dialogue: {
-      npc: { name: "John Harrison", role: "a carpenter and clockmaker from England", look: 'inventor', portrayal: 'portrayal' },
-      intro: "Good day! I'm John Harrison. I started out as a carpenter, but clocks are my true love. Come and look at my sea clock. Gently, please!",
-      topics: [
-        { ask: "Why is longitude so hard to find?", answer: "Latitude is easy: measure how high the Sun is at noon. But to find longitude you need to know the exact time back home, and no clock could keep good time at sea." },
-        { ask: "How does a clock tell you your longitude?", answer: "Set my clock to home time before you sail. At sea, find your local noon, when the Sun is highest. If my clock says 3 o'clock in the afternoon at your noon, you are 3 hours, or 45°, west of home." },
-        { ask: "Why do ordinary clocks go wrong at sea?", answer: "Pendulum clocks are thrown off when the ship rolls. Heat and cold make metal parts grow and shrink, so the clock speeds up or slows down. I had to beat all of these problems." },
-        { ask: "Did you win the prize?", answer: "It took a long time! The judges wanted more and more tests. In the end, in 1773, Parliament gave me a large reward. I was about 80 years old by then." },
-        { ask: "Who used your idea?", answer: "Captain James Cook took a copy of my H4 on his second great voyage, and he praised it highly. Soon, sea clocks called chronometers sailed on ships everywhere." }
-      ],
-      challenge: {
-        q: "The Earth turns 15° every hour. Your sea clock shows that home time is 2 hours later than the time where you are. How far west of home are you?",
-        choices: ["15°", "30°", "2°"],
-        answer: 1,
-        explain: "2 hours × 15° per hour = 30°. Your time is behind home time, so you are 30° west of home."
-      },
-      farewell: "Remember, young navigator: a good clock is a sailor's best friend. Keep it wound!"
-    },
-    timeline: {
-      title: "Solving longitude",
-      events: [
-        { label: "John Harrison is born in Yorkshire, England", year: 1693, when: "1693" },
-        { label: "Parliament offers a prize for finding longitude at sea", year: 1714, when: "1714" },
-        { label: "Harrison finishes his first sea clock, H1", year: 1735, when: "1735" },
-        { label: "H4 is tested on a voyage to Jamaica", year: 1761, when: "1761" },
-        { label: "Parliament gives Harrison a large reward", year: 1773, when: "1773" },
-        { label: "Greenwich, in London, is chosen as the line of 0° longitude", year: 1884, when: "1884" }
-      ]
-    },
-    artifact: {
-      model: 'globe',
-      name: "A globe with lines of longitude",
-      text: "Lines of longitude run from the North Pole to the South Pole. Since 1884, the 0° line has passed through Greenwich, in London. There are 360° all the way round, and the Earth turns through 15 of them every hour."
-    },
-    quiz: [
-      { q: "What does longitude tell you?", choices: ["How far east or west you are", "How far north or south you are", "How deep the sea is"], answer: 0, hint: "Latitude is the north–south one.", explain: "Longitude tells you how far east or west you are." },
-      { q: "Why did ordinary clocks go wrong at sea?", choices: ["Sailors forgot to look at them", "The ship's rolling, and heat and cold, upset them", "Fish ate the parts"], answer: 1, hint: "Think about a rocking ship in hot and cold places.", explain: "The rolling ship upset pendulums, and heat and cold changed the size of the metal parts." },
-      { q: "The Earth turns 360° in 24 hours. How many degrees does it turn in 1 hour?", choices: ["10°", "24°", "15°"], answer: 2, hint: "Divide 360 by 24.", explain: "360 ÷ 24 = 15, so the Earth turns 15° every hour." },
-      { q: "What was John Harrison's first job, before he made clocks?", choices: ["Sailor", "Carpenter", "Painter"], answer: 1, hint: "His first clocks were made mostly of wood.", explain: "Harrison was a carpenter who taught himself to make clocks." },
-      { q: "Which famous captain took a copy of H4 on a voyage?", choices: ["James Cook", "Christopher Columbus", "Zheng He"], answer: 0, hint: "His second great voyage was in the 1770s.", explain: "Captain James Cook took a copy of H4 on his second voyage and praised it highly." }
-    ]
-  },
+  }),
 
   // ───────────── Island 6: Whale Bay (about age 11–12) ─────────────
-  {
-    id: 'h6-sea-hms-challenger',
-    subject: 'history',
-    floor: 6,
-    realm: 'sea',
-    title: "HMS Challenger: The First Ocean Science Voyage",
-    topic: 'hms-challenger',
-    topicName: 'The Challenger Expedition',
-    blurb: "Measure the deep, haul up strange creatures and help start the science of the sea.",
+  lesson('geography6-sea-time-zones', 6, "Time Zones and the Date Line", 'time-zones', 'Time zones and the International Date Line', "Why it's night in Seoul when it's morning in London, and where tomorrow begins.", ['chat', 'sort', 'timeline'], {
     reading: [
-      { title: "A ship turned into a lab", emoji: '🔬', text: "In December 1872, HMS Challenger sailed from Portsmouth, England. Most of its guns had been taken out to make room for laboratories, microscopes and miles of rope for measuring the deep sea." },
-      { title: "Around the world", emoji: '🌍', text: "Over almost three and a half years, the ship sailed about 127,000 km and crossed every ocean except the Arctic. At hundreds of stations, the crew stopped to measure depth, temperature and currents, and to collect water, mud and animals." },
-      { title: "Life in the deep", emoji: '🦑', text: "Some scientists had thought that nothing could live in the cold, dark deep sea. Challenger's nets brought up thousands of animals, and about 4,700 kinds were new to science." },
-      { title: "The deepest spot", emoji: '📏', text: "In 1875, near the Mariana Islands in the Pacific, the crew lowered a weighted line more than 8 km down. They had found one of the deepest places in the ocean. Today its deepest point is called the Challenger Deep." }
+      card("Day and night", '🌍', "The Earth spins once every 24 hours. As it turns, half the world faces the Sun and has day, and half faces away and has night. So it can't be noon everywhere at once."),
+      card("Time zones", '🕐', "The world is split into time zones. The Earth turns 360° in 24 hours, so every 15° of longitude is one hour of time. Travel east, and the clocks go forward."),
+      card("UTC", '⏰', "Times are often given in UTC, the world's reference time, which matches the time at Greenwich. Seoul and Tokyo are 9 hours ahead of UTC. New York is 5 hours behind it in winter."),
+      card("The Date Line", '📅', "In the middle of the Pacific runs the International Date Line. Cross it going west, and you skip forward a day; going east, you live the same date twice. Kiribati, near the line, is one of the first places to welcome each new year.")
     ],
-    dialogue: {
-      npc: { name: "Tom", role: "a young sailor on HMS Challenger, 1875", look: 'sailor', portrayal: 'generic' },
-      intro: "Welcome aboard HMS Challenger! I'm Tom. I help the scientists haul up the deep-sea nets. It's a long job, so pull up a coil of rope and sit down.",
-      topics: [
-        { ask: "How do you measure how deep the sea is?", answer: "We tie a heavy weight to a very long rope and lower it until it hits the bottom. In deep water, that can take more than an hour! Then we check how much rope went out." },
-        { ask: "What do you bring up from the bottom?", answer: "Mud, stones and creatures nobody has ever seen: sea cucumbers, glassy sponges and strange fish. We even find lumpy black stones full of metal, called manganese nodules." },
-        { ask: "What do the scientists do with it all?", answer: "They study everything under microscopes, write it all down and pack samples in jars to send home. Back in Britain, experts will spend about 20 years writing up the results, in 50 big books!" },
-        { ask: "How cold is it down there?", answer: "We lower special thermometers. Even near the warm equator, the water at the bottom is only a few degrees above freezing. The deep ocean is cold everywhere!" },
-        { ask: "Why does this voyage matter?", answer: "It is the first big voyage made just to study the ocean. Many people say it was the start of oceanography, the science of the sea." }
+    dialogue: guide("Tomás, a ship's officer", "an officer on a cargo ship that sails around the world", 'sailor',
+      "Hello! I'm Tomás, an officer on a cargo ship. We cross so many time zones that I change the ship's clocks every day or two!",
+      [
+        ["Why do you change the clocks?", "Every 15° of longitude is one hour. As we sail east or west we move the clocks an hour, usually at night, so noon on board stays near the middle of the day."],
+        ["What happens at the Date Line?", "Sailing west, from America toward Asia, we jump forward a whole day. I once had a week with no Tuesday!"],
+        ["How do you call home?", "I check the time zones first! When it's 8 in the morning on my ship near Hawaiʻi, it's 3 in the morning the next day at home in Seoul. Nobody wants a call then!"],
+        ["What is UTC?", "Coordinated Universal Time, the world's reference clock. Ships, planes and weather reports all use it, so nobody mixes up the time zones."]
       ],
-      challenge: {
-        q: "What did HMS Challenger show about the deep sea?",
-        choices: ["It is empty of life", "Many animals live there, even in the cold and dark", "It is made of fresh water"],
-        answer: 1,
-        explain: "Challenger's nets brought up thousands of animals from the deep, about 4,700 kinds of them new to science."
-      },
-      farewell: "Back to the ropes for me! Next time you see the ocean, remember: it's deep, cold and full of life."
-    },
-    timeline: {
-      title: "The Challenger expedition",
-      events: [
-        { label: "HMS Challenger sails from Portsmouth, England", year: 1872, when: "December 1872" },
-        { label: "The crew measures one of the deepest spots in the ocean, near the Mariana Islands", year: 1875, when: "1875" },
-        { label: "Challenger comes home after sailing about 127,000 km", year: 1876, when: "May 1876" },
-        { label: "The first of 50 volumes of results is published", year: 1880, when: "1880" },
-        { label: "The last volume of the Challenger Report is published", year: 1895, when: "1895" },
-        { label: "A later survey ship, also called Challenger, measures the deepest point: the Challenger Deep", year: 1951, when: "1951" }
+      { q: "How many degrees of longitude make one hour of time?", choices: ["24°", "15°", "60°"], answer: 1, explain: "360° ÷ 24 hours = 15° for each hour." },
+      "Before you call a friend far away, check what time it is there!"),
+    sort: {
+      q: "It's noon in London (UTC, in winter). Are these places' clocks ahead of London or behind it?",
+      groups: [{ id: 'ahead', label: "Ahead of London (later)", emoji: '⏩' }, { id: 'behind', label: "Behind London (earlier)", emoji: '⏪' }],
+      items: [
+        { label: "Seoul", emoji: '🇰🇷', group: 'ahead' },
+        { label: "Tokyo", emoji: '🗼', group: 'ahead' },
+        { label: "Sydney", emoji: '🦘', group: 'ahead' },
+        { label: "Dubai", emoji: '🏙️', group: 'ahead' },
+        { label: "Beijing", emoji: '🐼', group: 'ahead' },
+        { label: "Delhi", emoji: '🐘', group: 'ahead', hint: "India is east of London, so its clocks are ahead." },
+        { label: "New York", emoji: '🗽', group: 'behind' },
+        { label: "Los Angeles", emoji: '🎬', group: 'behind' },
+        { label: "Rio de Janeiro", emoji: '⚽', group: 'behind', hint: "Brazil is west of London, so its clocks are behind." },
+        { label: "Honolulu", emoji: '🌺', group: 'behind', hint: "Hawaiʻi is far to the west: its clocks are 10 hours behind London." },
+        { label: "Mexico City", emoji: '🌮', group: 'behind' }
       ]
     },
-    artifact: {
-      model: 'message-bottle',
-      name: "A water-sample bottle",
-      text: "Scientists on Challenger lowered special bottles on ropes to collect seawater from different depths. Back on deck, they tested how salty the water was and which gases were in it."
-    },
-    quiz: [
-      { q: "What made HMS Challenger different from other navy ships?", choices: ["It was made of glass", "Most of its guns were taken out to make room for laboratories", "It had no sails"], answer: 1, hint: "It was turned into a floating lab.", explain: "Most of its guns were removed to make room for laboratories and scientific equipment." },
-      { q: "How did the crew measure the depth of the deep sea?", choices: ["They lowered a weighted rope until it hit the bottom", "They used satellites", "They sent a diver down"], answer: 0, hint: "This was in the 1870s.", explain: "They lowered a heavy weight on a long rope and measured how much rope went out." },
-      { q: "About how many new kinds of animals did the expedition discover?", choices: ["About 47", "About 4 million", "About 4,700"], answer: 2, hint: "Thousands, but not millions.", explain: "About 4,700 kinds of animals were new to science." },
-      { q: "What is oceanography?", choices: ["The science of the sea", "The study of maps of the sky", "The history of ships"], answer: 0, hint: "'Ocean' is in the word.", explain: "Oceanography is the science of the sea, and many say the Challenger expedition began it." },
-      { q: "What is the Challenger Deep?", choices: ["A deep lake in England", "The deepest known point of the ocean, in the Mariana Trench", "A kind of deep-sea fish"], answer: 1, hint: "It was named after the ship.", explain: "The Challenger Deep is the deepest known point in the ocean, in the Mariana Trench in the Pacific." }
-    ]
-  },
-
-  {
-    id: 'h6-sea-mary-anning',
-    subject: 'history',
-    floor: 6,
-    realm: 'sea',
-    title: "Mary Anning, Fossil Hunter of the Shore",
-    topic: 'mary-anning',
-    topicName: 'Mary Anning and Fossils',
-    blurb: "Search the seaside cliffs of Lyme Regis for the bones of ancient sea reptiles.",
-    reading: [
-      { title: "A girl by the sea", emoji: '🏖️', text: "Mary Anning was born in 1799 in Lyme Regis, a seaside town in the south of England. Her family was poor, and they sold fossils they found on the beach to visitors." },
-      { title: "A 'fish lizard'", emoji: '🦴', text: "Around 1811 and 1812, Mary and her brother Joseph found a huge ichthyosaur, one of the first ever studied by scientists. It was a sea reptile shaped a bit like a dolphin, which lived about 200 million years ago." },
-      { title: "More amazing finds", emoji: '🦕', text: "In 1823 she found the first complete plesiosaur, a sea reptile with a long neck and four flippers. In 1828 she found a flying reptile, a pterosaur: the first one found outside Germany." },
-      { title: "Not allowed in", emoji: '🚪', text: "Scientists bought her fossils and asked for her advice, but as a woman she could not join the Geological Society of London. Today she is remembered as one of the greatest fossil hunters of all time." }
-    ],
-    dialogue: {
-      npc: { name: "Mary Anning", role: "a fossil hunter of Lyme Regis", look: 'explorer', portrayal: 'portrayal' },
-      intro: "Good morning! I'm Mary Anning. After a winter storm, the waves wash new fossils out of the cliffs, so this is the best time to hunt. Watch the tide with me!",
-      topics: [
-        { ask: "What is a fossil?", answer: "It is what is left of a living thing, turned to stone over millions of years. When a sea animal died and was buried in mud on the sea floor, minerals slowly filled and replaced its bones." },
-        { ask: "What is an ichthyosaur?", answer: "'Ichthyosaur' means 'fish lizard'. It was a sea reptile with a long snout, big eyes and flippers, a bit like a dolphin. It breathed air, just as dolphins do." },
-        { ask: "How do you find fossils?", answer: "I walk the beach after storms, when the sea has worn away bits of the cliffs. I look for shapes in the stone, then dig them out very carefully. Some big skeletons take months to free." },
-        { ask: "What are these curly stones?", answer: "Those are ammonites: sea creatures with spiral shells, all long gone now. Visitors love them! People here call them 'snakestones'." },
-        { ask: "Why do scientists come to see you?", answer: "My finds helped show that some kinds of animals lived long ago and then died out completely. That is called extinction. In my time, that was a new and surprising idea for many people." }
-      ],
-      challenge: {
-        q: "What did Mary Anning find in 1823?",
-        choices: ["A woolly mammoth", "The first complete plesiosaur skeleton", "A dinosaur egg"],
-        answer: 1,
-        explain: "In 1823 Mary found the first complete skeleton of a plesiosaur, a long-necked sea reptile."
-      },
-      farewell: "The tide's coming in, so off the beach we go! Keep your eyes open: the next great find might be yours."
-    },
     timeline: {
-      title: "Mary Anning's life",
+      title: "How the world agreed on the time",
       events: [
-        { label: "Mary Anning is born in Lyme Regis", year: 1799, when: "1799" },
-        { label: "Mary and her brother Joseph find an ichthyosaur", year: 1811, when: "1811–1812" },
-        { label: "Mary finds a complete plesiosaur", year: 1823, when: "1823" },
-        { label: "She finds a pterosaur, a flying reptile", year: 1828, when: "1828" },
-        { label: "Mary Anning dies, aged 47", year: 1847, when: "1847" },
-        { label: "Britain's Royal Mint puts sea reptiles from her finds on 50p coins", year: 2021, when: "2021" }
+        { label: "Britain's railways start using Greenwich time everywhere", year: 1847, when: "1847" },
+        { label: "Railways in the USA and Canada start using time zones", year: 1883, when: "1883" },
+        { label: "Countries agree that longitude starts at Greenwich", year: 1884, when: "1884" },
+        { label: "UTC becomes the world's reference time in its modern form", year: 1972, when: "1972" },
+        { label: "Kiribati moves the Date Line so all its islands share the same date", year: 1995, when: "1995" }
       ]
     },
-    artifact: {
-      model: 'coin',
-      name: "A coin for Mary Anning",
-      text: "In 2021, Britain's Royal Mint made special 50p coins showing sea and flying reptiles linked to Mary Anning's discoveries. Not bad for a girl who once sold fossils on the beach!"
+    quiz: [
+      { q: "Why can't it be noon everywhere at the same time?", choices: ["Clocks are different colours", "The Earth spins, so only part of it faces the Sun", "The Sun moves around the Moon"], answer: 1, hint: "Half the world has night.", explain: "The Earth spins, so the Sun is highest over different places at different times." },
+      { q: "Seoul is 9 hours ahead of UTC. When it's 12:00 UTC, what time is it in Seoul?", choices: ["21:00", "03:00", "09:00"], answer: 0, hint: "Add 9 hours.", explain: "12:00 + 9 hours = 21:00, nine o'clock in the evening." },
+      { q: "You fly west across the International Date Line. What happens to the date?", choices: ["It stays the same", "It goes back a day", "It jumps forward a day"], answer: 2, hint: "Tomás lost a Tuesday.", explain: "Going west across the Date Line, the date jumps forward one day." },
+      { q: "In which ocean is most of the International Date Line?", choices: ["The Atlantic", "The Pacific", "The Indian"], answer: 1, hint: "Kiribati is near it.", explain: "The Date Line runs mostly through the middle of the Pacific Ocean." },
+      { q: "Why did railways need standard time zones?", choices: ["So timetables worked when every town had its own clock time", "To make trains faster", "To save coal"], answer: 0, hint: "Before, each town set its clocks by its own Sun.", explain: "Each town used to keep its own local time, which made train timetables very confusing." }
+    ]
+  }),
+  lesson('geography6-sea-monsoon-roads', 6, "The Monsoon Sea Roads of the Indian Ocean", 'monsoon-trade', 'Monsoon winds and Indian Ocean trade', "Sail a dhow with the seasonal winds between Africa, Arabia, India and beyond.", ['chat', 'maphunt', 'timeline'], {
+    reading: [
+      card("Winds that turn around", '🌬️', "Over the Indian Ocean, the monsoon winds change direction with the seasons. In winter they blow mostly from the north-east; in summer, from the south-west."),
+      card("Sailing with the seasons", '⛵', "For thousands of years, sailors timed their trips to the winds: to India with the summer wind, back to Arabia and Africa with the winter wind. Ships called dhows, with big triangular sails, carried the goods."),
+      card("A sea of trade", '🧭', "Cotton cloth and pepper from India, cinnamon from Sri Lanka, porcelain from China, and gold and mangrove wood from East Africa all crossed this ocean. Busy Swahili trading towns grew along the coast: Kilwa, Mombasa, Zanzibar."),
+      card("Ideas travel too", '🗣️', "Sailors carried languages, foods, music and religions. Swahili, spoken by many millions today, grew in these towns and borrowed many words from Arabic.")
+    ],
+    dialogue: guide("Bakari, a dhow builder from Lamu", "a builder of wooden dhows on the Swahili coast of Kenya", 'silk-road',
+      "Jambo! I'm Bakari, a dhow builder from Lamu, on the Swahili coast of Kenya. My family has built these wooden ships for generations.",
+      [
+        ["How does a dhow sail?", "With a big triangular sail called a lateen sail. It lets the dhow sail across the wind, not just straight ahead of it."],
+        ["Why wait for the monsoon?", "In the old days a dhow couldn't sail against the monsoon. So traders sailed to Arabia and India with one season's wind, traded, and waited months for the wind to turn and blow them home."],
+        ["What did traders carry?", "From here: mangrove poles for building, and gold from far inland. From India: cotton cloth and spices. From China: porcelain. Pieces of Chinese porcelain are still found in the ruins of Kilwa!"],
+        ["Is Swahili a language of the sea?", "In a way! Swahili grew in the trading towns. It's an African language with many words from Arabic, and later from Persian, Portuguese and English too. Even 'safari' comes from an Arabic word for a journey."]
+      ],
+      { q: "In summer, which direction do the Indian Ocean monsoon winds mostly blow from?", choices: ["The north-east", "The south-west", "Straight down from the sky"], answer: 1, explain: "In summer the monsoon blows from the south-west; in winter it turns and blows from the north-east." },
+      "Kwaheri! May the wind always be behind you."),
+    maphunt: {
+      q: "Sail the monsoon sea roads with Bakari!",
+      map: { regions: [
+        { id: 'arabian-sea', label: "The Arabian Sea", kind: 'water', points: [[18, 30], [22, 25], [30, 14], [36, 8], [42, 0], [44, 8], [48, 12], [54, 16], [58, 25], [60, 32], [48, 42], [24, 42]], at: [38, 30], emoji: '⛵' },
+        { id: 'bay-of-bengal', label: "The Bay of Bengal", kind: 'water', points: [[64, 22], [70, 16], [78, 10], [80, 0], [84, 0], [87, 14], [91, 24], [88, 30], [72, 34], [66, 30]], at: [77, 24], emoji: '🐟' },
+        { id: 'swahili-coast', label: "The Swahili coast of East Africa", kind: 'land', points: [[0, 26], [8, 24], [22, 25], [18, 32], [10, 40], [8, 48], [7, 60], [0, 60]], at: [5, 36], emoji: '🐚' },
+        { id: 'zanzibar', label: "Zanzibar", kind: 'land', points: [[10, 45], [14, 45], [14, 50], [10, 50]], at: [12, 49], emoji: '🌿' },
+        { id: 'arabia', label: "Arabia", kind: 'land', points: [[0, 0], [36, 0], [36, 8], [30, 14], [22, 20], [14, 23], [4, 22], [0, 18]], at: [16, 11], emoji: '🐪' },
+        { id: 'india', label: "India", kind: 'land', points: [[42, 0], [80, 0], [78, 10], [70, 16], [64, 22], [61, 29], [58, 25], [54, 16], [48, 12], [44, 8]], at: [62, 10], emoji: '🌶️' },
+        { id: 'sri-lanka', label: "Sri Lanka", kind: 'land', points: [[62, 28], [67, 28], [68, 34], [63, 34]], at: [65, 32], emoji: '🐘' },
+        { id: 'south-east-asia', label: "South-East Asia", kind: 'land', points: [[[84, 0], [100, 0], [100, 22], [95, 28], [91, 24], [87, 14]], [[93, 38], [100, 33], [100, 50], [97, 47]]], at: [95, 25.5] },
+        { id: 'malacca', label: "The Strait of Malacca", kind: 'water', points: [[90, 28], [95, 29], [99, 32], [92, 37], [88, 33]], at: [93, 33], emoji: '🚢' }
+      ] },
+      clues: [
+        { q: "Dhows crossed this sea between Arabia and India. Tap it!", region: 'arabian-sea', hint: "The sea between the camel 🐪 and the pepper 🌶️." },
+        { q: "Pepper, the 'black gold', grew on the south-west coast of this land. Find it!", region: 'india', hint: "Look for the chilli pepper 🌶️." },
+        { q: "Find the Swahili coast, where Kilwa and Mombasa grew rich on trade.", region: 'swahili-coast', hint: "The coast of East Africa, on the far left." },
+        { q: "Find Zanzibar, a trading island just off the Swahili coast.", region: 'zanzibar', hint: "A small island near the African coast, by the leaf 🌿." },
+        { q: "Cinnamon came from this island, just south of India. Tap it!", region: 'sri-lanka', hint: "Look for the elephant 🐘." },
+        { q: "Ships heading on to China passed through this narrow sea gateway. Where?", region: 'malacca', hint: "Far to the east, between two pieces of South-East Asia." }
+      ]
+    },
+    timeline: {
+      title: "The monsoon sea roads",
+      events: [
+        { label: "A Greek sailors' guide describes the ports and winds of the Indian Ocean", year: 50, when: "about 50 CE" },
+        { label: "The traveller Ibn Battuta visits Kilwa and calls it one of the most beautiful towns", year: 1331, when: "1331" },
+        { label: "Zheng He's Chinese treasure fleet reaches the coast of East Africa", year: 1418, when: "about 1418" },
+        { label: "Vasco da Gama reaches India, guided across the ocean by a pilot from Malindi", year: 1498, when: "1498" }
+      ]
     },
     quiz: [
-      { q: "Where did Mary Anning hunt for fossils?", choices: ["In the deserts of Egypt", "On the beaches and cliffs of Lyme Regis, England", "In a cave in France"], answer: 1, hint: "She grew up by the sea.", explain: "Mary hunted fossils on the beaches and cliffs around Lyme Regis, in the south of England." },
-      { q: "What kind of animal was an ichthyosaur?", choices: ["A sea reptile shaped a bit like a dolphin", "A flying bird", "A kind of shark"], answer: 0, hint: "Its name means 'fish lizard'.", explain: "An ichthyosaur was a sea reptile shaped a bit like a dolphin. It breathed air." },
-      { q: "Why couldn't Mary join the Geological Society of London?", choices: ["She was too young", "She lived too far away", "Women were not allowed to join"], answer: 2, hint: "It was not about her skill.", explain: "At the time, women were not allowed to join, even though scientists relied on her finds." },
-      { q: "What are ammonites?", choices: ["Small dinosaurs", "Ancient sea creatures with spiral shells", "Stone tools"], answer: 1, hint: "People called them 'snakestones'.", explain: "Ammonites were sea creatures with spiral shells that died out long ago." },
-      { q: "Mary's finds helped scientists accept which idea?", choices: ["That some kinds of animals died out completely long ago", "That the Earth is flat", "That fossils grow like plants"], answer: 0, hint: "The word is extinction.", explain: "Her fossils showed animals that no longer live anywhere, which helped people accept extinction." }
+      { q: "What is special about the monsoon winds?", choices: ["They change direction with the seasons", "They only blow at night", "They never stop"], answer: 0, hint: "North-east in winter, south-west in summer.", explain: "The monsoon winds blow from opposite directions in winter and in summer." },
+      { q: "Why did traders often stay months in a foreign port?", choices: ["They got lost", "They waited for the wind to turn and carry them home", "Their ships were too slow"], answer: 1, hint: "A dhow couldn't sail against the monsoon.", explain: "They sailed with one season's wind, then waited for the wind to change direction to sail home." },
+      { q: "What kind of sail does a dhow have?", choices: ["A square sail", "No sail, only oars", "A big triangular lateen sail"], answer: 2, hint: "It lets the dhow sail across the wind.", explain: "Dhows have triangular lateen sails." },
+      { q: "Which language grew in the trading towns of the East African coast?", choices: ["Swahili", "Latin", "Japanese"], answer: 0, hint: "'Safari' is one of its words.", explain: "Swahili grew in the coastal trading towns, borrowing many words from Arabic." },
+      { q: "What did East Africa send across the ocean?", choices: ["Porcelain", "Gold and mangrove wood", "Pepper"], answer: 1, hint: "Porcelain came from China and pepper from India.", explain: "East Africa traded gold from inland and mangrove poles for building." }
     ]
-  },
+  }),
 
   // ───────────── Island 7: Deep Blue Station (about age 12–13) ─────────────
-  {
-    id: 'h7-sea-trieste-dive',
-    subject: 'history',
-    floor: 7,
-    realm: 'sea',
-    title: "Trieste: Down to the Challenger Deep",
-    topic: 'challenger-deep',
-    topicName: 'Diving to the Challenger Deep',
-    blurb: "Ride a bathyscaphe almost 11 km down to the deepest point in the ocean.",
+  lesson('geography7-sea-projections', 7, "Map Projections: Why Greenland Looks Huge", 'map-projections', 'Map projections', "You can't flatten a globe without stretching it. Which map should you trust, and for what?", ['chat', 'sort', 'timeline'], {
     reading: [
-      { title: "The deepest place", emoji: '📏', text: "The Challenger Deep, in the Mariana Trench in the western Pacific, is the deepest known point in the ocean: about 10,900 m down. If Mount Everest stood on the bottom, its peak would still be about 2 km under water." },
-      { title: "Crushing pressure", emoji: '🧱', text: "Every 10 m of seawater adds about one more 'atmosphere' of pressure. At the bottom of the Challenger Deep, the pressure is more than 1,000 times what we feel at the surface: about the weight of a small car pressing on every square centimetre." },
-      { title: "A balloon for the sea", emoji: '🎈', text: "The Trieste was a bathyscaphe designed by the Swiss scientist Auguste Piccard. The crew sat in a small, thick steel sphere. Above it, a huge float full of petrol, which is lighter than water, kept it buoyant. Dropping iron pellets let it rise again." },
-      { title: "23 January 1960", emoji: '🔱', text: "Jacques Piccard, Auguste's son, and US Navy officer Don Walsh took nearly 5 hours to sink to the bottom. They stayed about 20 minutes, then rose back to the surface. Nobody went there again for 52 years." }
+      card("The orange-peel problem", '🍊', "Try to flatten an orange peel: it tears or stretches. The Earth is round, so every flat world map must stretch or squash something: sizes, shapes, distances or directions."),
+      card("Mercator's map", '🧭', "In 1569, Gerardus Mercator drew a world map on which a straight line keeps one compass direction, perfect for sailors. But it stretches places near the poles enormously."),
+      card("Greenland vs Africa", '🧊', "On a Mercator map, Greenland looks about as big as Africa. In fact, Africa is about 14 times bigger!"),
+      card("Other choices", '🗺️', "Equal-area maps keep sizes true but squash shapes. Compromise maps, like the Robinson projection, bend everything a little. Each map is a choice, made for a job.")
     ],
-    dialogue: {
-      npc: { name: "Jacques Piccard", role: "a Swiss deep-sea explorer", look: 'diver', portrayal: 'portrayal' },
-      intro: "Bonjour! I'm Jacques Piccard. My father designed this bathyscaphe, the Trieste, and today Don Walsh and I are going to the very bottom of the ocean. Want to know how?",
-      topics: [
-        { ask: "How does the Trieste sink and rise?", answer: "It works like a balloon, but under water. The float is full of petrol, which is lighter than water, so it holds us up. To start sinking, we let seawater into tanks at each end. To come back up, we drop tonnes of iron pellets and become lighter." },
-        { ask: "Why don't you get crushed?", answer: "We sit inside a steel sphere with walls about 13 cm thick, with one small window of very strong plastic. A sphere is the best shape to resist pressure, because it spreads the push evenly all over." },
-        { ask: "What happened on the way down?", answer: "At about 9,000 m we heard a loud crack and the cabin shook. An outer window pane had cracked, but our cabin was safe, so we carried on. A very tense moment!" },
-        { ask: "What did you see at the bottom?", answer: "Our lights stirred up a cloud of fine mud. I thought I saw a flat fish, but scientists today doubt a fish could live that deep, so it may have been something else, like a sea cucumber." },
-        { ask: "Who has been there since?", answer: "Very few people. In 2012, the film-maker James Cameron dived there alone. In 2020, Kathy Sullivan became the first woman to reach it. She had already walked in space!" }
+    dialogue: guide("Hana, a cartographer", "a mapmaker who designs world maps", 'scientist',
+      "Hello! I'm Hana, a cartographer. That's a mapmaker. My favourite puzzle: how do you draw a round world on flat paper?",
+      [
+        ["Why not just use a globe?", "Globes are the most truthful, but you can't fold one into your pocket, and you can only see half of the world at once! Flat maps are handy, so we choose what to stretch."],
+        ["Was Mercator wrong?", "Not at all! His map was made for sailors: a straight line on it is a route with one steady compass bearing. The trouble comes when people use it to compare the sizes of countries."],
+        ["Which map is best?", "It depends on the job! Sailors like Mercator, people comparing sizes like equal-area maps, and atlases often use compromise maps, which bend everything just a little."],
+        ["Are there new kinds of maps?", "Lots! In Japan, Hajime Narukawa designed the AuthaGraph map, which cuts the globe into triangles and unfolds it with very little stretching. It won Japan's top design award in 2016."]
       ],
-      challenge: {
-        q: "How did the Trieste come back up from the bottom?",
-        choices: ["Its engines pulled it up", "A ship pulled it up on a cable", "It dropped iron pellets to become lighter"],
-        answer: 2,
-        explain: "Dropping the heavy iron pellets made the Trieste lighter overall, so its petrol float carried it back to the surface."
-      },
-      farewell: "Merci! Most of the deep ocean floor has never been seen by anyone. Maybe you will explore it one day."
+      { q: "Why must every flat world map stretch something?", choices: ["Because mapmakers are careless", "Because a curved surface can't be flattened without stretching", "Because the Earth is flat"], answer: 1, explain: "The Earth is round, and a curved surface can't be laid flat without stretching or tearing, just like orange peel." },
+      "Next time you see a world map, ask: what has this map stretched?"),
+    sort: {
+      q: "On a Mercator map, which places look much bigger than they really are? Hana has sorted two. Can you guess her rule?",
+      groups: [{ id: 'stretched', label: "Looks much too big", emoji: '🎈' }, { id: 'true', label: "Close to its true size", emoji: '✅' }],
+      items: [
+        { label: "Greenland", emoji: '🧊', group: 'stretched', given: true },
+        { label: "Kenya", emoji: '🦒', group: 'true', given: true },
+        { label: "Antarctica", emoji: '🐧', group: 'stretched' },
+        { label: "Canada", emoji: '🍁', group: 'stretched' },
+        { label: "Russia", emoji: '🐻', group: 'stretched', hint: "Most of Russia is far to the north." },
+        { label: "Norway", emoji: '🛷', group: 'stretched' },
+        { label: "Ecuador", emoji: '🌋', group: 'true' },
+        { label: "Indonesia", emoji: '🏝️', group: 'true' },
+        { label: "Brazil", emoji: '🦜', group: 'true', hint: "Brazil is big, but it's near the equator, so it isn't stretched much." },
+        { label: "Singapore", emoji: '🦁', group: 'true' }
+      ],
+      rule: { q: "How did Hana sort them?", choices: ["Big countries are stretched", "Places far from the equator are stretched most", "Islands are stretched"], answer: 1, hint: "Where are Greenland and Kenya?", explain: "Mercator's map stretches places more and more the farther they are from the equator. Greenland is near the North Pole; Kenya is on the equator." }
     },
     timeline: {
-      title: "Journeys to the deep",
+      title: "Drawing the round world flat",
       events: [
-        { label: "HMS Challenger measures the depth near the Mariana Islands with a weighted line", year: 1875, when: "1875" },
-        { label: "Beebe and Barton dive 923 m in a steel ball called the bathysphere", year: 1934, when: "1934" },
-        { label: "The Trieste is launched in Italy", year: 1953, when: "1953" },
-        { label: "Piccard and Walsh reach the bottom of the Challenger Deep", year: 1960, when: "23 January 1960" },
-        { label: "James Cameron dives to the Challenger Deep alone", year: 2012, when: "2012" },
-        { label: "Kathy Sullivan becomes the first woman to reach the Challenger Deep", year: 2020, when: "2020" }
+        { label: "Ptolemy, in Alexandria, writes how to draw the world on a grid", year: 150, when: "about 150 CE" },
+        { label: "Mercator publishes his sailors' world map", year: 1569, when: "1569" },
+        { label: "Arthur Robinson designs his compromise world map", year: 1963, when: "1963" },
+        { label: "Arno Peters promotes an equal-area world map", year: 1973, when: "1973" },
+        { label: "The AuthaGraph map wins Japan's top design award", year: 2016, when: "2016" }
       ]
     },
-    artifact: {
-      model: 'diving-helmet',
-      name: "A brass diving helmet",
-      text: "For about 100 years, divers wore heavy brass helmets, with air pumped down a hose from the surface. They could work only a few dozen metres deep. To reach nearly 11 km down, people needed a whole new kind of craft."
-    },
     quiz: [
-      { q: "About how deep is the Challenger Deep?", choices: ["About 1,090 m", "About 10,900 m", "About 109,000 m"], answer: 1, hint: "Nearly 11 km.", explain: "The Challenger Deep is about 10,900 m deep, nearly 11 km." },
-      { q: "Why was the Trieste's float filled with petrol?", choices: ["Petrol is lighter than water, so it helped hold the craft up", "Petrol was fuel for its engines", "Petrol kept the crew warm"], answer: 0, hint: "Think about floating, not engines.", explain: "Petrol is less dense than water, so a float full of it gave the Trieste buoyancy." },
-      { q: "The pressure rises by about 1 atmosphere for every 10 m of seawater. About how many extra atmospheres of pressure are there at 5,000 m?", choices: ["50", "5,000", "500"], answer: 2, hint: "How many 10s are there in 5,000?", explain: "5,000 ÷ 10 = 500, so there are about 500 extra atmospheres of pressure." },
-      { q: "Mount Everest is about 8,850 m tall. If it stood on the bottom of the Challenger Deep (about 10,900 m), how far under water would its peak be?", choices: ["About 1,050 m", "About 2,050 m", "About 19,750 m"], answer: 1, hint: "Subtract the mountain's height from the depth.", explain: "10,900 − 8,850 = 2,050, so the peak would be about 2,050 m under water." },
-      { q: "Why is a sphere a good shape for a deep-sea cabin?", choices: ["It spreads the pressure evenly all over", "It rolls along the sea floor", "It looks like a fish egg"], answer: 0, hint: "Think about how the water pushes from every side.", explain: "A sphere spreads the huge pressure evenly, so no part takes much more push than another." }
+      { q: "What did Mercator design his map for?", choices: ["Comparing country sizes", "Sailing: straight lines keep one compass direction", "Mapping the Moon"], answer: 1, hint: "It was 1569, the age of sail.", explain: "On Mercator's map a straight line is a route with one steady compass bearing, which helped sailors." },
+      { q: "Africa is about how many times bigger than Greenland?", choices: ["About the same", "About 2 times", "About 14 times"], answer: 2, hint: "Much bigger than the Mercator map suggests!", explain: "Africa is about 14 times bigger than Greenland, even though they look similar on a Mercator map." },
+      { q: "What does an equal-area map keep true?", choices: ["The sizes of places", "The compass directions", "Every shape"], answer: 0, hint: "Equal area…", explain: "An equal-area map shows every place at its true size compared with others, though shapes get squashed." },
+      { q: "On a Mercator map, which places are stretched the most?", choices: ["Places near the equator", "Places near the poles", "Places in the middle of oceans"], answer: 1, hint: "Think of Greenland and Antarctica.", explain: "The stretch grows toward the poles." },
+      { q: "Which kind of map has the least stretching of all?", choices: ["A globe", "A Mercator map", "A road map"], answer: 0, hint: "It's round, like the Earth.", explain: "A globe is round like the Earth, so it doesn't need to stretch anything." }
     ]
-  },
-
-  {
-    id: 'h7-sea-marie-tharp',
-    subject: 'history',
-    floor: 7,
-    realm: 'sea',
-    title: "Marie Tharp Maps the Sea Floor",
-    topic: 'marie-tharp',
-    topicName: 'Marie Tharp and the Ocean Floor',
-    blurb: "Turn thousands of echo soundings into the first maps of the hidden sea floor.",
+  }),
+  lesson('geography7-sea-borders', 7, "Who Owns the Sea? Borders on the Ocean", 'law-of-the-sea', 'Sea borders: territorial waters, EEZs and the high seas', "Territorial seas, economic zones and the high seas that belong to no one.", ['chat', 'maphunt'], {
     reading: [
-      { title: "A hidden world", emoji: '🌊', text: "In the 1940s, many people imagined the deep ocean floor as flat and muddy. Nobody had seen it. Ships had begun to measure depth with echo sounders, which time how long a 'ping' of sound takes to bounce off the bottom and come back." },
-      { title: "Drawing the depths", emoji: '✏️', text: "Marie Tharp, a geologist and mapmaker, joined the Lamont Geological Observatory in New York in 1948. Women were not allowed on its research ships then, so her colleague Bruce Heezen collected depth data at sea, and Tharp turned it into maps." },
-      { title: "A crack in the ridge", emoji: '⛰️', text: "Around 1952, Tharp noticed a deep valley running down the middle of the Mid-Atlantic Ridge, a huge underwater mountain chain. She thought it was a rift where the sea floor was pulling apart. Heezen doubted it at first, but the evidence won him over." },
-      { title: "A world map of the sea floor", emoji: '🗺️', text: "In 1977, Tharp and Heezen published the World Ocean Floor map, painted by the artist Heinrich Berann. It showed a ridge system winding around the globe for about 65,000 km: the longest mountain range on Earth." }
+      card("The territorial sea", '🛟', "A coastal country's own sea reaches 12 nautical miles (about 22 km) from its coast. There it makes the rules, much as on land, though foreign ships may pass through peacefully."),
+      card("The Exclusive Economic Zone", '🐟', "Out to 200 nautical miles (about 370 km), a country has the right to the fish, the oil and gas, and the wind energy in its Exclusive Economic Zone, or EEZ. Ships from anywhere may still sail through."),
+      card("The high seas", '🌊', "Beyond every EEZ lie the high seas, which belong to no country. They cover nearly half of the Earth's surface."),
+      card("The rules", '📜', "These rules come from the UN Convention on the Law of the Sea, agreed in 1982. In 2023, countries agreed a new treaty to protect life on the high seas.")
     ],
-    dialogue: {
-      npc: { name: "Marie Tharp", role: "a geologist and ocean-floor mapmaker", look: 'scientist', portrayal: 'portrayal' },
-      intro: "Hello! I'm Marie Tharp. My desk is covered in depth soundings: thousands of numbers. Each one is a dot on the sea floor. Let's see what picture they make.",
-      topics: [
-        { ask: "How do you know how deep the ocean is?", answer: "Ships send a ping of sound down and time the echo. Sound travels about 1,500 metres per second in seawater. If the echo comes back after 4 seconds, the sound took 2 seconds to go down, so the bottom is about 3,000 m deep." },
-        { ask: "How do you make a map from numbers?", answer: "Each ship's route gives a long line of depths. I plot them, then use what I know about geology to sketch the shapes between the lines: mountains, valleys and plains. It's careful work, part science and part art." },
-        { ask: "What did you discover?", answer: "A deep valley running down the middle of the Mid-Atlantic Ridge. Earthquakes were found along it too. I believed it was where new sea floor forms as the continents slowly drift apart." },
-        { ask: "Why didn't people believe you at first?", answer: "In the early 1950s, most scientists thought the continents could not move. And I was a woman in a field run almost entirely by men. But the evidence kept piling up, and by the late 1960s plate tectonics was widely accepted." },
-        { ask: "Did you ever go to sea?", answer: "For years, I wasn't allowed on the research ships. Only in the 1960s did I finally sail on a research voyage. Until then, I explored the whole ocean floor from my desk!" }
+    dialogue: guide("Ama, an ocean lawyer", "a lawyer who works on the law of the sea", 'guide',
+      "Hello! I'm Ama. I'm a lawyer who works on the law of the sea: the rules that help countries share the ocean fairly and peacefully.",
+      [
+        ["Who owns the ocean?", "Near the coast, the country next to it has special rights. But far out, on the high seas, the ocean belongs to no country. It's shared by everyone."],
+        ["Why 200 nautical miles?", "Countries agreed on it in the 1970s, and it was written into the Law of the Sea in 1982. It gave coastal countries a fair share of the fish and minerals near them."],
+        ["What if two countries are close together?", "If they're less than 400 nautical miles apart, their zones overlap, and they must agree on a line, often about halfway. Sometimes it takes years of talks, or a decision by an international court."],
+        ["What does the new high seas treaty do?", "It lets countries create protected areas on the high seas, and makes them check how big projects might harm ocean life. Most of the ocean is high seas, so it matters a lot."]
       ],
-      challenge: {
-        q: "What did Marie Tharp find running down the middle of the Mid-Atlantic Ridge?",
-        choices: ["A deep rift valley where the sea floor pulls apart", "A sunken city", "A huge flat plain"],
-        answer: 0,
-        explain: "She found a rift valley along the ridge, evidence that the sea floor is spreading and the continents are drifting apart."
-      },
-      farewell: "Keep asking what the evidence says, even when people tell you it's impossible. Happy mapping!"
-    },
-    timeline: {
-      title: "Mapping the sea floor",
-      events: [
-        { label: "Marie Tharp is born in Michigan, USA", year: 1920, when: "1920" },
-        { label: "Tharp starts work at the Lamont Geological Observatory", year: 1948, when: "1948" },
-        { label: "She spots the rift valley in the Mid-Atlantic Ridge", year: 1952, when: "about 1952" },
-        { label: "Tharp and Heezen publish a map of the North Atlantic sea floor", year: 1957, when: "1957" },
-        { label: "The World Ocean Floor map is published", year: 1977, when: "1977" },
-        { label: "The Library of Congress names her one of the greatest mapmakers of the 20th century", year: 1997, when: "1997" }
+      { q: "How far out does a country's Exclusive Economic Zone reach?", choices: ["12 nautical miles", "Across the whole ocean", "200 nautical miles"], answer: 2, explain: "An EEZ reaches 200 nautical miles from the coast. The territorial sea is the first 12." },
+      "The ocean connects us all. Sharing it fairly is everyone's job."),
+    maphunt: {
+      q: "Ama's map shows a country's coast and the sea beyond it. Find each zone!",
+      map: { regions: [
+        { id: 'coast', label: "The country's coast", kind: 'land', points: [[0, 0], [14, 0], [16, 20], [12, 40], [15, 60], [0, 60]], at: [7, 46], emoji: '🏘️' },
+        { id: 'territorial', label: "The territorial sea (12 nautical miles)", kind: 'water', points: [[14, 0], [24, 0], [26, 20], [22, 40], [25, 60], [15, 60], [12, 40], [16, 20]], at: [19.5, 46], emoji: '🛟' },
+        { id: 'eez', label: "The Exclusive Economic Zone (200 nautical miles)", kind: 'water', points: [[24, 0], [68, 0], [70, 30], [68, 60], [25, 60], [22, 40], [26, 20]], at: [46, 10], emoji: '🐟' },
+        { id: 'high-seas', label: "The high seas", kind: 'water', points: [[68, 0], [100, 0], [100, 60], [68, 60], [70, 30]], at: [85, 26], emoji: '🌊' },
+        { id: 'port', label: "The port", kind: 'land', points: [[8, 22], [16, 22], [16, 29], [8, 29]], at: [12, 26], emoji: '⚓' },
+        { id: 'wind-farm', label: "An offshore wind farm", kind: 'water', points: [[38, 36], [52, 36], [52, 48], [38, 48]], at: [45, 46], emoji: '⚡' },
+        { id: 'research', label: "A research ship's survey area", kind: 'water', points: [[77, 36], [92, 36], [92, 48], [77, 48]], at: [84.5, 44], emoji: '🔬' }
+      ] },
+      clues: [
+        { q: "Where does the country make all the rules, out to 12 nautical miles?", region: 'territorial', hint: "The narrow band of sea right next to the coast." },
+        { q: "Where may only this country fish and drill, though every ship can sail through?", region: 'eez', hint: "The wide zone out to 200 nautical miles." },
+        { q: "Which waters belong to no country at all?", region: 'high-seas', hint: "Beyond the 200-nautical-mile line." },
+        { q: "The country built wind turbines in its own zone. Find the wind farm!", region: 'wind-farm', hint: "Inside the EEZ, by the lightning bolt ⚡: the turbines make electricity." },
+        { q: "A research ship studies deep-sea life far beyond any country's zone. Tap its survey area!", region: 'research', hint: "Out on the high seas, by the 🔬." },
+        { q: "Ships from everywhere unload here, on the country's own coast. Find the port!", region: 'port', hint: "On the coast, by the anchor ⚓." }
       ]
     },
-    artifact: {
-      model: 'globe',
-      name: "A globe of the ocean floor",
-      text: "Take away the water and the Earth looks very different: a long ridge winds through every ocean like the seam on a baseball, with deep trenches and wide, flat plains. Tharp's maps let people see this for the first time."
-    },
     quiz: [
-      { q: "How does an echo sounder measure depth?", choices: ["It drops a camera to the bottom", "It times how long a sound takes to bounce back from the sea floor", "It measures how cold the water is"], answer: 1, hint: "Think of an echo in a big hall.", explain: "An echo sounder times the ping's trip down and back, and uses the speed of sound to work out the depth." },
-      { q: "Sound travels about 1,500 m per second in seawater. An echo comes back after 2 seconds. How deep is the sea floor?", choices: ["3,000 m", "750 m", "1,500 m"], answer: 2, hint: "The sound goes down and back up, so it takes 1 second each way.", explain: "1 second down × 1,500 m/s = 1,500 m. The sea floor is about 1,500 m deep." },
-      { q: "Why did Marie Tharp first map the ocean from a desk instead of a ship?", choices: ["Women were not allowed on the research ships at the time", "She was afraid of boats", "Ships had not been invented"], answer: 0, hint: "It was about the rules of the time.", explain: "Women were not allowed on the research ships, so Heezen collected data at sea and Tharp mapped it." },
-      { q: "Her discovery of the rift valley supported which big idea?", choices: ["That the Earth is getting smaller", "That the continents slowly drift apart (plate tectonics)", "That the oceans are fresh water"], answer: 1, hint: "The sea floor was pulling apart.", explain: "A rift where new sea floor forms supported the idea that the continents drift apart: plate tectonics." },
-      { q: "About how long is the mid-ocean ridge system?", choices: ["About 650 km", "About 6,500 km", "About 6.5 million km", "About 65,000 km"], answer: 3, hint: "It is the longest mountain range on Earth, longer than the Earth is round (about 40,000 km).", explain: "The mid-ocean ridge winds around the globe for about 65,000 km." }
+      { q: "How far does a country's territorial sea reach?", choices: ["12 nautical miles", "200 nautical miles", "1 nautical mile"], answer: 0, hint: "It's the narrow band next to the coast.", explain: "The territorial sea reaches 12 nautical miles, about 22 km, from the coast." },
+      { q: "In its EEZ, what special right does a country have?", choices: ["To stop all foreign ships", "To use the fish, oil, gas and wind energy there", "To change the weather"], answer: 1, hint: "Economic means money and resources.", explain: "In its EEZ a country has the right to the sea's resources, but other ships may still pass." },
+      { q: "Who owns the high seas?", choices: ["The biggest country", "Whoever gets there first", "No country: they're shared"], answer: 2, hint: "Ama said they belong to no one.", explain: "The high seas belong to no country; they're shared by everyone." },
+      { q: "When was the UN Convention on the Law of the Sea agreed?", choices: ["1982", "1492", "2023"], answer: 0, hint: "2023 was the new high seas treaty.", explain: "The Law of the Sea was agreed in 1982." },
+      { q: "Two countries are 300 nautical miles apart across the sea. What happens to their EEZs?", choices: ["Nothing: they never touch", "They overlap, so the countries must agree a line between them", "The bigger country gets all of it"], answer: 1, hint: "200 + 200 is more than 300.", explain: "Each zone reaches 200 nautical miles, so they overlap. The countries agree a boundary, often about halfway." }
     ]
-  }
+  })
 ];
 
-/* ------------------------------------------------------------ Ocean Lab (physics) */
+/* ------------------------------------------------------------ Ocean Science, the Ocean Lab (Dr. Splash) */
 
-const SEA_PHYSICS = [
+const SEA_OCEAN = [
   // ───────────── Island 1: Shell Beach (about age 6–7) ─────────────
-  {
-    id: 'p1-sea-boats-float',
-    subject: 'physics',
-    floor: 1,
-    realm: 'sea',
-    title: "Boats That Float",
-    topic: 'floating',
-    topicName: 'Floating and sinking',
-    blurb: "Splash things into the lagoon tank. Which ones float like a little boat?",
+  lesson('ocean1-sea-fish-or-not', 1, "Fish or Not a Fish?", 'what-is-a-fish', 'What makes a fish', "Gills, fins and backbones: which sea animals are really fish?", ['sort'], {
     reading: [
-      { title: "Floating boats", emoji: '⛵', text: "A boat stays on top of the water. We say it floats. Things that drop down to the bottom sink." },
-      { title: "Wood floats", emoji: '🪵', text: "Long ago, people made boats and rafts from wood, because wood floats. A wooden block bobs on the water like a tiny raft." },
-      { title: "Metal sinks… or does it?", emoji: '⚓', text: "A metal key sinks to the bottom. But a big metal ship floats! Its shape is like a giant bowl full of air." },
-      { title: "Not about size", emoji: '🪨', text: "A small stone sinks, but a big log floats. Being big or small does not decide it. What a thing is made of matters, and so does its shape." }
+      card("What makes a fish?", '🐟', "Fish live in water all their lives, breathe through gills, have a backbone and swim with fins. Most are covered in scales."),
+      card("Not every sea animal is a fish", '🐋', "Whales and dolphins breathe air through a blowhole, so they must swim up to the surface to breathe. They are mammals, like us!"),
+      card("Tricky names", '⭐', "A starfish isn't a fish, and neither is a jellyfish: neither has a backbone or gills. That's why scientists call starfish 'sea stars'."),
+      card("Surprise fish", '🦈', "Sharks are fish! So are seahorses: they have gills and fins too, even though they look like little horses.")
     ],
-    sim: {
-      id: 'float',
-      setup: { items: ['wooden-block', 'stone', 'cork', 'coin', 'rubber-duck', 'key'] },
-      predict: {
-        q: "Which one will float like a little boat: the wooden block or the coin?",
-        choices: ["The coin", "The wooden block"],
-        answer: 1,
-        explain: "The wooden block floats, just like a wooden raft. The coin is solid metal, so it sinks to the bottom."
-      }
+    sort: {
+      q: "Help Dr. Splash sort the sea animals: fish, or not a fish?",
+      groups: [{ id: 'fish', label: "A fish", emoji: '🐟' }, { id: 'not', label: "Not a fish", emoji: '🚫' }],
+      items: [
+        { label: "Clownfish", emoji: '🐠', group: 'fish' },
+        { label: "Shark", emoji: '🦈', group: 'fish', hint: "Sharks breathe with gills and swim with fins: they're fish!" },
+        { label: "Seahorse", emoji: '🐴', group: 'fish', hint: "Surprise! A seahorse has gills and fins: it's a fish." },
+        { label: "Tuna", emoji: '🐟', group: 'fish' },
+        { label: "Pufferfish", emoji: '🐡', group: 'fish' },
+        { label: "Whale", emoji: '🐋', group: 'not', hint: "Whales breathe air: they're mammals." },
+        { label: "Dolphin", emoji: '🐬', group: 'not', hint: "Dolphins breathe air through a blowhole." },
+        { label: "Starfish", emoji: '⭐', group: 'not', hint: "No backbone, no gills: a sea star isn't a fish." },
+        { label: "Jellyfish", emoji: '🪼', group: 'not', hint: "No backbone, no gills, no fins." },
+        { label: "Octopus", emoji: '🐙', group: 'not' },
+        { label: "Crab", emoji: '🦀', group: 'not' },
+        { label: "Sea turtle", emoji: '🐢', group: 'not' }
+      ]
     },
     quiz: [
-      { q: "A boat stays on top of the water. What do we call that?", choices: ["Sinking", "Floating"], answer: 1, hint: "A rubber duck does it in the bath.", explain: "When something stays on top of the water, it floats." },
-      { q: "Which of these floats?", choices: ["A stone", "A key", "A cork"], answer: 2, hint: "It is light and comes from a tree.", explain: "A cork floats. Stones and keys sink." },
-      { q: "A big ship is made of metal. Why does it float?", choices: ["Its shape is like a big bowl full of air", "It is painted blue", "Fish hold it up"], answer: 0, hint: "Think of a bowl floating in the bath.", explain: "A ship is shaped like a giant bowl full of air, and that helps it float." },
-      { q: "A tiny pebble and a big log go into the sea. Which one sinks?", choices: ["The big log", "The tiny pebble"], answer: 1, hint: "Size does not decide it.", explain: "The tiny pebble sinks, and the big log floats. What a thing is made of matters more than its size." },
-      { q: "Why did people long ago make rafts from wood?", choices: ["Wood floats", "Wood is shiny", "Wood sinks fast"], answer: 0, hint: "A raft must stay on top of the water.", explain: "Wood floats, so it was a good thing to make rafts and boats from." }
+      { q: "How does a fish breathe?", choices: ["With a blowhole", "With gills", "It doesn't breathe"], answer: 1, hint: "They take oxygen from the water.", explain: "Fish breathe with gills, which take oxygen out of the water." },
+      { q: "Why must a dolphin swim up to the surface?", choices: ["To breathe air", "To eat sand", "To dry off"], answer: 0, hint: "It has a blowhole.", explain: "Dolphins are mammals: they breathe air through a blowhole." },
+      { q: "Is a starfish a fish?", choices: ["Yes", "No"], answer: 1, hint: "Does it have gills, fins or a backbone?", explain: "No! A starfish has no backbone, gills or fins. That's why it's also called a sea star." },
+      { q: "Which of these is a fish?", choices: ["A whale", "A crab", "A shark"], answer: 2, hint: "Which one has gills?", explain: "A shark is a fish. A whale is a mammal, and a crab has a shell and legs." },
+      { q: "What do fish use to swim?", choices: ["Wings", "Fins", "Legs"], answer: 1, hint: "Look at a goldfish.", explain: "Fish swim by moving their fins and tails." }
     ]
-  },
-  {
-    id: 'p1-sea-beach-shadows',
-    subject: 'physics',
-    floor: 1,
-    realm: 'sea',
-    title: "Shadows on the Beach",
-    topic: 'light-shadows',
-    topicName: 'Light and shadows',
-    blurb: "Make shadows grow and shrink, like shady spots under the palm trees.",
+  }),
+  lesson('ocean1-sea-tide-line', 1, "Treasures of the Tide Line", 'beachcombing', 'Beachcombing: sand, shells and litter', "What is sand? Who lived in a shell? Dig along the tide line with Dr. Splash.", ['dig', 'sort'], {
     reading: [
-      { title: "What is a shadow?", emoji: '🌴', text: "A shadow is a dark shape. It forms when something blocks the light. A palm tree blocks the sunlight and makes a shadow on the sand." },
-      { title: "Light goes straight", emoji: '☀️', text: "Light travels in straight lines. It cannot bend around the palm tree, so the place behind it stays dark." },
-      { title: "Big and small shadows", emoji: '🔦', text: "When a torch is close to a toy, the toy's shadow is big. When the torch moves far away, the shadow gets smaller." },
-      { title: "Shade to keep cool", emoji: '⛱️', text: "On a hot beach, a big umbrella blocks the sunlight. Its shadow makes a cool, shady place to sit." }
+      card("What is sand?", '🏖️', "Sand is made of tiny bits of rock and shell, broken and smoothed by the waves over a very, very long time."),
+      card("Shells were homes", '🐚', "Every empty shell was once the home of a soft animal, like a sea snail, a clam or a cockle. When the animal died, its shell washed up on the beach."),
+      card("The tide line", '🌊', "The highest tide leaves a wavy line of seaweed, shells and driftwood on the sand. It's the best place for beachcombing!"),
+      card("Leave it or bin it?", '♻️', "Leave living animals, and shells with someone inside, on the beach or in the sea. But litter, like bottle caps and plastic bags, should go in the bin.")
     ],
-    sim: {
-      id: 'shadow',
-      predict: {
-        q: "You move the torch far away from the toy. What happens to its shadow?",
-        choices: ["It gets bigger", "It gets smaller", "It turns blue"],
-        answer: 1,
-        explain: "Far from the torch, the toy blocks less of the light, so its shadow shrinks."
-      }
+    dig: {
+      q: "Dig along the tide line with Dr. Splash and see what the sea left behind!",
+      w: 5, h: 4,
+      finds: [
+        { at: [1, 1], emoji: '🐚', label: "A spiral shell", text: "A pretty shell, twisted round and round, and empty inside.", question: { q: "Who lived in this shell?", choices: ["A bird", "A sea snail", "A fish"], answer: 1, hint: "A soft animal that carries its home.", explain: "A spiral shell was the home of a sea snail." } },
+        { at: [3, 0], emoji: '👛', label: "A mermaid's purse", text: "A little dark pouch with curly corners.", question: { q: "What is a mermaid's purse really?", choices: ["An egg case from a shark or a skate", "A lost wallet", "A burnt leaf"], answer: 0, hint: "A baby once grew inside it.", explain: "A 'mermaid's purse' is the empty egg case of a skate, a ray or a small shark. The baby grew inside, then swam away!" } },
+        { at: [4, 3], emoji: '🧢', label: "A bottle cap", text: "A plastic bottle cap, half buried in the sand.", question: { q: "What should we do with it?", choices: ["Throw it back in the sea", "Bury it deeper", "Put it in the bin"], answer: 2, hint: "It isn't a natural thing.", explain: "Plastic litter goes in the bin (or the recycling), so sea animals don't swallow it." } },
+        { at: [0, 3], emoji: '💎', label: "Sea glass", text: "A smooth, frosty green pebble of glass.", question: { q: "How did this broken glass get so smooth?", choices: ["Waves rolled it on sand and stones for years", "Someone polished it", "It grew that way"], answer: 0, hint: "Think about the waves, again and again.", explain: "Waves tumbled the broken glass against sand and stones for years, until its sharp edges were worn smooth." } }
+      ]
+    },
+    sort: {
+      q: "Leave it on the beach, or pick it up for the bin? Sort Dr. Splash's beach finds!",
+      groups: [{ id: 'leave', label: "Leave it in nature", emoji: '🌿' }, { id: 'bin', label: "Pick it up for the bin", emoji: '🗑️' }],
+      items: [
+        { label: "A living crab", emoji: '🦀', group: 'leave' },
+        { label: "Seaweed", emoji: '🌿', group: 'leave' },
+        { label: "A starfish in a rock pool", emoji: '⭐', group: 'leave' },
+        { label: "Driftwood", emoji: '🪵', group: 'leave' },
+        { label: "A plastic bag", emoji: '🛍️', group: 'bin' },
+        { label: "A crisp packet", emoji: '🥡', group: 'bin' },
+        { label: "Fishing line", emoji: '🎣', group: 'bin', hint: "Birds and seals can get tangled in old fishing line." },
+        { label: "A drinks can", emoji: '🥫', group: 'bin' }
+      ]
     },
     quiz: [
-      { q: "What makes a shadow?", choices: ["Something blocking the light", "Water on the sand", "A loud noise"], answer: 0, hint: "You need light, and something in its way.", explain: "A shadow forms when something blocks the light." },
-      { q: "Why is it dark behind a palm tree on a sunny day?", choices: ["The sand is dark", "The tree blocks the sunlight", "The sea is cold"], answer: 1, hint: "What is in the way of the Sun?", explain: "The tree blocks the sunlight, so the place behind it is in shadow." },
-      { q: "You hold a torch very close to a toy crab. How big is its shadow?", choices: ["Small", "There is no shadow", "Big"], answer: 2, hint: "Remember what happened in the lab.", explain: "Close to the torch, the crab blocks lots of light, so its shadow is big." },
-      { q: "Where is the coolest place to sit on a sunny beach?", choices: ["In the shade of an umbrella", "In the full sun", "On the hot sand"], answer: 0, hint: "Look for a shadow.", explain: "An umbrella blocks the sunlight, so its shade is cooler." },
-      { q: "Does light bend around things?", choices: ["Yes, it curls around them", "No, it travels in straight lines"], answer: 1, hint: "That is why shadows happen.", explain: "Light travels in straight lines, so it cannot get round to the back of things. That makes shadows." }
+      { q: "What is sand made of?", choices: ["Tiny bits of rock and shell", "Sugar", "Dried seaweed"], answer: 0, hint: "The waves broke it up.", explain: "Sand is tiny bits of rock and shell, broken and smoothed by the waves." },
+      { q: "Who used to live in an empty clam shell?", choices: ["A crab", "A clam", "A fish"], answer: 1, hint: "It's in the name!", explain: "A clam, a soft animal, lived inside and built the shell." },
+      { q: "Where is the best place for beachcombing?", choices: ["In the car park", "Along the tide line", "Under the water"], answer: 1, hint: "The highest tide leaves things there.", explain: "The tide line is where the sea leaves seaweed, shells and driftwood." },
+      { q: "You find a crab on the beach. What should you do?", choices: ["Take it home", "Put it in a bucket forever", "Leave it where it lives"], answer: 2, hint: "The beach is its home.", explain: "Living animals belong on the beach and in the sea. Look, then leave them be." },
+      { q: "What is a mermaid's purse?", choices: ["A real mermaid's bag", "An egg case of a skate or shark", "A kind of seaweed"], answer: 1, hint: "A baby grew inside it.", explain: "It's the empty egg case of a skate, ray or small shark." }
     ]
-  },
+  }),
 
   // ───────────── Island 2: Coral Cove (about age 7–8) ─────────────
-  {
-    id: 'p2-sea-compass-magnets',
-    subject: 'physics',
-    floor: 2,
-    realm: 'sea',
-    title: "Magnets and the Ship's Compass",
-    topic: 'magnets',
-    topicName: 'Magnets',
-    blurb: "Find out which things a magnet pulls, and why a compass needle points north.",
+  lesson('ocean2-sea-coral-reef', 2, "Coral Reefs: Cities Under the Sea", 'coral-reefs', 'Coral reefs', "Coral is alive! Explore a reef from the beach to the deep blue.", ['maphunt', 'sort'], {
     reading: [
-      { title: "Magnets pull", emoji: '🧲', text: "A magnet can pull some things toward it without touching them. Things made of iron or steel stick to a magnet." },
-      { title: "Not all metals", emoji: '🥫', text: "Magnets do not pull every metal. An aluminium can does not stick. Wood, plastic and glass do not stick either." },
-      { title: "The compass needle", emoji: '🧭', text: "A compass needle is a tiny magnet that can spin. The Earth acts like a giant magnet, so the needle swings round to point north and south." },
-      { title: "A sailor's helper", emoji: '⛵', text: "Sailors use a compass to find their way, even on cloudy nights when they cannot see the stars." }
+      card("Coral is alive", '🪸', "Coral may look like rock or a plant, but it's made of tiny animals called polyps. Each polyp builds a hard little cup of limestone around itself."),
+      card("Tiny partners", '🌞', "Tiny algae live inside the polyps. They use sunlight to make food and share it with the coral. That's why reefs grow in clear, shallow, sunny water."),
+      card("A busy city", '🐠', "Reefs cover only a tiny part of the ocean floor, but about a quarter of all the kinds of sea creatures live on or around them."),
+      card("The Great Barrier Reef", '🗺️', "Off the coast of Australia lies the Great Barrier Reef, the biggest reef system in the world, about 2,300 km long. It's so big that astronauts can see it from space!")
     ],
-    sim: {
-      id: 'magnet',
-      setup: { items: ['paper-clip', 'steel-bolt', 'aluminium-can', 'wooden-block', 'iron-nail', 'plastic-toy'] },
-      predict: {
-        q: "A steel bolt from a boat sits on the table. Will the magnet pull it?",
-        choices: ["Yes, it will stick", "No, it will not stick"],
-        answer: 0,
-        explain: "Steel is made mostly of iron, so the magnet pulls the bolt. The aluminium can, the wood and the plastic will not stick."
-      }
+    maphunt: {
+      q: "Swim across Coral Cove's reef with Dr. Splash, from the beach to the deep blue sea!",
+      map: { regions: [
+        { id: 'beach', label: "The sandy beach", kind: 'land', points: [[0, 0], [12, 0], [14, 60], [0, 60]], at: [6, 30], emoji: '🏖️' },
+        { id: 'seagrass', label: "The seagrass meadow", kind: 'water', points: [[12, 0], [32, 0], [32, 30], [13, 30]], at: [22, 17], emoji: '🌿' },
+        { id: 'sand', label: "The sandy lagoon floor", kind: 'water', points: [[13, 30], [32, 30], [34, 60], [14, 60]], at: [23, 47], emoji: '🐚' },
+        { id: 'crest', label: "The reef crest, where waves break", kind: 'water', points: [[32, 0], [46, 0], [48, 60], [34, 60]], at: [40, 30], emoji: '🌊' },
+        { id: 'slope', label: "The reef slope", kind: 'water', points: [[46, 0], [66, 0], [68, 60], [48, 60]], at: [57, 30], emoji: '🪸' },
+        { id: 'deep', label: "The deep blue sea", kind: 'water', points: [[66, 0], [100, 0], [100, 60], [68, 60]], at: [84, 30], emoji: '🦈' }
+      ] },
+      clues: [
+        { q: "Sea turtles munch seagrass in the calm, shallow water. Where?", region: 'seagrass', hint: "Look for the green leaves 🌿 near the beach." },
+        { q: "Rays and sea cucumbers rest on the sandy floor of the lagoon. Tap it!", region: 'sand', hint: "Near the beach, below the seagrass, by the shell 🐚." },
+        { q: "Where do the waves crash onto the top of the reef?", region: 'crest', hint: "Look for the wave 🌊." },
+        { q: "Most corals grow on the sunny reef slope, full of colourful fish. Find it!", region: 'slope', hint: "Just past the waves, by the coral 🪸." },
+        { q: "Where do big hunters like sharks and tuna swim, past the edge of the reef?", region: 'deep', hint: "The deepest water, far from the beach." }
+      ]
+    },
+    sort: {
+      q: "Animal or not? Some reef things will surprise you!",
+      groups: [{ id: 'animal', label: "An animal", emoji: '🐾' }, { id: 'not', label: "Not an animal", emoji: '🌱' }],
+      items: [
+        { label: "Coral polyp", emoji: '🪸', group: 'animal', hint: "Coral is made of tiny animals called polyps!" },
+        { label: "Sea sponge", emoji: '🧽', group: 'animal', hint: "Sponges are simple animals that filter food from the water." },
+        { label: "Sea anemone", emoji: '🌸', group: 'animal', hint: "An anemone looks like a flower, but it's an animal with stinging tentacles." },
+        { label: "Parrotfish", emoji: '🐠', group: 'animal' },
+        { label: "Sea cucumber", emoji: '🥒', group: 'animal', hint: "It looks like a vegetable, but it's an animal that crawls on the sea floor." },
+        { label: "Giant clam", emoji: '🦪', group: 'animal' },
+        { label: "Seagrass", emoji: '🌿', group: 'not' },
+        { label: "Seaweed", emoji: '🥬', group: 'not' },
+        { label: "Sand", emoji: '⏳', group: 'not' },
+        { label: "A smooth pebble", emoji: '🪨', group: 'not' }
+      ]
     },
     quiz: [
-      { q: "Which of these will stick to a magnet?", choices: ["A wooden oar", "An iron nail", "A plastic bucket"], answer: 1, hint: "Magnets pull iron and steel.", explain: "The iron nail sticks. Wood and plastic are not magnetic." },
-      { q: "Will an aluminium can stick to a magnet?", choices: ["No", "Yes"], answer: 0, hint: "Not all metals are magnetic.", explain: "Aluminium is a metal, but it is not magnetic, so it does not stick." },
-      { q: "What is a compass needle?", choices: ["A piece of string", "A sharp fish bone", "A tiny magnet that can spin"], answer: 2, hint: "It swings to point north.", explain: "A compass needle is a tiny magnet that can spin freely." },
-      { q: "Which way does a compass needle point?", choices: ["Up and down", "North and south", "Toward the nearest fish"], answer: 1, hint: "Think of the directions on a map.", explain: "The needle lines up north and south with the Earth's magnetism." },
-      { q: "Why might a sailor's compass point the wrong way?", choices: ["A big piece of iron is close to it", "The sea is too salty", "It is daytime"], answer: 0, hint: "What does a magnet pull?", explain: "Iron near a compass pulls on its needle and makes it point the wrong way." }
+      { q: "What is coral?", choices: ["A plant", "Just rock", "Tiny animals called polyps"], answer: 2, hint: "It's alive, and it isn't a plant!", explain: "Coral is made of tiny animals called polyps, which build limestone cups." },
+      { q: "Why do reefs grow in clear, shallow, sunny water?", choices: ["The coral's algae partners need sunlight to make food", "Coral likes to sunbathe", "So fish can see the sand"], answer: 0, hint: "Think of the tiny partners inside.", explain: "The algae inside the coral use sunlight to make food and share it with the coral." },
+      { q: "Near which country is the Great Barrier Reef?", choices: ["Iceland", "Australia", "Korea"], answer: 1, hint: "Kangaroos live there too.", explain: "The Great Barrier Reef is off the north-east coast of Australia." },
+      { q: "Is a sea sponge an animal?", choices: ["No", "Yes"], answer: 1, hint: "It filters its food from the water.", explain: "Yes! Sponges are simple animals." },
+      { q: "About how many kinds of sea creatures live on or around coral reefs?", choices: ["About a quarter of them", "Almost none", "All of them"], answer: 0, hint: "Reefs are tiny but crowded.", explain: "About a quarter of all the kinds of sea creatures live on or around reefs." }
     ]
-  },
-  {
-    id: 'p2-sea-whale-songs',
-    subject: 'physics',
-    floor: 2,
-    realm: 'sea',
-    title: "Whale Songs and Sea Sounds",
-    topic: 'sound',
-    topicName: 'Sound',
-    blurb: "Twang a ruler to make high and low notes, like dolphins and whales.",
+  }),
+  lesson('ocean2-sea-waves-tides', 2, "Waves and Tides: The Moving Sea", 'waves-tides', 'Waves and tides', "What makes the waves? Why does the sea creep up the beach and back? Explore the shore at low tide.", ['maphunt', 'sort'], {
     reading: [
-      { title: "Sound is shaking", emoji: '🔊', text: "Every sound is made by something shaking back and forth very fast. This shaking is called vibration." },
-      { title: "High and low", emoji: '🐋', text: "Fast shaking makes a high sound, like a dolphin's whistle. Slow shaking makes a low sound, like the deep song of a big whale." },
-      { title: "Loud and soft", emoji: '📢', text: "A big, strong shake makes a loud sound. A small, gentle shake makes a soft sound." },
-      { title: "Sound in the sea", emoji: '🌊', text: "Sound travels through water even better than through air. Whale songs can travel a very long way under the sea." }
+      card("Waves", '🌊', "Most waves are made by the wind blowing over the sea. The stronger the wind, and the farther it blows, the bigger the waves."),
+      card("Riding a wave", '🦆', "Out at sea, a wave travels forward, but the water itself mostly moves up and down in a little circle. A floating duck just bobs as the wave passes under it!"),
+      card("Tides", '⏫', "On most coasts, twice a day, the sea slowly rises up the beach (high tide) and slowly goes back out again (low tide)."),
+      card("What pulls the tides?", '🌙', "The Moon's gravity gently pulls on the oceans and makes them bulge. The Moon world will tell you much more about it!")
     ],
-    sim: {
-      id: 'sound',
-      predict: {
-        q: "You make more of the ruler stick out over the table, then twang it. How will the note sound?",
-        choices: ["Higher", "Lower", "Just the same"],
-        answer: 1,
-        explain: "A longer ruler shakes more slowly, and slower shaking makes a lower note, like a big whale's song."
-      }
+    maphunt: {
+      q: "The tide is out! Explore the shore with Dr. Splash, from the dunes down to the sea.",
+      map: { regions: [
+        { id: 'dunes', label: "The dunes, above the sea", kind: 'land', points: [[0, 0], [100, 0], [100, 10], [0, 10]], at: [18, 9.5], emoji: '🌾' },
+        { id: 'splash', label: "The splash zone", kind: 'land', points: [[0, 10], [100, 10], [100, 20], [0, 20]], at: [18, 19.5], emoji: '💦' },
+        { id: 'high', label: "The high-tide line", kind: 'land', points: [[0, 20], [100, 20], [100, 30], [0, 30]], at: [18, 29.5], emoji: '🌿' },
+        { id: 'middle', label: "The middle shore", kind: 'land', points: [[0, 30], [100, 30], [100, 41], [0, 41]], at: [18, 40.5], emoji: '🐚' },
+        { id: 'pools', label: "A rock pool", kind: 'water', points: [[30, 31], [48, 31], [50, 40], [32, 40.5]], at: [40, 39.5], emoji: '🦀' },
+        { id: 'low', label: "The low-tide line", kind: 'land', points: [[0, 41], [100, 41], [100, 50], [0, 50]], at: [18, 49.5], emoji: '⭐' },
+        { id: 'sea', label: "Always underwater", kind: 'water', points: [[0, 50], [100, 50], [100, 60], [0, 60]], at: [18, 59], emoji: '🐟' }
+      ] },
+      clues: [
+        { q: "At high tide the sea reaches up to here, and leaves a line of seaweed behind. Where?", region: 'high', hint: "Look for the seaweed 🌿." },
+        { q: "Crabs and little fish wait in rock pools while the tide is out. Find a pool!", region: 'pools', hint: "Look for the crab 🦀." },
+        { q: "Only salty spray from the waves reaches this zone. Tap it!", region: 'splash', hint: "Just below the dunes, by the drops 💦." },
+        { q: "Where is it always underwater, even at the lowest tide?", region: 'sea', hint: "The very bottom of the map." },
+        { q: "Barnacles and mussels live here: underwater at high tide, in the air at low tide.", region: 'middle', hint: "Between the high-tide line and the low-tide line." }
+      ]
+    },
+    sort: {
+      q: "Is each thing made by the wind or by the tide?",
+      groups: [{ id: 'wind', label: "Made by the wind", emoji: '🌬️' }, { id: 'tide', label: "Made by the tide", emoji: '🌙' }],
+      items: [
+        { label: "Big waves for surfers", emoji: '🏄', group: 'wind' },
+        { label: "White foam on stormy waves", emoji: '⛈️', group: 'wind' },
+        { label: "Ripples on a puddle", emoji: '💧', group: 'wind', hint: "Blow on a puddle, and you'll see!" },
+        { label: "A line of seaweed high on the beach", emoji: '🌿', group: 'tide' },
+        { label: "Rock pools to explore", emoji: '🦀', group: 'tide' },
+        { label: "Boats sitting on the mud in the harbour", emoji: '⛵', group: 'tide', hint: "When the tide goes out, the harbour can empty!" },
+        { label: "A path to an island that appears twice a day", emoji: '🏝️', group: 'tide' }
+      ]
     },
     quiz: [
-      { q: "What makes a sound?", choices: ["Something shaking (vibrating)", "Something staying very still", "Something being painted"], answer: 0, hint: "Touch your throat while you hum.", explain: "Every sound comes from something vibrating." },
-      { q: "A dolphin makes a high whistle. Is the shaking fast or slow?", choices: ["Slow", "Fast"], answer: 1, hint: "High notes come from quick shaking.", explain: "High sounds come from fast shaking." },
-      { q: "You twang a ruler very hard. What happens to the sound?", choices: ["It gets quieter", "It stops", "It gets louder"], answer: 2, hint: "A bigger shake…", explain: "A harder twang makes a bigger shake, and a bigger shake makes a louder sound." },
-      { q: "Can sound travel through water?", choices: ["No, water stops all sound", "Yes, whale songs travel far under the sea"], answer: 1, hint: "Whales talk to each other under the sea.", explain: "Sound travels very well through water. Whale songs can be heard a long way off." },
-      { q: "A big whale sings a very low note. How is the sound shaking?", choices: ["Slowly", "Very fast", "Not at all"], answer: 0, hint: "Low notes come from…", explain: "Low notes come from slow shaking." }
+      { q: "What makes most waves?", choices: ["The wind", "Fish", "The Sun's heat"], answer: 0, hint: "Blow across a bowl of water.", explain: "Most waves are made by the wind blowing over the water." },
+      { q: "How many high tides do most coasts get each day?", choices: ["One", "Ten", "Two"], answer: 2, hint: "The sea comes in and goes out, then does it again.", explain: "Most coasts get two high tides and two low tides each day." },
+      { q: "A duck floats on the open sea as a wave passes. What happens to it?", choices: ["It's carried far away", "It bobs up and down", "It sinks"], answer: 1, hint: "The water moves in a little circle.", explain: "The wave passes under the duck, and the duck just bobs up and down." },
+      { q: "When is the best time to explore rock pools?", choices: ["At high tide", "In a storm", "At low tide"], answer: 2, hint: "The pools appear when the sea goes out.", explain: "At low tide the sea goes out and leaves the rock pools behind." },
+      { q: "What gently pulls on the oceans to make the tides?", choices: ["The Moon's gravity", "Whales", "The wind"], answer: 0, hint: "Look up at night!", explain: "The Moon's gravity pulls on the oceans and makes the tides." }
     ]
-  },
+  }),
 
   // ───────────── Island 3: Turtle Lagoon (about age 8–9) ─────────────
-  {
-    id: 'p3-sea-sandy-slipway',
-    subject: 'physics',
-    floor: 3,
-    realm: 'sea',
-    title: "Rolling onto the Beach",
-    topic: 'friction',
-    topicName: 'Friction',
-    blurb: "Roll a toy car down the boat ramp onto sand, wood or ice. Which stops it soonest?",
+  lesson('ocean3-sea-salty', 3, "Why Is the Sea Salty?", 'salty-sea', 'Why the sea is salty', "Where the salt comes from, why it stays, and why salty water helps you float.", ['experiment', 'sort'], {
     reading: [
-      { title: "Friction slows things", emoji: '🛑', text: "Friction is a force that happens when two surfaces rub together. It slows moving things down, and it can stop them." },
-      { title: "Rough and smooth", emoji: '🏖️', text: "Rough, soft surfaces, like beach sand, cause lots of friction. Smooth surfaces, like ice, cause very little." },
-      { title: "Hard work on sand", emoji: '🛒', text: "Wheels sink into soft sand and drag through it. That is why pushing a cart or a bike across the beach is such hard work!" },
-      { title: "Friction helps too", emoji: '👟', text: "Without friction, you would slip on a wet boat deck. Sailors wear shoes with grippy soles to give them more friction." }
-    ],
-    sim: {
-      id: 'ramp',
-      setup: { surfaces: ['sand', 'wood', 'ice'] },
-      predict: {
-        q: "The toy car rolls down the ramp onto sand, wood or ice. On which one will it stop the soonest?",
-        choices: ["Ice", "Wood", "Sand"],
-        answer: 2,
-        explain: "Sand causes the most friction, so the car stops soonest there. On smooth ice it rolls the farthest."
-      }
-    },
-    quiz: [
-      { q: "What is friction?", choices: ["A force from two surfaces rubbing together", "A kind of seashell", "A very fast wind"], answer: 0, hint: "Rub your hands together.", explain: "Friction is the force that happens when two surfaces rub together. It slows things down." },
-      { q: "Which surface causes the least friction?", choices: ["Sand", "Ice", "Carpet"], answer: 1, hint: "Which one is the most slippery?", explain: "Ice is very smooth, so it causes the least friction." },
-      { q: "Why is it hard to pull a cart across soft sand?", choices: ["Sand is magnetic", "The sea pulls the cart back", "The wheels sink in and the sand drags on them"], answer: 2, hint: "Think about what the wheels do in sand.", explain: "The wheels sink into the sand, and the sand rubs and drags on them: lots of friction." },
-      { q: "Why do sailors wear shoes with grippy soles on a wet deck?", choices: ["To go faster", "More friction stops them slipping", "To keep their feet warm"], answer: 1, hint: "A wet deck is slippery.", explain: "Grippy soles give more friction, so the sailors do not slip." },
-      { q: "A sled gets the same push on ice and on sand. Where does it slide farther?", choices: ["On ice", "On sand"], answer: 0, hint: "Less friction means less slowing down.", explain: "Ice has less friction than sand, so the sled slides farther on ice." }
-    ]
-  },
-  {
-    id: 'p3-sea-buoy-lights',
-    subject: 'physics',
-    floor: 3,
-    realm: 'sea',
-    title: "Lights for the Harbour",
-    topic: 'electric-circuits',
-    topicName: 'Electric circuits',
-    blurb: "Light up a harbour buoy's lamp: which things let electricity through?",
-    reading: [
-      { title: "A full loop", emoji: '🔁', text: "Electricity needs a complete loop, called a circuit. It flows from the battery, through the bulb and back again. If there is a gap, the bulb stays dark." },
-      { title: "Conductors", emoji: '🔌', text: "Metals like copper, iron and aluminium let electricity flow through them. We call them conductors." },
-      { title: "Insulators", emoji: '🧤', text: "Plastic, rubber, wood and paper do not let electricity through. They are insulators. Wires are covered in plastic to keep us safe." },
-      { title: "Lights at sea", emoji: '🚨', text: "Buoys and lighthouses use circuits to flash their lamps at night, so boats can see where it is safe to go. Many buoys have solar panels to charge their batteries in the daytime." }
-    ],
-    sim: {
-      id: 'circuit',
-      setup: { items: ['iron-nail', 'aluminium-foil', 'eraser', 'plastic-straw', 'copper-wire', 'paper-strip'] },
-      predict: {
-        q: "You bridge the gap with an iron nail. Will the bulb light up?",
-        choices: ["No, it stays dark", "Yes, it lights up"],
-        answer: 1,
-        explain: "An iron nail is made of metal, so it is a conductor. It completes the loop and the bulb lights."
-      }
-    },
-    quiz: [
-      { q: "What does a circuit need for the bulb to light?", choices: ["A complete loop with no gaps", "A gap in the middle", "Lots of water"], answer: 0, hint: "Electricity must get all the way round.", explain: "Electricity only flows when the loop is complete, with no gaps." },
-      { q: "Which of these is a conductor?", choices: ["A rubber band", "Copper wire", "A plastic straw"], answer: 1, hint: "Look for a metal.", explain: "Copper is a metal, so it conducts electricity. Rubber and plastic are insulators." },
-      { q: "Why are electric wires covered in plastic?", choices: ["Plastic makes electricity faster", "To make the wires heavier", "Plastic is an insulator, so it keeps us safe"], answer: 2, hint: "Does plastic let electricity through?", explain: "Plastic does not let electricity through, so the covering keeps it inside the wire and keeps us safe." },
-      { q: "A wire on a buoy comes loose and leaves a gap. What happens to the lamp?", choices: ["It gets brighter", "The electricity stops and the lamp goes out", "Nothing changes"], answer: 1, hint: "Is the loop still complete?", explain: "A gap breaks the circuit, so electricity stops flowing and the lamp goes out." },
-      { q: "Which of these is an insulator?", choices: ["A wooden stick", "Aluminium foil", "An iron nail"], answer: 0, hint: "Which one is not a metal?", explain: "Wood is an insulator. Aluminium and iron are metals, so they are conductors." }
-    ]
-  },
-
-  // ───────────── Island 4: Lighthouse Point (about age 9–10) ─────────────
-  {
-    id: 'p4-sea-dock-levers',
-    subject: 'physics',
-    floor: 4,
-    realm: 'sea',
-    title: "Levers on the Dock",
-    topic: 'levers',
-    topicName: 'Levers',
-    blurb: "Balance loads like the dock workers and find out why distance is a superpower.",
-    reading: [
-      { title: "What is a lever?", emoji: '🛶', text: "A lever is a stiff bar that turns around a fixed point called the pivot. An oar is a lever: it turns in the holder on the side of the rowing boat." },
-      { title: "Weight and distance", emoji: '📏', text: "How much a weight turns a lever depends on how heavy it is and how far it is from the pivot. Far from the pivot, even a small weight has a big turning effect." },
-      { title: "The balance rule", emoji: '🧮', text: "A lever balances when weight × distance is the same on both sides. 1 kg 4 steps out balances 2 kg 2 steps out, because 1 × 4 = 2 × 2." },
-      { title: "Cranes and crowbars", emoji: '🏗️', text: "Dock cranes carry heavy counterweights to balance the loads they lift. A long crowbar lets one worker lift the lid off a heavy crate." }
-    ],
-    sim: {
-      id: 'lever',
-      predict: {
-        q: "A 2 kg crate sits 2 steps from the pivot on the left. Where should a 1 kg weight go on the right to balance it?",
-        choices: ["1 step out", "2 steps out", "4 steps out"],
-        answer: 2,
-        explain: "2 kg × 2 steps = 4, and 1 kg × 4 steps = 4. Both sides match, so it balances."
-      }
-    },
-    quiz: [
-      { q: "What is the fixed point a lever turns around called?", choices: ["The pivot", "The load", "The handle"], answer: 0, hint: "On a seesaw, it is the part in the middle.", explain: "A lever turns around its pivot, also called the fulcrum." },
-      { q: "A 3 kg box is 1 step from the pivot. Where must a 1 kg weight go on the other side to balance it?", choices: ["1 step out", "3 steps out", "4 steps out"], answer: 1, hint: "Make weight × distance the same on both sides.", explain: "3 kg × 1 step = 3, and 1 kg × 3 steps = 3. It balances." },
-      { q: "To lift a heavy crate lid with a crowbar, where should you push?", choices: ["Close to the pivot", "Far from the pivot, at the end of the bar"], answer: 1, hint: "Distance is a superpower.", explain: "Pushing far from the pivot gives a big turning effect, so a small push lifts a heavy lid." },
-      { q: "Why does a dock crane have a heavy counterweight?", choices: ["To make it look nice", "To scare the seagulls", "To balance the heavy loads it lifts"], answer: 2, hint: "Think of a seesaw.", explain: "The counterweight balances the load on the other side, so the crane does not tip over." },
-      { q: "2 kg sits 3 steps out on the left. Which of these balances it on the right?", choices: ["3 kg at 2 steps", "2 kg at 2 steps", "1 kg at 3 steps"], answer: 0, hint: "2 × 3 = ?", explain: "2 × 3 = 6, and 3 × 2 = 6. Both sides match, so 3 kg at 2 steps balances it." }
-    ]
-  },
-  {
-    id: 'p4-sea-water-cycle',
-    subject: 'physics',
-    floor: 4,
-    realm: 'sea',
-    title: "Ice, Sea and Clouds",
-    topic: 'states-of-matter',
-    topicName: 'States of matter',
-    blurb: "Heat and cool water to see ice, water and steam, then follow the water cycle over the sea.",
-    reading: [
-      { title: "Three states", emoji: '🧊', text: "Water can be a solid (ice), a liquid (water) or a gas (water vapour, like steam). These are called the three states of matter." },
-      { title: "Melting and freezing", emoji: '🌡️', text: "Fresh water freezes into ice at 0 °C, and ice melts back into water above 0 °C. Salty seawater has to get a bit colder, about −2 °C, before it freezes." },
-      { title: "Boiling and evaporating", emoji: '☁️', text: "At 100 °C, water boils fast into steam. But the warm Sun also turns seawater into vapour slowly, with no boiling. This is called evaporation, and the salt stays behind in the sea." },
-      { title: "The water cycle", emoji: '🌧️', text: "Water vapour rises, cools and turns back into tiny drops that form clouds. This is condensation. The drops fall as rain, rivers carry the water back to the sea, and the cycle starts again." }
+      card("Salt from rocks", '🪨', "Rain is very slightly acidic, so over time it wears away rocks and dissolves tiny amounts of salt and other minerals. Rivers carry them down to the sea."),
+      card("The Sun leaves the salt behind", '☀️', "The Sun evaporates water from the sea, but the salt can't go with it, so it stays behind. Over millions of years, the sea has become salty."),
+      card("How salty?", '🧂', "A litre of seawater holds about 35 grams of salt: about six or seven teaspoons!"),
+      card("Saltier means floatier", '🥚', "Salty water is denser (heavier for its size) than fresh water, so things float more easily in it. In the very salty Dead Sea, a lake between Jordan and Israel, people float like corks.")
     ],
     sim: {
       id: 'states',
-      predict: {
-        q: "You start with ice at −10 °C and heat it. At what temperature will the ice start to melt?",
-        choices: ["0 °C", "100 °C", "−10 °C"],
-        answer: 0,
-        explain: "Ice melts at 0 °C. The temperature stays at 0 °C until all the ice has melted, then the water warms up again."
-      }
+      predict: { q: "Dr. Splash heats a pan of seawater until all the water has boiled away. What is left in the pan?", choices: ["Nothing at all", "Sand", "White salt crystals"], answer: 2, explain: "The water turns into vapour and escapes, but the salt can't, so it stays in the pan. Sea salt is made the same way, using the Sun's heat in shallow salt pans." }
+    },
+    sort: {
+      q: "Fresh water or salt water? Sort the waters of the world!",
+      groups: [{ id: 'fresh', label: "Fresh water", emoji: '💧' }, { id: 'salt', label: "Salt water", emoji: '🧂' }],
+      items: [
+        { label: "Rain", emoji: '🌧️', group: 'fresh' },
+        { label: "A mountain stream", emoji: '🏔️', group: 'fresh' },
+        { label: "A glacier", emoji: '🏞️', group: 'fresh' },
+        { label: "An iceberg", emoji: '🧊', group: 'fresh', hint: "Icebergs break off glaciers, which are made of snow: fresh water!" },
+        { label: "Tap water", emoji: '🚰', group: 'fresh' },
+        { label: "The Pacific Ocean", emoji: '🌊', group: 'salt' },
+        { label: "A rock pool", emoji: '🦀', group: 'salt' },
+        { label: "The Dead Sea", emoji: '🏊', group: 'salt', hint: "The Dead Sea is a lake, but it's about ten times saltier than the ocean." },
+        { label: "Sea spray", emoji: '💦', group: 'salt' }
+      ]
     },
     quiz: [
-      { q: "What are the three states of water?", choices: ["Salt, sand and shells", "Ice, liquid water and water vapour", "Hot, warm and cold"], answer: 1, hint: "Solid, liquid and gas.", explain: "Water can be solid ice, liquid water or the gas water vapour." },
-      { q: "At what temperature does fresh water boil at sea level?", choices: ["50 °C", "0 °C", "100 °C"], answer: 2, hint: "It is a big round number.", explain: "At sea level, water boils at 100 °C." },
-      { q: "The Sun warms the sea and some water turns into vapour, with no boiling. What is this called?", choices: ["Evaporation", "Freezing", "Melting"], answer: 0, hint: "It is how puddles dry up too.", explain: "Water slowly turning into vapour without boiling is called evaporation." },
-      { q: "When seawater evaporates, what stays behind?", choices: ["The clouds", "The salt", "The steam"], answer: 1, hint: "Why is rain not salty?", explain: "Only the water evaporates. The salt stays behind, so rain is fresh water." },
-      { q: "Water vapour cools high in the sky and turns into tiny drops. What is this called?", choices: ["Condensation", "Evaporation", "Melting"], answer: 0, hint: "It is how clouds form.", explain: "When vapour cools and turns back into liquid drops, it is called condensation." }
+      { q: "Where does most of the sea's salt come from?", choices: ["Fish", "Rocks, worn away by rain and carried by rivers", "Salt shakers on boats"], answer: 1, hint: "Think of the rain and the rivers.", explain: "Rain slowly dissolves salts from rocks, and rivers carry them to the sea." },
+      { q: "When seawater evaporates, what happens to the salt?", choices: ["It stays behind", "It flies away with the water", "It turns into sugar"], answer: 0, hint: "Remember the pan in the experiment.", explain: "Only the water evaporates. The salt stays behind." },
+      { q: "Why is it easier to float in the sea than in a swimming pool?", choices: ["The sea is warmer", "Waves lift you up", "Salty water is denser, so it holds you up more"], answer: 2, hint: "Think of the Dead Sea.", explain: "Salty water is denser than fresh water, so it pushes up on you more strongly." },
+      { q: "Is an iceberg made of fresh water or salt water?", choices: ["Salt water", "Fresh water"], answer: 1, hint: "Icebergs break off glaciers.", explain: "Icebergs come from glaciers, which are made of snow, so they're fresh water." },
+      { q: "About how much salt is in 1 litre of seawater?", choices: ["About 35 grams", "About 1 kilogram", "None at all"], answer: 0, hint: "About six or seven teaspoons.", explain: "A litre of seawater holds about 35 grams of salt." }
     ]
-  },
+  }),
+  lesson('ocean3-sea-turtles', 3, "Sea Turtles' Long Journeys", 'sea-turtles', 'Sea turtles', "From a nest in the sand to the open ocean, and all the way home again.", ['maphunt', 'sort'], {
+    reading: [
+      card("Seven kinds", '🐢', "There are seven kinds of sea turtle, from the small Kemp's ridley to the giant leatherback, which can weigh more than 500 kg."),
+      card("Born on the beach", '🥚', "A mother turtle crawls up a beach at night, digs a nest and lays about 100 eggs. About two months later, the hatchlings dig their way out and race to the sea."),
+      card("Warm sand makes girls", '🌡️', "The temperature of the sand decides whether hatchlings are boys or girls: warmer nests make more girls, cooler nests more boys."),
+      card("Coming home", '🧭', "Many years later, a female swims back to nest on the beach where she hatched, or very close to it, after travelling thousands of kilometres. Scientists think she uses the Earth's magnetic field like a map.")
+    ],
+    maphunt: {
+      q: "Follow a sea turtle's life on Turtle Lagoon's map!",
+      map: { regions: [
+        { id: 'dunes', label: "The nest in the dunes", kind: 'land', points: [[0, 0], [100, 0], [100, 10], [0, 10]], at: [60, 9.5], emoji: '🥚' },
+        { id: 'beach', label: "The moonlit beach", kind: 'land', points: [[0, 10], [100, 10], [100, 20], [0, 20]], at: [60, 19.5], emoji: '🌕' },
+        { id: 'seagrass', label: "The seagrass meadow", kind: 'water', points: [[0, 20], [48, 20], [48, 34], [0, 34]], at: [24, 31], emoji: '🌿' },
+        { id: 'reef', label: "The coral reef", kind: 'water', points: [[48, 20], [100, 20], [100, 34], [48, 34]], at: [74, 31], emoji: '🪸' },
+        { id: 'ocean', label: "The open ocean", kind: 'water', points: [[0, 34], [100, 34], [100, 60], [0, 60]], at: [50, 49], emoji: '🪼' }
+      ] },
+      clues: [
+        { q: "The mother turtle digs her nest high up the beach, above the high-tide line. Tap where the eggs are!", region: 'dunes', hint: "Look at the very top, by the egg 🥚." },
+        { q: "The hatchlings dash across the sand toward the bright sea under the Moon. Where do they run?", region: 'beach', hint: "Look for the full Moon 🌕." },
+        { q: "Grown-up green turtles graze on seagrass. Where?", region: 'seagrass', hint: "Look for the green leaves 🌿." },
+        { q: "Hawksbill turtles nibble sponges on the coral reef. Find it!", region: 'reef', hint: "Look for the coral 🪸." },
+        { q: "Leatherbacks dive deep in the open ocean to eat jellyfish. Where?", region: 'ocean', hint: "Look for the jellyfish 🪼." }
+      ]
+    },
+    sort: {
+      q: "Does it help sea turtles, or harm them? Sort Dr. Splash's cards!",
+      groups: [{ id: 'help', label: "Helps turtles", emoji: '💚' }, { id: 'harm', label: "Harms turtles", emoji: '⚠️' }],
+      items: [
+        { label: "Turning off beach lights at night", emoji: '🌑', group: 'help', hint: "Hatchlings find the sea by heading for the brightest horizon. Dark beaches keep them on track." },
+        { label: "Picking up plastic bags", emoji: '🛍️', group: 'help' },
+        { label: "Fishing nets with turtle escape hatches", emoji: '🥅', group: 'help' },
+        { label: "Marking nests so no one steps on them", emoji: '🚩', group: 'help' },
+        { label: "Bright lights on the beach at night", emoji: '💡', group: 'harm', hint: "Hatchlings may crawl toward the lights instead of the sea." },
+        { label: "Balloons let go into the sky", emoji: '🎈', group: 'harm', hint: "Balloons come down, often in the sea, where turtles can swallow them." },
+        { label: "Driving on nesting beaches", emoji: '🚙', group: 'harm' },
+        { label: "Plastic bags floating in the sea", emoji: '🪼', group: 'harm', hint: "To a turtle, a floating bag can look like a jellyfish." }
+      ]
+    },
+    quiz: [
+      { q: "Where do sea turtles lay their eggs?", choices: ["In seagrass", "In sandy beaches", "On coral"], answer: 1, hint: "The mother crawls out of the sea at night.", explain: "Sea turtles dig their nests in sandy beaches." },
+      { q: "What decides whether a hatchling is a boy or a girl?", choices: ["The temperature of the sand", "The Moon", "The mother's size"], answer: 0, hint: "Warm nests make more girls.", explain: "The sand's temperature decides: warmer nests make more girls." },
+      { q: "Why are bright beach lights bad for hatchlings?", choices: ["They make the sand hot", "They hurt their shells", "Hatchlings may crawl toward them instead of the sea"], answer: 2, hint: "Hatchlings head for the brightest horizon.", explain: "Hatchlings head for the brightest horizon, which should be the sea. Bright lights can lead them the wrong way." },
+      { q: "What do leatherback turtles mostly eat?", choices: ["Jellyfish", "Seagrass", "Sponges"], answer: 0, hint: "You found them in the open ocean.", explain: "Leatherbacks eat jellyfish, which is why plastic bags are so dangerous for them." },
+      { q: "How might a female turtle find her way back to the beach where she hatched?", choices: ["By following boats", "Using the Earth's magnetic field", "By asking other turtles"], answer: 1, hint: "Like a map she can feel.", explain: "Scientists think turtles sense the Earth's magnetic field and use it like a map." }
+    ]
+  }),
+
+  // ───────────── Island 4: Lighthouse Point (about age 9–10) ─────────────
+  lesson('ocean4-sea-zones', 4, "Ocean Zones: From Sunlight to Midnight", 'ocean-zones', 'The ocean zones', "Dive from the bright sunlight zone into the darkness of the abyss and the trenches.", ['maphunt', 'sort'], {
+    reading: [
+      card("Light fades fast", '🔦', "Sunlight only reaches about 200 metres down into the sea. Below that, the water gets darker and darker, and colder too."),
+      card("Sunlight and twilight", '🌅', "The sunlight zone (0–200 m) is full of plankton, fish and dolphins. In the twilight zone (200–1,000 m) there's only a dim blue glow, and many animals make their own light."),
+      card("The midnight zone", '🌑', "From 1,000 to 4,000 m it's pitch black and close to freezing, about 4 °C. Animals here, like the anglerfish, use glowing lures to find food."),
+      card("The abyss and the trenches", '🕳️', "Below 4,000 m is the abyss, and in long, narrow trenches the sea goes deeper still. The deepest place known, the Challenger Deep, is nearly 11,000 m down.")
+    ],
+    maphunt: {
+      q: "Dive down through the ocean's zones with Dr. Splash!",
+      map: { regions: [
+        { id: 'sunlight', label: "The sunlight zone (0–200 m)", kind: 'water', points: [[0, 0], [100, 0], [100, 12], [0, 12]], at: [30, 11], emoji: '🐬' },
+        { id: 'twilight', label: "The twilight zone (200–1,000 m)", kind: 'water', points: [[0, 12], [100, 12], [100, 24], [0, 24]], at: [30, 23], emoji: '🦑' },
+        { id: 'midnight', label: "The midnight zone (1,000–4,000 m)", kind: 'water', points: [[0, 24], [100, 24], [100, 37], [0, 37]], at: [30, 36], emoji: '🐋' },
+        { id: 'abyss', label: "The abyss (4,000–6,000 m)", kind: 'water', points: [[0, 37], [100, 37], [100, 49], [0, 49]], at: [30, 48], emoji: '🐙' },
+        { id: 'seafloor', label: "The sea floor", kind: 'land', points: [[[0, 49], [56, 49], [60, 60], [0, 60]], [[72, 49], [100, 49], [100, 60], [68, 60]]], at: [25, 59], emoji: '🪨' },
+        { id: 'trench', label: "A deep-sea trench (below 6,000 m)", kind: 'water', points: [[56, 49], [72, 49], [68, 60], [60, 60]], at: [64, 59], emoji: '🔻' }
+      ] },
+      clues: [
+        { q: "Dolphins and most fish live where the sunlight reaches. Tap that zone!", region: 'sunlight', hint: "The top layer, by the dolphin 🐬." },
+        { q: "Lanternfish make their own light in the dim blue glow. Which zone?", region: 'twilight', hint: "Just below the sunlight." },
+        { q: "Sperm whales dive into total darkness to hunt squid. Where?", region: 'midnight', hint: "Deeper than 1,000 m, by the whale 🐋." },
+        { q: "Dumbo octopuses flap their ear-like fins more than 4,000 m down. Tap the abyss!", region: 'abyss', hint: "Look for the octopus 🐙, just above the sea floor." },
+        { q: "The deepest places of all are long, narrow cracks in the sea floor. Find a trench!", region: 'trench', hint: "A V-shaped dip in the sea floor." }
+      ]
+    },
+    sort: {
+      q: "Which zone does each animal live in, most of the time?",
+      groups: [{ id: 'sunlight', label: "Sunlight zone", emoji: '☀️' }, { id: 'twilight', label: "Twilight zone", emoji: '🌆' }, { id: 'midnight', label: "Midnight zone", emoji: '🌑' }],
+      items: [
+        { label: "Dolphin", emoji: '🐬', group: 'sunlight' },
+        { label: "Sea turtle", emoji: '🐢', group: 'sunlight' },
+        { label: "Clownfish", emoji: '🐠', group: 'sunlight' },
+        { label: "Manta ray", emoji: '🐟', group: 'sunlight' },
+        { label: "Lanternfish (by day)", emoji: '🏮', group: 'twilight', hint: "Lanternfish hide in the dim twilight zone by day, and swim up at night to feed." },
+        { label: "Hatchetfish", emoji: '🔪', group: 'twilight' },
+        { label: "Anglerfish", emoji: '🎣', group: 'midnight' },
+        { label: "Sperm whale on a deep dive", emoji: '🐋', group: 'midnight', hint: "Sperm whales breathe at the surface, but dive into the dark depths to hunt." }
+      ]
+    },
+    quiz: [
+      { q: "About how deep does sunlight reach into the sea?", choices: ["About 2 m", "To the very bottom", "About 200 m"], answer: 2, hint: "The sunlight zone's name tells you.", explain: "Sunlight reaches only about 200 m down." },
+      { q: "What is the midnight zone like?", choices: ["Bright and warm", "Pitch black and very cold", "Full of seaweed"], answer: 1, hint: "Midnight…", explain: "It's completely dark and only about 4 °C." },
+      { q: "Why do many deep-sea animals make their own light?", choices: ["To find food, find mates or hide", "To read", "To keep warm"], answer: 0, hint: "It's dark down there!", explain: "Living lights help them lure prey, signal to mates, or hide their shadows." },
+      { q: "What is the deepest known place in the ocean?", choices: ["The Great Barrier Reef", "The Challenger Deep", "The Dead Sea"], answer: 1, hint: "It's in a trench, nearly 11,000 m down.", explain: "The Challenger Deep, in the Mariana Trench in the Pacific, is nearly 11,000 m deep." },
+      { q: "In which zone can seaweed and plants grow?", choices: ["Only the sunlight zone", "The midnight zone", "The abyss"], answer: 0, hint: "They need light to make food.", explain: "Plants and seaweed need sunlight, so they only grow in the sunlight zone." }
+    ]
+  }),
+  lesson('ocean4-sea-plastic', 4, "Plastic in the Sea, and How to Help", 'ocean-plastic', 'Plastic pollution in the ocean', "Where sea plastic comes from, why it lasts so long, and what everyone can do.", ['dig', 'sort'], {
+    reading: [
+      card("Where it comes from", '🛍️', "Much of the plastic in the sea starts on land: litter blown or washed into drains and rivers, which carry it to the ocean. Lost fishing gear adds more."),
+      card("It doesn't rot", '⏳', "Plastic doesn't rot away like a banana peel. Sunlight and waves break it into smaller and smaller bits, called microplastics, which can last for hundreds of years."),
+      card("Danger for animals", '🐢', "Turtles can mistake floating bags for jellyfish. Seabirds swallow bits of plastic, and seals and whales get tangled in lost fishing nets."),
+      card("What helps", '♻️', "Use less plastic, reuse bags and bottles, put rubbish in the bin, and join a beach clean. Some cities now catch rubbish in their rivers before it reaches the sea.")
+    ],
+    dig: {
+      q: "Beach clean! Dig up the rubbish with Dr. Splash, and find out why each piece matters.",
+      w: 6, h: 4,
+      finds: [
+        { at: [1, 0], emoji: '🛍️', label: "A plastic bag", text: "A thin bag, tangled in seaweed.", question: { q: "Why is a floating bag dangerous for a sea turtle?", choices: ["It makes the water cold", "It looks like a jellyfish, so turtles may eat it", "Turtles don't like the colour"], answer: 1, hint: "What do leatherbacks love to eat?", explain: "A floating bag looks like a jellyfish. A turtle that swallows it can get very sick." } },
+        { at: [4, 1], emoji: '🕸️', label: "A tangle of fishing net", text: "An old net, lost from a boat. People call these 'ghost nets'.", question: { q: "Why are ghost nets a problem?", choices: ["Animals get tangled in them", "They rot away in a week", "They make waves bigger"], answer: 0, hint: "Why are they called ghosts?", explain: "Lost nets keep drifting and catching animals, like ghosts still fishing." } },
+        { at: [2, 3], emoji: '🌈', label: "Tiny coloured bits", text: "Little coloured specks mixed into the sand.", question: { q: "What are these?", choices: ["Baby shells", "Coloured sand from a volcano", "Microplastics: tiny broken bits of plastic"], answer: 2, hint: "Plastic breaks into smaller and smaller pieces.", explain: "Microplastics are tiny bits of broken plastic, smaller than a grain of rice." } },
+        { at: [5, 3], emoji: '🍌', label: "A banana peel", text: "Brown and soft.", question: { q: "Compared with a plastic bottle, how long will this last on the beach?", choices: ["Much less time: it rots away within weeks", "Much longer", "Exactly the same"], answer: 0, hint: "Living things break it down.", explain: "Tiny living things break a banana peel down in weeks. A plastic bottle can last for hundreds of years." } }
+      ]
+    },
+    sort: {
+      q: "Does it rot away quickly, or last for many years in the sea?",
+      groups: [{ id: 'quick', label: "Rots away in weeks or months", emoji: '🍂' }, { id: 'slow', label: "Lasts for many years", emoji: '⏳' }],
+      items: [
+        { label: "Banana peel", emoji: '🍌', group: 'quick' },
+        { label: "Apple core", emoji: '🍎', group: 'quick' },
+        { label: "Paper towel", emoji: '🧻', group: 'quick' },
+        { label: "Dead seaweed", emoji: '🌿', group: 'quick' },
+        { label: "Plastic bottle", emoji: '🧴', group: 'slow' },
+        { label: "Fishing line", emoji: '🎣', group: 'slow' },
+        { label: "Plastic bag", emoji: '🛍️', group: 'slow' },
+        { label: "Drinks can", emoji: '🥫', group: 'slow', hint: "Metal cans take a very long time to rust away." },
+        { label: "Glass bottle", emoji: '🍾', group: 'slow', hint: "Glass hardly breaks down at all: that's why sea glass exists!" },
+        { label: "Foam cup", emoji: '🥤', group: 'slow' }
+      ]
+    },
+    quiz: [
+      { q: "Where does much of the plastic in the sea start?", choices: ["On land, carried by rivers and drains", "Inside fish", "On the Moon"], answer: 0, hint: "Think of litter in the street on a rainy day.", explain: "Litter on land is washed into drains and rivers, which carry it to the sea." },
+      { q: "What happens to plastic in the sea over time?", choices: ["It rots away in a week", "It breaks into tiny bits called microplastics", "It turns into sand"], answer: 1, hint: "It gets smaller, but it doesn't go away.", explain: "Sunlight and waves break plastic into microplastics, which can last for hundreds of years." },
+      { q: "What is a 'ghost net'?", choices: ["A net for catching ghosts", "A fishing net that was lost and keeps catching animals", "A net made of seaweed"], answer: 1, hint: "You dug one up.", explain: "Ghost nets are lost fishing nets that drift and keep tangling animals." },
+      { q: "Which of these helps keep plastic out of the sea?", choices: ["Letting balloons go", "Dropping litter near a drain", "Using a reusable water bottle"], answer: 2, hint: "Use less plastic.", explain: "A reusable bottle means fewer plastic bottles that could end up in the sea." },
+      { q: "Why do some cities catch rubbish in their rivers?", choices: ["To stop it reaching the sea", "To sell it to fish", "To make the river faster"], answer: 0, hint: "Where do rivers flow?", explain: "Rivers carry litter to the sea, so catching it in the river stops it before it gets there." }
+    ]
+  }),
 
   // ───────────── Island 5: Pearl Reef (about age 10–11) ─────────────
-  {
-    id: 'p5-sea-periscope',
-    subject: 'physics',
-    floor: 5,
-    realm: 'sea',
-    title: "Mirrors and Periscopes",
-    topic: 'reflection',
-    topicName: 'Reflection of light',
-    blurb: "Bounce a beam of light around a corner, like a submarine's periscope.",
+  lesson('ocean5-sea-currents', 5, "Ocean Currents: Rivers in the Sea", 'ocean-currents', 'Ocean currents', "Warm and cold currents, the deep conveyor, and the bath toys that crossed the Pacific.", ['maphunt', 'timeline'], {
     reading: [
-      { title: "Light bounces", emoji: '🪞', text: "When light hits a mirror, it bounces off. This is called reflection. Smooth, shiny surfaces, like mirrors and very calm water, reflect light well." },
-      { title: "Angle in = angle out", emoji: '📐', text: "Imagine a line sticking straight out of the mirror, at right angles to it: the normal. A beam that hits the mirror 40° from the normal bounces off 40° from the normal, on the other side." },
-      { title: "The periscope", emoji: '🔭', text: "A periscope has two mirrors, each tilted at 45°. Light from above bounces off the top mirror, down the tube, off the bottom mirror and into your eye. Submarines have used periscopes to see above the waves." },
-      { title: "Lighthouse beams", emoji: '🗼', text: "Early lighthouses put curved mirrors behind their lamps to send a strong beam far out to sea. Later, big glass lenses did the job even better." }
+      card("Rivers in the sea", '🌀', "Currents are huge streams of water flowing through the ocean. Surface currents are pushed by the winds, and the Earth's spin bends them into giant loops called gyres."),
+      card("Warm and cold", '🌡️', "The Gulf Stream carries warm water from near the Caribbean across the Atlantic. It helps keep western Europe milder than other places as far north."),
+      card("The great conveyor", '🔄', "Near the poles, seawater gets very cold and salty, so it's dense and sinks. It creeps along the deep ocean floor around the world, taking hundreds of years, even about a thousand, to come back up."),
+      card("The bath-toy voyage", '🦆', "In 1992, a container of about 29,000 plastic bath toys fell off a ship in the North Pacific. Scientists tracked where the ducks, turtles, beavers and frogs washed up, and learned how the currents flow.")
     ],
-    sim: {
-      id: 'mirror',
-      predict: {
-        q: "A light beam hits the mirror 45° from the normal. At what angle from the normal will it bounce off?",
-        choices: ["90°", "45°", "0°"],
-        answer: 1,
-        explain: "The angle of reflection always equals the angle of incidence: 45° in, 45° out. Together that turns the beam through 90°, which is why periscope mirrors are tilted at 45°."
-      }
+    maphunt: {
+      q: "Follow the world's great currents with Dr. Splash!",
+      map: 'world',
+      clues: [
+        { q: "The warm Gulf Stream flows from the Caribbean toward Europe. Which ocean is it in?", region: 'atlantic', hint: "The ocean between the Americas and Europe." },
+        { q: "The warm Kuroshio current flows north past Japan. Which ocean?", region: 'pacific', hint: "East of Asia, the biggest ocean." },
+        { q: "The biggest current of all flows round and round Antarctica. Which ocean?", region: 'southern', hint: "The ocean that circles the bottom of the world." },
+        { q: "In this ocean, currents near Africa and India flip direction with the monsoon winds every year.", region: 'indian', hint: "Between Africa and Australia." },
+        { q: "Sea ice drifts slowly across the top of the world with the currents. Which ocean?", region: 'arctic', hint: "Right at the top of the map." },
+        { q: "The cold Humboldt Current flows north along the west coast of this continent, bringing rich fishing waters. Tap it!", region: 'south-america', hint: "A continent with a long west coast, south of the equator." }
+      ]
+    },
+    timeline: {
+      title: "Following the currents",
+      events: [
+        { label: "Spanish sailors notice a strong current pushing them near Florida: the Gulf Stream", year: 1513, when: "1513" },
+        { label: "Benjamin Franklin and Timothy Folger print a chart of the Gulf Stream", year: 1770, when: "about 1770" },
+        { label: "Matthew Fontaine Maury publishes a book of the sea's winds and currents", year: 1855, when: "1855" },
+        { label: "Thousands of bath toys spill into the North Pacific", year: 1992, when: "1992" },
+        { label: "Robot Argo floats begin drifting the oceans to measure them", year: 2000, when: "about 2000" }
+      ]
     },
     quiz: [
-      { q: "What is it called when light bounces off a mirror?", choices: ["Reflection", "Evaporation", "Friction"], answer: 0, hint: "You see your reflection in a mirror.", explain: "Light bouncing off a surface is called reflection." },
-      { q: "A beam hits a mirror 25° from the normal. At what angle from the normal does it reflect?", choices: ["50°", "25°", "65°"], answer: 1, hint: "Angle in = angle out.", explain: "The angle of reflection equals the angle of incidence, so it reflects at 25°." },
-      { q: "How many mirrors does a simple periscope have?", choices: ["1", "3", "2"], answer: 2, hint: "One at the top, one at the bottom.", explain: "A simple periscope has 2 mirrors, one at each end of the tube." },
-      { q: "Why are the mirrors in a periscope tilted at 45°?", choices: ["So they don't get wet", "So the light turns a 90° corner at each mirror", "So the picture is upside down"], answer: 1, hint: "45° in plus 45° out.", explain: "At 45°, each mirror turns the light through 90°, so it travels down the tube and then out to your eye." },
-      { q: "On a still day, you can see the palm trees reflected in the lagoon. Why?", choices: ["Calm water is smooth, so it reflects light like a mirror", "The trees are under the water", "The water makes its own light"], answer: 0, hint: "What do mirrors and still water have in common?", explain: "Calm water has a smooth surface, so it reflects light neatly, like a mirror." }
+      { q: "What pushes the surface currents along?", choices: ["Whales", "The wind", "Ships"], answer: 1, hint: "The same thing that makes most waves.", explain: "Winds push the surface currents, and the Earth's spin bends them into loops." },
+      { q: "What does the Gulf Stream carry?", choices: ["Warm water toward Europe", "Cold water to the tropics", "Fresh water to the rivers"], answer: 0, hint: "It starts near the Caribbean.", explain: "The Gulf Stream carries warm water across the Atlantic toward Europe." },
+      { q: "Why does very cold, salty water sink?", choices: ["It's lighter than the water around it", "Fish push it down", "It's denser than the water around it"], answer: 2, hint: "Cold and salt both make water heavier for its size.", explain: "Cold, salty water is denser than the water around it, so it sinks." },
+      { q: "What did the 1992 bath toys help scientists learn?", choices: ["How ducks swim", "How currents flow", "How deep the sea is"], answer: 1, hint: "Where did the toys wash up?", explain: "Tracking where the toys washed up showed how the currents carried them." },
+      { q: "What is a gyre?", choices: ["A huge loop of ocean currents", "A kind of fish", "A big wave"], answer: 0, hint: "The currents bend round into…", explain: "A gyre is a giant loop of currents turning around an ocean." }
     ]
-  },
-  {
-    id: 'p5-sea-swinging-lanterns',
-    subject: 'physics',
-    floor: 5,
-    realm: 'sea',
-    title: "Swinging Lanterns",
-    topic: 'pendulums',
-    topicName: 'Pendulums',
-    blurb: "Time a ship's swinging lantern and find out what changes its rhythm.",
+  }),
+  lesson('ocean5-sea-plankton', 5, "Plankton: The Ocean's Tiny Giants", 'plankton', 'Plankton and the ocean food web', "Tiny drifters make half the world's oxygen and feed the biggest animal ever.", ['sort', 'dig'], {
     reading: [
-      { title: "A pendulum", emoji: '🏮', text: "A pendulum is a weight hanging on a string or rod that swings back and forth. A lantern hanging from a ship's ceiling swings like one when the ship rolls." },
-      { title: "The period", emoji: '⏱️', text: "The time for one full swing, there and back, is called the period. A pendulum keeps a very steady rhythm, so pendulums were used in clocks for hundreds of years." },
-      { title: "Length is what counts", emoji: '📏', text: "A longer string makes a slower swing with a longer period. A heavier weight does not change the period at all!" },
-      { title: "Rocking boats", emoji: '🛥️', text: "Boats rock with their own rhythm too. When waves arrive in time with a boat's rocking, each wave adds a little push, and the boat rocks more and more, like a swing pushed at just the right moment." }
+      card("Drifters", '🫧', "Plankton are living things that drift with the currents because they can't swim strongly against them. The word comes from a Greek word meaning 'wanderer' or 'drifter'."),
+      card("Phytoplankton", '🌿', "Phytoplankton are tiny algae and bacteria that use sunlight to make their own food, like plants do. They make about half of the oxygen produced on Earth."),
+      card("Zooplankton", '🦐', "Zooplankton are drifting animals: copepods, krill, the babies of crabs and fish, and even jellyfish, which can be big but still drift."),
+      card("The base of the food web", '🐋', "Phytoplankton feed zooplankton; zooplankton feed fish, penguins and seabirds; and those feed seals and sharks. The blue whale, the biggest animal that has ever lived, eats tiny krill, tonnes of them a day!")
     ],
-    sim: {
-      id: 'pendulum',
-      predict: {
-        q: "Pendulum A has a short string and pendulum B has a long string. Which one takes longer for each swing?",
-        choices: ["A, the short one", "B, the long one", "They take the same time"],
-        answer: 1,
-        explain: "A longer string means a longer period. In the lab, a 2.0 m string takes about 2.8 s for each swing, but a 0.5 m string takes only about 1.4 s."
-      }
+    sort: {
+      q: "Phytoplankton, zooplankton, or strong swimmers? Sort the sea's living things!",
+      groups: [{ id: 'phyto', label: "Phytoplankton (make food from sunlight)", emoji: '🌿' }, { id: 'zoo', label: "Zooplankton (drifting animals)", emoji: '🦐' }, { id: 'swim', label: "Strong swimmers", emoji: '🐬' }],
+      items: [
+        { label: "Diatom", emoji: '💠', group: 'phyto' },
+        { label: "Dinoflagellate", emoji: '✨', group: 'phyto' },
+        { label: "Blue-green ocean bacteria", emoji: '🦠', group: 'phyto' },
+        { label: "Copepod", emoji: '🦐', group: 'zoo' },
+        { label: "Krill", emoji: '🍤', group: 'zoo' },
+        { label: "Jellyfish", emoji: '🪼', group: 'zoo', hint: "Jellyfish can be big, but they drift with the currents: they're plankton!" },
+        { label: "Baby crab", emoji: '🦀', group: 'zoo', hint: "Baby crabs drift in the plankton before they settle on the sea floor." },
+        { label: "Tuna", emoji: '🐟', group: 'swim' },
+        { label: "Squid", emoji: '🦑', group: 'swim' },
+        { label: "Dolphin", emoji: '🐬', group: 'swim' },
+        { label: "Sea turtle", emoji: '🐢', group: 'swim' }
+      ]
+    },
+    dig: {
+      q: "Look through Dr. Splash's microscope slides, one square at a time!",
+      w: 5, h: 3,
+      finds: [
+        { at: [0, 1], emoji: '💠', label: "A diatom", text: "A single-celled alga inside a beautiful patterned shell, like a tiny glass box.", question: { q: "What is a diatom's shell made of?", choices: ["Wood", "Silica, like glass", "Plastic"], answer: 1, hint: "It looks like a tiny glass box.", explain: "Diatoms build their shells from silica, the same stuff glass is made from." } },
+        { at: [2, 2], emoji: '✨', label: "Glowing waves", text: "On some nights, waves sparkle blue as they break on the beach.", question: { q: "What makes the waves glow?", choices: ["Tiny plankton that make light when the water is stirred", "Moonlight on the sand", "Electric eels"], answer: 0, hint: "Some phytoplankton can make light.", explain: "Some dinoflagellates flash with light when the water is disturbed, so breaking waves glow blue." } },
+        { at: [4, 0], emoji: '🍤', label: "A krill", text: "A little shrimp-like animal, about as long as your finger.", question: { q: "Which giant feeds on krill?", choices: ["The polar bear", "The camel", "The blue whale"], answer: 2, hint: "The biggest animal that has ever lived.", explain: "Blue whales gulp huge mouthfuls of krill, tonnes of them a day." } }
+      ]
     },
     quiz: [
-      { q: "What is the period of a pendulum?", choices: ["The time for one full swing, there and back", "How heavy the weight is", "How long the string is"], answer: 0, hint: "It is measured in seconds.", explain: "The period is the time for one full swing, there and back." },
-      { q: "You make a lantern's string longer. What happens to its swing?", choices: ["It swings faster", "It swings more slowly", "It stops"], answer: 1, hint: "Think of pendulum B in the lab.", explain: "A longer string gives a longer period, so the lantern swings more slowly." },
-      { q: "You swap a light weight for a heavy one but keep the same string. What happens to the period?", choices: ["It gets longer", "It gets shorter", "It stays the same"], answer: 2, hint: "Only one thing changes the period.", explain: "The period depends on the length of the string, not on the weight." },
-      { q: "Why were pendulums used in clocks?", choices: ["They are very colourful", "They keep a very steady rhythm", "They never need winding"], answer: 1, hint: "A clock must tick at the same speed all day.", explain: "Each swing takes the same time, so a pendulum keeps steady time." },
-      { q: "Waves keep arriving in time with a boat's rocking. What happens?", choices: ["The boat rocks more and more", "The boat stops rocking", "The boat sinks straight away"], answer: 0, hint: "Think of pushing a swing at just the right moment.", explain: "Each wave adds a push in time with the rocking, so the rocking grows bigger and bigger." }
+      { q: "What does the word 'plankton' mean?", choices: ["Giants", "Swimmers", "Drifters"], answer: 2, hint: "They go where the currents take them.", explain: "Plankton comes from a Greek word meaning wanderer or drifter." },
+      { q: "What do phytoplankton need to make their food?", choices: ["Sunlight", "Darkness", "Sand"], answer: 0, hint: "Like plants.", explain: "Phytoplankton use sunlight to make food, just as plants do." },
+      { q: "About how much of the oxygen made on Earth comes from phytoplankton?", choices: ["None", "About half", "Exactly 1%"], answer: 1, hint: "It's a lot!", explain: "Phytoplankton make about half of the oxygen produced on Earth." },
+      { q: "Why is a big jellyfish counted as plankton?", choices: ["It drifts with the currents", "It's tiny", "It makes food from sunlight"], answer: 0, hint: "Plankton means drifter.", explain: "Plankton are drifters, and jellyfish drift with the currents, however big they are." },
+      { q: "What does the blue whale eat?", choices: ["Sharks", "Krill", "Seaweed"], answer: 1, hint: "Tiny shrimp-like animals.", explain: "The biggest animal ever eats some of the smallest: krill." }
     ]
-  },
+  }),
 
   // ───────────── Island 6: Whale Bay (about age 11–12) ─────────────
-  {
-    id: 'p6-sea-speed-race',
-    subject: 'physics',
-    floor: 6,
-    realm: 'sea',
-    title: "Sea Speed Race",
-    topic: 'speed',
-    topicName: 'Speed, distance and time',
-    blurb: "Race a sailfish against a sea turtle: distance = speed × time.",
+  lesson('ocean6-sea-whale-journeys', 6, "Whale Journeys Across the Oceans", 'whale-migration', 'Whale migrations', "Feed in the cold, have calves in the warm: follow the whales' great journeys.", ['maphunt', 'timeline'], {
     reading: [
-      { title: "What is speed?", emoji: '🏁', text: "Speed tells you how far something goes in a certain time. A speed of 3 m/s means 3 metres every second." },
-      { title: "The formula", emoji: '🧮', text: "Distance = speed × time. Speed = distance ÷ time. Time = distance ÷ speed. If you know two of them, you can find the third." },
-      { title: "Fast and slow swimmers", emoji: '🐟', text: "Sailfish are often called the fastest fish in the sea, and they can dash at several metres per second. A sea turtle usually cruises much more slowly, at about 1 m/s or less." },
-      { title: "Knots at sea", emoji: '⛵', text: "At sea, speed is often measured in knots. 1 knot is 1 nautical mile (1,852 m) per hour, which is about 0.5 m/s." }
+      card("Whales are mammals", '🐋', "Whales breathe air, are warm-blooded and feed their babies milk. The blue whale is the biggest animal that has ever lived, up to about 30 metres long."),
+      card("Long migrations", '🗺️', "Many whales travel between cold polar waters, where they feast in summer, and warm tropical waters, where they have their calves in winter."),
+      card("Record travellers", '🏅', "Grey whales swim about 16,000 to 20,000 km on each round trip between the Arctic seas near Alaska and the warm lagoons of Mexico. Humpbacks travel thousands of kilometres too."),
+      card("Songs in the sea", '🎶', "Male humpback whales sing long, changing songs. Sound travels far and fast in water, so whales can hear each other across huge distances.")
     ],
-    sim: {
-      id: 'race',
-      predict: {
-        q: "In the lab, cart A (the turtle) goes at 3 m/s and cart B (the sailfish) at 6 m/s. They race for 4 seconds. How far does cart A travel?",
-        choices: ["24 metres", "12 metres", "7 metres"],
-        answer: 1,
-        explain: "Distance = speed × time = 3 m/s × 4 s = 12 metres. Cart B, twice as fast, goes 6 × 4 = 24 metres."
-      }
+    maphunt: {
+      q: "Follow the whales on their great journeys!",
+      map: 'world',
+      clues: [
+        { q: "Humpbacks feast on krill in the icy waters around Antarctica. Which ocean?", region: 'southern', hint: "The ocean that circles Antarctica." },
+        { q: "North Pacific humpbacks have their calves in the warm sea near Hawaiʻi. Which ocean?", region: 'pacific', hint: "The biggest ocean." },
+        { q: "Grey whales give birth in the warm lagoons of Mexico. Which continent?", region: 'north-america', hint: "Mexico is at the south of this continent." },
+        { q: "North Atlantic humpbacks breed in the warm Caribbean Sea. Which ocean is it part of?", region: 'atlantic', hint: "Between the Americas and Africa." },
+        { q: "Bowhead whales live all year in the icy sea at the top of the world. Where?", region: 'arctic', hint: "Right at the top of the map." },
+        { q: "Blue whales gather off Sri Lanka in this warm ocean. Tap it!", region: 'indian', hint: "South of India." }
+      ]
+    },
+    timeline: {
+      title: "Whales and people",
+      events: [
+        { label: "Countries set up the International Whaling Commission", year: 1946, when: "1946" },
+        { label: "A record of humpback whale songs amazes the world", year: 1970, when: "1970" },
+        { label: "Whale greetings are sent into space on the Voyager spacecraft's Golden Record", year: 1977, when: "1977" },
+        { label: "A worldwide pause on hunting whales for sale begins", year: 1986, when: "1986" }
+      ]
     },
     quiz: [
-      { q: "A dolphin swims at 5 m/s for 6 seconds. How far does it go?", choices: ["11 m", "30 m", "1.2 m"], answer: 1, hint: "Distance = speed × time.", explain: "5 m/s × 6 s = 30 m." },
-      { q: "A boat travels 120 m in 20 seconds. What is its speed?", choices: ["6 m/s", "100 m/s", "2,400 m/s"], answer: 0, hint: "Speed = distance ÷ time.", explain: "120 m ÷ 20 s = 6 m/s." },
-      { q: "A turtle swims 40 m at 0.5 m/s. How long does it take?", choices: ["20 s", "40.5 s", "80 s"], answer: 2, hint: "Time = distance ÷ speed.", explain: "40 m ÷ 0.5 m/s = 80 s. At half a metre a second, it takes 2 seconds for each metre." },
-      { q: "Which is faster: a fish that swims 30 m in 10 s, or a crab that walks 2 m in 4 s?", choices: ["The crab", "The fish", "They are the same speed"], answer: 1, hint: "Work out each speed in m/s.", explain: "The fish goes 30 ÷ 10 = 3 m/s. The crab goes 2 ÷ 4 = 0.5 m/s. The fish is faster." },
-      { q: "A ship sails at 10 knots. 1 knot is about 0.5 m/s. About how fast is the ship in m/s?", choices: ["About 5 m/s", "About 20 m/s", "About 10 m/s"], answer: 0, hint: "Multiply 10 by 0.5.", explain: "10 × 0.5 = 5, so the ship goes about 5 m/s." }
+      { q: "Why do whales come up to the surface?", choices: ["To sunbathe", "To find sand", "To breathe air"], answer: 2, hint: "They're mammals.", explain: "Whales breathe air, so they must come up to breathe through their blowholes." },
+      { q: "Why do many whales spend summer in cold polar waters?", choices: ["To feast on plentiful food like krill", "To have their calves", "To sleep"], answer: 0, hint: "Polar seas are rich in krill in summer.", explain: "Cold polar seas burst with food in summer, so whales go there to feed." },
+      { q: "Why do they swim to warm waters in winter?", choices: ["To find more krill", "To give birth and raise their calves", "To escape the noise of ships"], answer: 1, hint: "Newborn calves have little blubber.", explain: "Warm, calm waters are safer for newborn calves, which haven't built up much blubber yet." },
+      { q: "About how far is a grey whale's round trip?", choices: ["About 20 km", "About 16,000 to 20,000 km", "About 2,000,000 km"], answer: 1, hint: "From Alaska to Mexico and back.", explain: "Grey whales swim about 16,000 to 20,000 km on each round trip." },
+      { q: "Which whales are famous for their long, changing songs?", choices: ["Humpback whales", "Bowhead whales", "Sperm whales"], answer: 0, hint: "Their songs were recorded in 1970.", explain: "Male humpback whales sing long, complex songs that change over time." }
     ]
-  },
-  {
-    id: 'p6-sea-streamlined',
-    subject: 'physics',
-    floor: 6,
-    realm: 'sea',
-    title: "Streamlined Shapes",
-    topic: 'drag',
-    topicName: 'Drag in air and water',
-    blurb: "Why are fish, dolphins and submarines smooth and pointed? Drop paper and find out.",
+  }),
+  lesson('ocean6-sea-deep-sea', 6, "Deep-Sea Creatures and Hot Vents", 'deep-sea-life', 'Deep-sea life and hydrothermal vents', "Glowing lures, giant squid, and life that feeds on chemicals instead of sunlight.", ['sort', 'timeline'], {
     reading: [
-      { title: "Drag", emoji: '🌬️', text: "When something moves through air or water, the air or water pushes back on it. This push is called drag; in air it is also called air resistance. It slows moving things down." },
-      { title: "Water is thicker", emoji: '🌊', text: "Water is about 800 times denser than air, so drag in water is much stronger. That is why running through the sea is so much harder than running along the beach." },
-      { title: "Shape matters", emoji: '🐬', text: "A flat, wide shape has to push lots of water or air out of the way, so it feels lots of drag. A smooth, pointed, streamlined shape slips through easily. Dolphins, tuna and submarines are all streamlined." },
-      { title: "Same paper, different shape", emoji: '📄', text: "A flat sheet of paper and a crumpled ball of the same paper weigh the same. Only their shape is different, so any difference in how they fall must come from drag." }
+      card("Life in the dark", '🌑', "The deep sea is dark, cold, and the water presses down very hard. Yet it's full of life, and most animals in the deep open ocean can make their own light."),
+      card("Tricks for the deep", '🎣', "Anglerfish dangle a glowing lure to attract prey. Gulper eels have enormous mouths. Many deep-sea animals are red or black: red light doesn't reach the deep, so red looks black there and hides them."),
+      card("Hot vents", '♨️', "In 1977, scientists in the submarine Alvin found hot springs on the sea floor near the Galápagos Islands, surrounded by giant tube worms, clams and crabs!"),
+      card("Food without sunlight", '⚗️', "At the vents, bacteria make food from chemicals in the hot water instead of from sunlight. This is called chemosynthesis. The giant tube worms live off bacteria growing inside them.")
     ],
-    sim: {
-      id: 'drop',
-      setup: { objects: ['paper', 'crumpled-paper'], air: 'on' },
-      predict: {
-        q: "You drop a flat sheet of paper and a crumpled ball of the same paper at the same time. Which lands first?",
-        choices: ["The flat sheet", "The crumpled ball", "They land together"],
-        answer: 1,
-        explain: "They weigh the same, but the flat sheet is wide, so the air pushes back on it much more. The small, crumpled ball feels less drag and lands first."
-      }
+    sort: {
+      q: "Where does each one's food chain start: with sunlight, or with chemicals from the vents?",
+      groups: [{ id: 'sun', label: "Starts with sunlight", emoji: '☀️' }, { id: 'vent', label: "Starts with vent chemicals", emoji: '♨️' }],
+      items: [
+        { label: "Phytoplankton", emoji: '🌿', group: 'sun' },
+        { label: "Seagrass", emoji: '🌱', group: 'sun' },
+        { label: "Krill eating algae", emoji: '🦐', group: 'sun' },
+        { label: "Sea cucumbers eating 'marine snow'", emoji: '❄️', group: 'sun', hint: "Marine snow is bits of dead plankton sinking from the sunlit water above." },
+        { label: "Giant tube worm", emoji: '🪱', group: 'vent' },
+        { label: "Vent bacteria", emoji: '🦠', group: 'vent' },
+        { label: "Yeti crab", emoji: '🦀', group: 'vent', hint: "Yeti crabs grow bacteria on their hairy arms, near the vents, and eat them." },
+        { label: "Vent mussels", emoji: '🦪', group: 'vent' }
+      ]
+    },
+    timeline: {
+      title: "Exploring the deep",
+      events: [
+        { label: "William Beebe and Otis Barton dive 923 m in a steel ball, the bathysphere", year: 1934, when: "1934" },
+        { label: "The Trieste reaches the bottom of the Challenger Deep", year: 1960, when: "1960" },
+        { label: "Alvin's scientists find hot vents full of life", year: 1977, when: "1977" },
+        { label: "Japanese scientists take the first photos of a living giant squid in the wild", year: 2004, when: "2004" },
+        { label: "James Cameron dives alone to the Challenger Deep", year: 2012, when: "2012" }
+      ]
     },
     quiz: [
-      { q: "What is drag?", choices: ["A push from air or water that slows a moving thing", "A pull from a magnet", "A kind of fishing net"], answer: 0, hint: "You feel it when you wade through the sea.", explain: "Drag is the push from air or water that acts against a moving object and slows it down." },
-      { q: "Why is it harder to run through the sea than along the sand?", choices: ["The sea is uphill", "Water is much denser than air, so the drag is much stronger", "The sand pushes you forward"], answer: 1, hint: "Compare water and air.", explain: "Water is about 800 times denser than air, so it pushes back much harder." },
-      { q: "Which shape slips through water most easily?", choices: ["A flat board facing forward", "A wide open umbrella", "A smooth, pointed shape like a dolphin"], answer: 2, hint: "Think of the fastest swimmers.", explain: "A smooth, pointed, streamlined shape has the least drag." },
-      { q: "A flat sheet and a crumpled ball of the same paper weigh the same. Why does the ball land first?", choices: ["It is heavier", "Its shape gives it less drag", "Gravity pulls it harder"], answer: 1, hint: "Only the shape is different.", explain: "Both weigh the same and gravity pulls them the same. The ball's small shape gives it much less drag." },
-      { q: "A diver spreads her arms and legs out wide. What happens to the drag on her?", choices: ["It goes up", "It goes down", "It stays the same"], answer: 0, hint: "Is she more streamlined or less?", explain: "Spreading out makes her wider and less streamlined, so the water pushes back harder: more drag." }
+      { q: "Why are many deep-sea animals red?", choices: ["They're sunburnt", "Red light doesn't reach the deep, so red looks black and hides them", "Red keeps them warm"], answer: 1, hint: "What colours of light reach the deep sea?", explain: "Red light is soaked up near the surface, so in the deep a red animal looks black and is hard to see." },
+      { q: "What does an anglerfish use its glowing lure for?", choices: ["To attract prey", "To read", "To keep warm"], answer: 0, hint: "Like a fishing rod.", explain: "Small animals swim toward the light, right into the anglerfish's mouth." },
+      { q: "What did Alvin's scientists find in 1977?", choices: ["A sunken city", "A new continent", "Hot vents full of life on the sea floor"], answer: 2, hint: "Near the Galápagos Islands.", explain: "They found hot springs on the sea floor, crowded with tube worms, clams and crabs." },
+      { q: "What is chemosynthesis?", choices: ["Making food from chemicals instead of sunlight", "Making light", "Swimming very fast"], answer: 0, hint: "'Chemo' means chemicals.", explain: "Chemosynthesis is making food from chemicals, as vent bacteria do." },
+      { q: "Who took the first photos of a living giant squid in the wild, in 2004?", choices: ["Jacques Cousteau", "Japanese scientists Tsunemi Kubodera and Kyoichi Mori", "Charles Darwin"], answer: 1, hint: "It was in the 21st century.", explain: "Tsunemi Kubodera and Kyoichi Mori photographed a giant squid deep off Japan's Ogasawara Islands in 2004." }
     ]
-  },
+  }),
 
   // ───────────── Island 7: Deep Blue Station (about age 12–13) ─────────────
-  {
-    id: 'p7-sea-tides',
-    subject: 'physics',
-    floor: 7,
-    realm: 'sea',
-    title: "The Moon and the Tides",
-    topic: 'tides',
-    topicName: 'Tides and the Moon',
-    blurb: "Launch a moon into orbit, then see how the real Moon pulls the sea up and down.",
+  lesson('ocean7-sea-ice-sea-level', 7, "Sea Ice, Ice Sheets and Rising Seas", 'sea-level-ice', 'Sea ice, land ice and sea level', "Which melting ice raises the sea, which doesn't, and why the seas are rising.", ['experiment', 'sort'], {
     reading: [
-      { title: "Gravity reaches the sea", emoji: '🌕', text: "The Moon's gravity pulls on everything on Earth, including the oceans. It pulls hardest on the side of the Earth facing it, and least on the far side." },
-      { title: "Two bulges", emoji: '🌊', text: "This difference in pull stretches the oceans into two bulges: one facing the Moon and one on the opposite side. As the Earth spins through both bulges, most coasts get two high tides and two low tides a day, with high tides about 12 hours 25 minutes apart." },
-      { title: "Why the timing shifts", emoji: '🕐', text: "The Moon moves along its orbit while the Earth spins, so the Earth needs about 24 hours 50 minutes to face the Moon again. That is why each high tide comes about 50 minutes later than the day before." },
-      { title: "Spring and neap tides", emoji: '☀️', text: "The Sun raises tides too, but less than half as much as the Moon. When the Sun, Moon and Earth line up, at new moon and full moon, tides are extra big: spring tides. At half moon they partly cancel out: neap tides." }
-    ],
-    sim: {
-      id: 'orbit',
-      predict: {
-        q: "You launch the moon sideways much too fast. What will happen?",
-        choices: ["It crashes into the planet", "It escapes and flies off into space", "It stops still in the sky"],
-        answer: 1,
-        explain: "With too much sideways speed, gravity can bend its path but cannot hold on to it, so it escapes. Our Moon has just the right speed to keep circling the Earth, and its pull keeps the tides going."
-      }
-    },
-    quiz: [
-      { q: "What mainly causes the tides in the ocean?", choices: ["The Moon's gravity", "Wind blowing the water", "Whales swimming"], answer: 0, hint: "Something in the sky pulls on the sea.", explain: "The Moon's gravity, pulling harder on the near side of the Earth than the far side, causes the tides." },
-      { q: "About how many high tides do most coasts get each day?", choices: ["One", "Two", "Six"], answer: 1, hint: "There are two bulges.", explain: "The Earth spins through two bulges of water each day, so most coasts get two high tides." },
-      { q: "High tide is at 9:00 this morning. At about what time will it be tomorrow morning?", choices: ["9:00", "8:10", "9:50"], answer: 2, hint: "Each high tide comes about 50 minutes later than the day before.", explain: "The Earth takes about 24 hours 50 minutes to face the Moon again, so tomorrow's high tide is at about 9:50." },
-      { q: "When are spring tides, the biggest tides, most likely?", choices: ["At half moon", "At new moon and full moon, when the Sun, Moon and Earth line up", "Only in spring"], answer: 1, hint: "Their name has nothing to do with the season.", explain: "When the Sun and Moon pull in a line, their tides add up, giving extra-big spring tides." },
-      { q: "Why doesn't the Moon fall into the Earth?", choices: ["Its sideways speed keeps it falling around the Earth", "There is no gravity in space", "The Sun's light holds it up"], answer: 0, hint: "Remember the moon you launched in the lab.", explain: "The Moon is falling toward the Earth all the time, but its sideways speed carries it around, so it keeps missing: that is an orbit." }
-    ]
-  },
-  {
-    id: 'p7-sea-buoyancy',
-    subject: 'physics',
-    floor: 7,
-    realm: 'sea',
-    title: "Archimedes and the Iceberg",
-    topic: 'buoyancy',
-    topicName: 'Buoyancy and density',
-    blurb: "Why does most of an iceberg hide under water? Use density to predict what floats.",
-    reading: [
-      { title: "Archimedes' principle", emoji: '🛁', text: "Anything in water is pushed up by a force called buoyancy, or upthrust. Archimedes found that this push equals the weight of the water the object pushes aside (displaces)." },
-      { title: "Density decides", emoji: '⚖️', text: "Density is mass ÷ volume. Fresh water has a density of 1 g/cm³. Anything with a lower average density floats; anything higher sinks. Candle wax is about 0.9 g/cm³, so it floats. Glass is about 2.5 g/cm³, so it sinks." },
-      { title: "The tip of the iceberg", emoji: '🧊', text: "Ice has a density of about 0.92 g/cm³, a little less than seawater's 1.03 g/cm³. So an iceberg floats with only about a tenth of it above the surface, and about 90% hidden below." },
-      { title: "Ships and submarines", emoji: '🔱', text: "A steel ship floats because its hull holds lots of air, so its average density is less than water's. A submarine lets water into tanks to sink, and blows them full of air to rise again." }
+      card("Two kinds of ice", '🧊', "Sea ice is frozen seawater, floating on the ocean. Ice sheets and glaciers are ice on land, built from snow piled up over thousands of years. Greenland and Antarctica hold the biggest ice sheets."),
+      card("Floating ice", '🥤', "Floating ice already pushes aside its own weight of water. When it melts, it fills almost exactly that space, so sea level hardly changes, just as a glass of ice and water doesn't overflow as the ice melts."),
+      card("Land ice", '🏔️', "When ice on land melts, or slides into the sea, it adds new water to the ocean, and sea level rises. Warmer water also expands and takes up more room."),
+      card("Rising seas", '📈', "Since 1900, the average sea level has risen about 20 cm, and it's rising faster now: about 4 mm a year. Low coasts and island nations are already preparing.")
     ],
     sim: {
       id: 'float',
-      setup: { items: ['candle-wax', 'glass-marble', 'ice-cube', 'metal-spoon', 'cork', 'apple'] },
-      predict: {
-        q: "Candle wax has a density of about 0.9 g/cm³, and a glass marble about 2.5 g/cm³. Which will float in the tank of fresh water (1 g/cm³)?",
-        choices: ["The glass marble", "Both of them", "The candle wax"],
-        answer: 2,
-        explain: "Only things less dense than the water float. Wax, at 0.9 g/cm³, is less dense than water at 1 g/cm³, so it floats. Glass, at 2.5 g/cm³, sinks."
-      }
+      setup: { items: ['ice-cube', 'stone', 'cork', 'coin'] },
+      predict: { q: "Dr. Splash drops an ice cube into the tank. What will it do?", choices: ["Sink to the bottom", "Float, with most of it under the water", "Float right on top, barely touching the water"], answer: 1, explain: "Ice is a little less dense than water, so it floats with about nine tenths underwater, just like an iceberg. That's where 'the tip of the iceberg' comes from!" }
+    },
+    sort: {
+      q: "If it all melted, would it raise the sea level?",
+      groups: [{ id: 'rise', label: "Raises sea level", emoji: '📈' }, { id: 'same', label: "Hardly changes sea level", emoji: '➖' }],
+      items: [
+        { label: "Greenland's ice sheet", emoji: '🏔️', group: 'rise' },
+        { label: "Antarctica's ice sheet", emoji: '🐧', group: 'rise' },
+        { label: "Mountain glaciers in Alaska", emoji: '⛰️', group: 'rise' },
+        { label: "Arctic sea ice", emoji: '🐻‍❄️', group: 'same', hint: "Sea ice is already floating in the ocean." },
+        { label: "A floating iceberg", emoji: '🧊', group: 'same', hint: "Once an iceberg is floating, it has already pushed the sea up. Melting changes little more." },
+        { label: "Ice cubes in a full glass", emoji: '🥤', group: 'same' },
+        { label: "Sea ice around Antarctica", emoji: '🦭', group: 'same' }
+      ]
     },
     quiz: [
-      { q: "A block has a mass of 60 g and a volume of 100 cm³. What is its density, and does it float in fresh water?", choices: ["0.6 g/cm³, so it floats", "1.67 g/cm³, so it sinks", "6 g/cm³, so it sinks"], answer: 0, hint: "Density = mass ÷ volume.", explain: "60 ÷ 100 = 0.6 g/cm³. That is less than water's 1 g/cm³, so it floats." },
-      { q: "About how much of an iceberg is hidden below the surface?", choices: ["About 10%", "About 50%", "About 90%"], answer: 2, hint: "Ice is only a little less dense than seawater.", explain: "Ice (0.92 g/cm³) is nearly as dense as seawater (1.03 g/cm³), so about 90% of an iceberg is under water." },
-      { q: "A floating boat pushes aside 500 kg of water. Using Archimedes' principle, how much does the boat weigh?", choices: ["5 kg", "500 kg", "50,000 kg"], answer: 1, hint: "A floating object's weight is balanced by the buoyancy.", explain: "When something floats, buoyancy equals its weight, and buoyancy equals the weight of water displaced: 500 kg." },
-      { q: "How does a submarine make itself sink?", choices: ["It lets water into its tanks, so its average density goes up", "It switches its lights off", "It turns its propeller backwards"], answer: 0, hint: "Think about density.", explain: "Filling tanks with water makes the submarine heavier for its size, so its average density rises above the water's and it sinks." },
-      { q: "Why can a steel ship float when a steel spoon sinks?", choices: ["The ship is made of a lighter kind of steel", "The hull holds lots of air, so the ship's average density is less than water's", "The sea is saltier under ships"], answer: 1, hint: "Think about the whole ship, air and all.", explain: "The ship's steel shell surrounds a lot of air, so the ship as a whole is less dense than water. A solid spoon is all steel, so it sinks." }
+      { q: "When floating sea ice melts, what happens to sea level?", choices: ["It rises a lot", "It falls a lot", "It hardly changes"], answer: 2, hint: "Think of the ice in a glass.", explain: "Floating ice already pushes aside its weight of water, so melting it hardly changes the level." },
+      { q: "Which melting would raise sea level?", choices: ["Greenland's ice sheet", "Arctic sea ice", "An ice cube in a drink"], answer: 0, hint: "Which one is on land?", explain: "Greenland's ice sheet sits on land, so its meltwater adds new water to the ocean." },
+      { q: "Besides melting land ice, what else makes the sea rise?", choices: ["Fish growing bigger", "Warmer water expanding", "More boats"], answer: 1, hint: "Water takes up more room when it warms.", explain: "As the ocean warms, its water expands and takes up more room." },
+      { q: "About how much has the average sea level risen since 1900?", choices: ["About 20 m", "Not at all", "About 20 cm"], answer: 2, hint: "About the length of a pencil.", explain: "The average sea level has risen about 20 cm since 1900, and it's rising faster now." },
+      { q: "Why does an iceberg float?", choices: ["Ice is less dense than water", "It's hollow", "The wind holds it up"], answer: 0, hint: "Remember the experiment.", explain: "Ice is less dense than water, so it floats, with most of it below the surface." }
     ]
-  }
+  }),
+  lesson('ocean7-sea-acid-reefs', 7, "Warmer, More Acidic Seas: Coral Reefs in Trouble", 'ocean-acidification-bleaching', 'Ocean warming, acidification and coral bleaching', "Why corals bleach, what extra CO₂ does to seawater, and what helps reefs recover.", ['sort', 'timeline'], {
+    reading: [
+      card("The sea soaks up CO₂", '🫧', "The ocean has soaked up about a quarter of the carbon dioxide (CO₂) people have released by burning coal, oil and gas. That slows global warming, but it changes the sea."),
+      card("More acidic", '🧪', "When CO₂ dissolves in seawater, the water becomes more acidic. Since the 1800s, the ocean's pH has fallen from about 8.2 to about 8.1, which means about 30% more acidic. It makes it harder for corals, oysters and some plankton to build their shells and skeletons."),
+      card("Bleaching", '🤍', "When the water stays too warm for weeks, corals push out the tiny algae living inside them, and turn white. Bleached corals aren't dead yet, but if the heat lasts, they can starve."),
+      card("Hope for reefs", '🌱', "Reefs can recover if the water cools and they're protected from pollution and overfishing. Marine protected areas, cleaner rivers and cutting CO₂ all help.")
+    ],
+    sort: {
+      q: "Does it harm coral reefs, or help them recover?",
+      groups: [{ id: 'harm', label: "Harms reefs", emoji: '⚠️' }, { id: 'help', label: "Helps reefs recover", emoji: '💚' }],
+      items: [
+        { label: "Burning lots of coal, oil and gas", emoji: '🏭', group: 'harm' },
+        { label: "Long marine heatwaves", emoji: '🌡️', group: 'harm' },
+        { label: "Sewage and farm run-off in rivers", emoji: '🚰', group: 'harm' },
+        { label: "Catching too many parrotfish", emoji: '🐠', group: 'harm', hint: "Parrotfish graze on algae that would otherwise smother the corals." },
+        { label: "Dropping anchors on coral", emoji: '⚓', group: 'harm' },
+        { label: "Marine protected areas", emoji: '🛡️', group: 'help' },
+        { label: "Switching to solar and wind power", emoji: '☀️', group: 'help' },
+        { label: "Mooring buoys, so boats don't anchor on reefs", emoji: '🛟', group: 'help' },
+        { label: "Growing coral pieces in nurseries", emoji: '🪴', group: 'help' },
+        { label: "Cleaner rivers", emoji: '🏞️', group: 'help' }
+      ]
+    },
+    timeline: {
+      title: "Watching the ocean change",
+      events: [
+        { label: "HMS Challenger sets off on the first round-the-world ocean science voyage", year: 1872, when: "1872" },
+        { label: "Charles David Keeling begins measuring CO₂ in the air on Mauna Loa, Hawaiʻi", year: 1958, when: "1958" },
+        { label: "Scientists record the first worldwide coral bleaching event", year: 1998, when: "1998" },
+        { label: "Severe bleaching hits the Great Barrier Reef two years in a row", year: 2016, when: "2016–2017" },
+        { label: "Scientists confirm a fourth worldwide coral bleaching event", year: 2024, when: "2024" }
+      ]
+    },
+    quiz: [
+      { q: "What happens when extra CO₂ dissolves in seawater?", choices: ["The water gets saltier", "The water becomes more acidic", "The water turns green"], answer: 1, hint: "The pH goes down.", explain: "Dissolved CO₂ makes seawater more acidic: its pH falls." },
+      { q: "Why is a more acidic sea a problem for oysters and corals?", choices: ["It's harder to build their shells and skeletons", "They get too heavy", "They can't see"], answer: 0, hint: "Shells and coral skeletons are made of calcium carbonate.", explain: "In more acidic water, it's harder to build and keep calcium carbonate shells and skeletons." },
+      { q: "What is coral bleaching?", choices: ["Sand covering the coral", "Painting reefs white", "Corals pushing out their algae and turning white in water that's too warm"], answer: 2, hint: "It happens in marine heatwaves.", explain: "Too-warm water makes corals expel their algae, so they turn white and lose their main food." },
+      { q: "Can a bleached coral recover?", choices: ["Yes, if the water cools in time", "No, never"], answer: 0, hint: "Bleached isn't the same as dead.", explain: "If the water cools soon enough, the algae can return and the coral can recover." },
+      { q: "How do parrotfish help coral reefs?", choices: ["They build the shells", "They graze on algae that would smother the corals", "They warm the water"], answer: 1, hint: "Think of them as the reef's lawnmowers.", explain: "Parrotfish eat algae, keeping space clear for young corals to grow." }
+    ]
+  })
 ];
 
-export const SEA_LESSONS = [...SEA_MATH, ...SEA_HISTORY, ...SEA_PHYSICS];
+export const SEA_LESSONS = [...SEA_MEASURES, ...SEA_GEOGRAPHY, ...SEA_OCEAN];

@@ -403,6 +403,10 @@ export default {
   'sea.quest.math': '¡Ahoy! Los isleños tienen un mar de números por resolver. ¡Hagámoslo juntos, marinero!',
   'sea.quest.history': '¡Acércate! {name} ha navegado desde hace mucho tiempo con una historia del mar para ti.',
   'sea.quest.physics': '¡Oh, burbujas! Descubramos cómo funciona el océano: primero adivina y luego lo probamos.',
+  // Las materias propias de la Laguna (cuando LIVE.sea esté activo); cada lección de Geografía tiene un guía ({name}).
+  'sea.quest.measures': '¡Ahoy! Reglas, balanzas, relojes y monedas: hay mucho que medir en las islas. ¡Resolvámoslo juntos, marinero!',
+  'sea.quest.geography': '¡Acércate! {name} tiene un mapa para compartir y un rincón del mundo que enseñarte.',
+  'sea.quest.ocean': '¡Oh, burbujas! El océano está lleno de misterios. ¡Miremos de cerca, clasifiquemos y descubramos cómo funciona el mar!',
   'sea.building.math': 'Villa de Matemáticas del Mar',
   'sea.building.history': 'Pabellón de los Exploradores',
   'sea.building.physics': 'Laboratorio del Arrecife',

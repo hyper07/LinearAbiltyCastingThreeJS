@@ -33,6 +33,10 @@ export default {
   'sea.hello.math': '¡Ahoy, marinero! Bienvenido a bordo de mi villa. ¿Qué acertijo del mar resolvemos?',
   'sea.hello.history': 'Hola, pequeño. Entra en mi pabellón y te contaré una historia del mar.',
   'sea.hello.physics': '¡Chof! Bienvenido al Laboratorio del Arrecife. ¿Qué probamos hoy?',
+  // Las materias propias de la Laguna (se enseñan cuando LIVE.sea esté activo).
+  'sea.hello.measures': '¡Ahoy, marinero! Bienvenido a mi Villa de las Medidas. ¿Pesamos, medimos y contamos monedas hoy?',
+  'sea.hello.geography': 'Hola, pequeño. Entra en mi Pabellón de los Cartógrafos. ¿Qué rincón del mundo exploramos hoy?',
+  'sea.hello.ocean': '¡Chof! Bienvenido al Laboratorio del Océano. ¿En qué criatura o misterio del mar nos zambullimos hoy?',
   'forest.hello.math': '¡Hola, hola! Bienvenido a mi escuela de la vaina. ¿Qué acertijo resolvemos?',
   'forest.hello.history': 'Bienvenido al Salón de las Raíces, pequeño. ¿Te cuento una historia del bosque?',
   'forest.hello.physics': '¡Croac! Bienvenido al Laboratorio de la Naturaleza. ¿Qué descubrimos hoy?',

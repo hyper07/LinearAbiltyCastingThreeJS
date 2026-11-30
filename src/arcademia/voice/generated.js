@@ -271,11 +271,11 @@ export const GUIDE_CAST = {
   'earth3-forest-soil': 'm1', 'earth3-forest-fossils': 'g', 'earth4-forest-rivers': 'm4', 'earth4-forest-wind': 'w2',
   'earth5-forest-weather-station': 'w0', 'earth5-forest-rock-cycle': 'w2', 'earth6-forest-inside-earth': 'w3', 'earth6-forest-forecast': 'w1',
   'earth7-forest-climate-zones': 'w2', 'earth7-forest-forests-climate': 'w0',
-  // the Lagoon
-  'h1-sea-fishing-village': 'w2', 'h1-sea-rafts-to-ships': 'w0', 'h2-sea-lighthouse-alexandria': 'm2', 'h2-sea-shell-money': 'w1',
-  'h3-sea-pacific-wayfinders': 'm0', 'h3-sea-phoenician-traders': 'm1', 'h4-sea-zheng-he': 'm4', 'h4-sea-compass-and-knots': 'w2',
-  'h5-sea-chartmakers': 'm3', 'h5-sea-harrison-clock': 'm2', 'h6-sea-hms-challenger': 'b', 'h6-sea-mary-anning': 'w1',
-  'h7-sea-trieste-dive': 'm1', 'h7-sea-marie-tharp': 'w0',
+  // the Lagoon (Geography)
+  'geography1-sea-island-map': 'g', 'geography1-sea-compass': 'b', 'geography2-sea-continents-oceans': 'w1', 'geography2-sea-coast-shapes': 'm0',
+  'geography3-sea-korea': 'w3', 'geography3-sea-equator': 'w0', 'geography4-sea-latitude-longitude': 'w2', 'geography4-sea-ports': 'm4',
+  'geography5-sea-wayfinders': 'm0', 'geography5-sea-island-nations': 'w1', 'geography6-sea-time-zones': 'm1', 'geography6-sea-monsoon-roads': 'm2',
+  'geography7-sea-projections': 'w2', 'geography7-sea-borders': 'w0',
   // the desert
   'h1-desert-nile-farmers': 'm0', 'h1-desert-toys-games': 'w1', 'h2-desert-hieroglyphs': 'm3', 'h2-desert-camel-caravans': 'm4',
   'h3-desert-imhotep': 'm2', 'h3-desert-builders-town': 'w2', 'h4-desert-hatshepsut': 'w0', 'h4-desert-petra': 'm1',

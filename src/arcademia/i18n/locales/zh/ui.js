@@ -399,6 +399,10 @@ export default {
   'sea.quest.math': '啊嗬！岛上的朋友们有一大海的数字要解决。我们一起来吧，小水手！',
   'sea.quest.history': '大家快来！{name}从很久以前坐船而来，给你讲一个大海的故事。',
   'sea.quest.physics': '哇，泡泡！我们来看看大海是怎么运转的——先猜一猜，再做实验！',
+  // 潟湖自己的科目（LIVE.sea 打开后）；每节地理课都有一位向导（{name}）。
+  'sea.quest.measures': '啊嗬！尺子、秤、时钟和钱币——岛上有好多东西要测量。我们一起来算一算吧，小水手！',
+  'sea.quest.geography': '大家快来！{name}带来了一张地图，要带你看看世界的一个角落。',
+  'sea.quest.ocean': '哇，泡泡！大海充满了谜题。我们仔细看一看、分一分类，弄明白大海是怎么运转的吧！',
   'sea.building.math': '海洋数学水屋',
   'sea.building.history': '探险家凉亭',
   'sea.building.physics': '珊瑚礁实验室',

@@ -153,7 +153,7 @@ test('cast: the new worlds\' teachers are gentle middle-aged grown-ups; their bo
   const pools = new Set(newer.map((g) => castFor(g, guides.indexOf(g)).pool));
   assert.ok(pools.size <= GUIDE_POOL.length && !pools.has(undefined), 'a small shared pool');
   assert.equal(castFor('guide-h1-long-ago', 0).pool, undefined, 'the mountain\'s guides keep their own clips');
-  for (const [g, who] of [['h4-desert-hatshepsut', /woman/], ['h2-moon-galileo', /\bman\b/], ['h4-moon-katherine-johnson', /woman/], ['h5-castle-hildegard', /woman/], ['h2-moon-sputnik', /girl/], ['h6-sea-hms-challenger', /boy/]]) {
+  for (const [g, who] of [['h4-desert-hatshepsut', /woman/], ['h2-moon-galileo', /\bman\b/], ['h4-moon-katherine-johnson', /woman/], ['h5-castle-hildegard', /woman/], ['h2-moon-sputnik', /girl/], ['geography1-sea-compass', /boy/]]) {
     for (const index of [3, 40, 77]) assert.match(castFor(`guide-${g}`, index).design, who, `${g} sounds like who they are`);
   }
 });

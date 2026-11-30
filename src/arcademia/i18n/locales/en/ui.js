@@ -420,6 +420,10 @@ export default {
   'sea.quest.math': 'Ahoy! The islanders have a sea of numbers to sort out. Let\'s solve it together, sailor!',
   'sea.quest.history': 'Gather round! {name} has sailed in from long ago with a story of the sea for you.',
   'sea.quest.physics': 'Ooh, bubbles! Let\'s find out how the ocean works: guess first, then we test it!',
+  // The Lagoon's own subjects (taught once LIVE.sea is on); every Geography lesson has a guide ({name}).
+  'sea.quest.measures': 'Ahoy! Rulers, scales, clocks and coins: there\'s lots to measure on the islands. Let\'s work it out together, sailor!',
+  'sea.quest.geography': 'Gather round! {name} has a map to share and a corner of the world to show you.',
+  'sea.quest.ocean': 'Ooh, bubbles! The ocean is full of mysteries. Let\'s look closely, sort them out and find out how the sea works!',
   'sea.building.math': 'Sea Math Villa',
   'sea.building.history': 'Explorers\' Pavilion',
   'sea.building.physics': 'Reef Lab',
