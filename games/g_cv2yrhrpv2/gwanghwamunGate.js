@@ -233,8 +233,13 @@ function project(mesh, size, roof) {
   mesh.geometry = geo;
 }
 
-/** The gate: a group at once (`scale` × the model's 27 m-wide front), the model in it as soon as it has come. */
-export function gwanghwamunGate({ scale = 1 } = {}) {
+/**
+ * The gate: a group at once (`scale` × the model's 27 m-wide front), the model in it as soon as it has come.
+ * `lit`: the list of materials the game glows after dark (skyline.js sets their emissiveIntensity with the
+ * night) — the gate's go in as the model arrives: floodlit, each in its own colour (the stone by its own
+ * texture), as the real gate is.
+ */
+export function gwanghwamunGate({ scale = 1, lit = [] } = {}) {
   const g = new THREE.Group();
   g.name = 'Gwanghwamun';
   model().then((scene) => {
@@ -296,18 +301,29 @@ export function gwanghwamunGate({ scale = 1 } = {}) {
     if (sign && typeof document !== 'undefined') {
       const box = new THREE.Box3().setFromObject(sign);
       const c = box.getCenter(new THREE.Vector3());
-      const board = new THREE.Mesh(new THREE.PlaneGeometry(box.max.x - box.min.x, box.max.z - box.min.z), new THREE.MeshStandardMaterial({ map: signTexture(), roughness: 0.7, metalness: 0 }));
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(box.max.x - box.min.x, box.max.z - box.min.z), (() => { const t = signTexture(); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.7, metalness: 0, emissive: '#fff0d0', emissiveMap: t, emissiveIntensity: 0 }); })());
       board.rotation.x = Math.PI / 2; // faces −Y, its up is +Z, its right is +x: not mirrored
       board.position.set(c.x, box.min.y - 0.01, c.z);
       board.castShadow = false;
       m.add(board);
     }
     if (surfaces) {
-      const band = new THREE.Mesh(new THREE.PlaneGeometry(17.6, 0.5), new THREE.MeshStandardMaterial({ map: bandTexture(), roughness: 0.8, metalness: 0 }));
+      const band = new THREE.Mesh(new THREE.PlaneGeometry(17.6, 0.5), (() => { const t = bandTexture(); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, metalness: 0, emissive: '#ffe8c0', emissiveMap: t, emissiveIntensity: 0 }); })());
       band.rotation.x = Math.PI / 2; // (faces −Y like the board)
       band.position.set(0, -3.03, 4.65); // the pavilion platform's front face is y = −3, its top z 4.9
       m.add(band);
     }
+    // after dark: each material glows in its own colour (and by its own texture): a floodlit gate
+    const seen = new Set();
+    m.traverse((o) => {
+      const mat = o.isMesh && o.material;
+      if (!mat || seen.has(mat) || !mat.emissive) return;
+      seen.add(mat);
+      mat.emissive.copy(mat.color).lerp(new THREE.Color(0xffe2b0), 0.35);
+      if (mat.map) mat.emissiveMap = mat.map;
+      mat.needsUpdate = true;
+      lit.push(mat);
+    });
     // Z-up → Y-up, its front (−Y) to +z
     m.rotation.x = -Math.PI / 2;
     m.scale.setScalar(scale);

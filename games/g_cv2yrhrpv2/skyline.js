@@ -792,7 +792,8 @@ function palace(l, ground) {
   const base = ground(l.x, l.z);
   // the gate: the user's model (gwanghwamunGate.js, a .glb) — its granite front with three arched gateways and
   // their doors, the two-tier pavilion of red columns and painted beams under swept roofs — facing south
-  const gate = gwanghwamunGate({ scale: GATE_SCALE });
+  const lit = [m.walls, m.under]; // (what glows after dark: the gate's materials join as its model arrives)
+  const gate = gwanghwamunGate({ scale: GATE_SCALE, lit });
   gate.position.set(l.gate.x - l.x, ground(l.gate.x, l.gate.z) - base, l.gate.z - l.z);
   // the throne hall on its terrace
   const hallG = new THREE.Group();
@@ -814,7 +815,8 @@ function palace(l, ground) {
     { obj: gate, x: l.gate.x, z: l.gate.z, foot: [13.4 * GATE_SCALE, 6 * GATE_SCALE] },
     { obj: hallG, x: l.hall.x, z: l.hall.z, foot: [25, 20] }
   ];
-  return { group: g, mats: [], base: [], lit: [m.walls, m.under, ...courts.mats], fogged: true, parts };
+  lit.push(...courts.mats);
+  return { group: g, mats: [], base: [], lit, fogged: true, parts };
 }
 
 /**

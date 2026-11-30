@@ -154,17 +154,18 @@ function floor(g, mat, origin, y, [x0, x1, z0, z1], { up = 0.3, step = 6, per = 
 /**
  * The palace's courts, as a group in the landmark's frame. `kit`: skyline.js's hanok kit (roofOn, storey,
  * stoneBox, wallBox, canvasTex), `m` its shared materials, `ground(x, z)` the land, `base` the ground at
- * the group's origin `origin` ({ x, z }). Returns { group, mats } (`mats`: what glows at night).
+ * the group's origin `origin` ({ x, z }). Returns { group, mats } (`mats`: what glows at night — all of them).
  */
 export function palaceCourts({ kit, m, ground, origin, base }) {
   const { roofOn, storey, stoneBox, canvasTex } = kit;
   const tex = textures(canvasTex);
   const mats = {
-    paving: new THREE.MeshLambertMaterial({ map: tex.paving }),
-    path: new THREE.MeshLambertMaterial({ map: tex.path }),
-    plaster: new THREE.MeshLambertMaterial({ map: tex.plaster }),
-    corridor: new THREE.MeshLambertMaterial({ map: tex.corridor, emissive: '#ffcf8a', emissiveIntensity: 0 }),
-    water: new THREE.MeshLambertMaterial({ color: '#5b8ea8' })
+    // (each glows a little after dark, by its own texture: the courts are lit, paving and walls and all)
+    paving: new THREE.MeshLambertMaterial({ map: tex.paving, emissive: '#7a6a52', emissiveMap: tex.paving, emissiveIntensity: 0 }),
+    path: new THREE.MeshLambertMaterial({ map: tex.path, emissive: '#7a6a52', emissiveMap: tex.path, emissiveIntensity: 0 }),
+    plaster: new THREE.MeshLambertMaterial({ map: tex.plaster, emissive: '#c8b898', emissiveMap: tex.plaster, emissiveIntensity: 0 }),
+    corridor: new THREE.MeshLambertMaterial({ map: tex.corridor, emissive: '#ffcf8a', emissiveMap: tex.corridor, emissiveIntensity: 0 }),
+    water: new THREE.MeshLambertMaterial({ color: '#5b8ea8', emissive: '#1d3d55', emissiveIntensity: 0 })
   };
   const g = new THREE.Group();
   g.name = 'PalaceCourts';
@@ -346,5 +347,5 @@ export function palaceCourts({ kit, m, ground, origin, base }) {
   run(S.west + 4, L.north, S.east - 4, L.north, 60);
 
   mergeStatic(g);
-  return { group: g, mats: [mats.corridor] };
+  return { group: g, mats: Object.values(mats) };
 }
