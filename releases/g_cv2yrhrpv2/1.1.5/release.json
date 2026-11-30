@@ -1,0 +1,97 @@
+{
+  "format": 1,
+  "code": "g_cv2yrhrpv2",
+  "id": "official:seoul",
+  "slug": "kickrani",
+  "title": "Kickrani",
+  "version": "1.1.5",
+  "api": 1,
+  "date": "2026-11-30T22:03:54.719Z",
+  "deployedBy": "kibaek (cli)",
+  "notes": "Gwanghwamun Gate from the new model (textured granite, roof tiles, vermilion doors, the 光化門 signboard, floodlit at night); Gyeongbokgung's axis behind it: south wall, Geumcheon and its bridge, Heungnyemun, Geunjeongmun, paved yards, corridors, stone path; wall-texture fix",
+  "previous": "1.1.4",
+  "source": {
+    "mode": "commit",
+    "base": "81144f3db9d35c407c0e4817502ab0c490ff4d01",
+    "picks": [],
+    "head": "387a74d40700fc63188529677ac45d0b15b039a5"
+  },
+  "added": [
+    {
+      "hash": "81144f3db9d35c407c0e4817502ab0c490ff4d01",
+      "subject": "Kickrani draft: the gate and the palace courts are floodlit after dark — each material glows in its own colour",
+      "author": "Kibaek Kim",
+      "date": "2026-11-30T17:03:06-05:00"
+    },
+    {
+      "hash": "4c6f973bfebeb2b07b4391c527475121d28580fb",
+      "subject": "Kickrani draft: wallBox's texture runs along the wall — the corridors' windows and the throne hall's lattice doors show",
+      "author": "Kibaek Kim",
+      "date": "2026-11-30T16:45:29-05:00"
+    },
+    {
+      "hash": "3e9f729de5b2be6e5eef9e6fa1d7f48ce80fff09",
+      "subject": "Kickrani draft: Gyeongbokgung's axis behind Gwanghwamun — south wall, Geumcheon and Yeongjegyo, Heungnyemun, Geunjeongmun, paved yards, corridors, stone path",
+      "author": "Kibaek Kim",
+      "date": "2026-11-30T16:43:10-05:00"
+    },
+    {
+      "hash": "c169ce1cf9232059d21cee7c410b22f432b1e64f",
+      "subject": "Kickrani draft: Gwanghwamun Gate colours and band after the real gate — white granite, vermilion doors, near-black tiles, green eave undersides, dark panel band",
+      "author": "Kibaek Kim",
+      "date": "2026-11-30T16:30:05-05:00"
+    },
+    {
+      "hash": "93d00ca5a665a3e3df09896552137508d0bd2e6b",
+      "subject": "Kickrani draft: Gwanghwamun Gate gets granite courses, roof tiles, door planks and the 光化門 signboard — textures drawn at load, UVs made in code",
+      "author": "Kibaek Kim",
+      "date": "2026-11-30T14:49:01-05:00"
+    },
+    {
+      "hash": "4e8d8973235af904d127c5488c5c53b017ede2bc",
+      "subject": "Kickrani draft: gate notes name the corrected model",
+      "author": "Kibaek Kim",
+      "date": "2026-11-30T12:28:12-05:00"
+    },
+    {
+      "hash": "18798b971ef4cc4015db58ce9835413567f466be",
+      "subject": "Kickrani draft: Gwanghwamun Gate is the user's gwanghwamun_threejs.glb",
+      "author": "Kibaek Kim",
+      "date": "2026-11-30T12:17:14-05:00"
+    },
+    {
+      "hash": "2cb64d6e3781e07296603ffc83a7c478cc1138be",
+      "subject": "Kickrani draft: Gwanghwamun Gate is the user's gwanghwamun.js — three arched gateways, the palace walls either side, the 光化門 signboard",
+      "author": "Kibaek Kim",
+      "date": "2026-11-30T12:08:07-05:00"
+    }
+  ],
+  "entry": "game.js",
+  "css": [
+    "game.css"
+  ],
+  "files": [
+    {
+      "path": "game.css",
+      "bytes": 2345290,
+      "sha256": "f7327f926155d289f3b8ab147165b9f0d4e43caad47508152769a87f03442717"
+    },
+    {
+      "path": "game.js",
+      "bytes": 1999364,
+      "sha256": "dde67a5466bb83679afa9fcefce61817e66d0e6b869646355dd8026806e3f758"
+    }
+  ],
+  "builtWith": {
+    "node": "v26.7.0",
+    "vite": "8.1.5"
+  },
+  "checks": {
+    "tests": {
+      "ok": true,
+      "files": 36
+    },
+    "smoke": null,
+    "forced": false
+  }
+}
