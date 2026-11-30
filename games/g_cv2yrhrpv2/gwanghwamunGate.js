@@ -3,9 +3,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeStatic } from './drawcost.js';
 
 /**
- * Gwanghwamun Gate (광화문): the user's own model (gwanghwamun_threejs.glb at the repo root, copied to
+ * Gwanghwamun Gate (광화문): the user's own model (gwanghwamun_threejs_corrected.glb at the repo root, copied to
  * public/models/landmarks/gwanghwamun.glb) — the granite front with its three arched gateways and doors, the
- * two-tier pavilion, its roofs and painted beams, the forecourt in front. Its 478 parts in 14 plain colours,
+ * two-tier pavilion, its roofs and painted beams, the forecourt in front. Its 438 parts in 14 plain colours,
  * no textures, 9,000 triangles.
  *
  * It was written Z-up (trimesh), its front toward −Y: stood up here (−90° about X), so its front faces +z —
