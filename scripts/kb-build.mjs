@@ -60,8 +60,15 @@ const code = (file, kind, from, extra = []) => {
 };
 // 3dviz kits that have no blueprint record (shared helpers, primitives, layout) and its rigs.
 const known = new Set(records.map((r) => r.code).filter(Boolean));
-for (const file of walk('vendor/3dviz/kits')) if (file.endsWith('.js') && !known.has(file)) code(file, 'kit-code', '3dviz', ['three', 'procedural', file.split('/')[3] ?? 'kit']);
+for (const file of walk('vendor/3dviz/kits')) if (file.endsWith('.js') && !known.has(file) && !file.includes('/_harness/')) code(file, 'kit-code', '3dviz', ['three', 'procedural', file.split('/')[3] ?? 'kit']);
 for (const file of walk('vendor/3dviz/rigs')) if (file.endsWith('.js')) code(file, 'rig', '3dviz', ['three', 'camera', 'lighting', 'post']);
+// 3dviz method guides and review checklists (the `3dviz` skill reads them).
+for (const file of walk('vendor/3dviz/references').concat(walk('vendor/3dviz/checklists'))) {
+  if (!file.endsWith('.md')) continue;
+  const text = readFileSync(path.join(ROOT, file), 'utf8');
+  const name = path.basename(file, '.md');
+  add({ id: `3dviz.${file.split('/')[2] === 'checklists' ? 'checklist' : 'ref'}.${name}`, kind: 'guide', title: text.match(/^#+\s*(.+)$/m)?.[1] ?? name, summary: text.replace(/^#.*$/gm, '').replace(/[>*_`\[\]]/g, '').replace(/\(([^)]*\.md[^)]*)\)/g, '').slice(0, 300), tags: name.split('-').concat(['3dviz', 'guide', 'skill']), path: file, from: '3dviz' });
+}
 // diorama: shader passes, the cast, water and stage templates (MIT).
 for (const file of walk('vendor/diorama')) {
   if (/\.(m?js)$/.test(file)) code(file, 'template', 'diorama', ['three', 'diorama', 'pixel', 'toon']);

@@ -287,7 +287,7 @@ export default defineConfig(({ mode }) => {
     // Large binary assets (FBX / HDR) live in /public and are served untouched.
     assetsInclude: ['**/*.fbx', '**/*.hdr'],
     // Circuit Lab (apps/) is a separate app with its own dependencies: keep it out of the platform's dep scan.
-    optimizeDeps: { entries: ['**/*.html', '!apps/**'] },
+    optimizeDeps: { entries: ['**/*.html', '!apps/**', '!vendor/**'] },
     plugins: [
       circuitLab(),
       assetLibrary(),
