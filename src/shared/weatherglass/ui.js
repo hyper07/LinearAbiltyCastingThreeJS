@@ -8,7 +8,7 @@ export const TOOLS = [
   { id: 'wind', label: 'Wind', key: '2', desc: 'Sweep across the land to blow' },
   { id: 'cloud', label: 'Cloud', key: '3', desc: 'Press in the sky to condense a cloud' },
   { id: 'fog', label: 'Fog', key: '4', desc: 'Brush mist into the valley' },
-  { id: 'wipe', label: 'Wipe', key: '5', desc: 'Wipe condensation off the glass' },
+  { id: 'wipe', label: 'Wipe', key: '5', desc: 'Wipe the mist off the valley' },
 ];
 
 export const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];

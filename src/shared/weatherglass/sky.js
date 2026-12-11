@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 
-const BOX = { w: 29, h: 16.4, d: 29 };
+
 
 function blobGeometry(r, seed) {
   const geo = new THREE.IcosahedronGeometry(r, 2);
@@ -23,7 +23,7 @@ function blobGeometry(r, seed) {
   return geo;
 }
 
-export function createSky(scene) {
+export function createSky(scene, BOX = { w: 39, h: 25, d: 39 }) {
   const group = new THREE.Group();
   scene.add(group);
 
@@ -100,7 +100,7 @@ export function createSky(scene) {
   for (let i = 0; i < 26; i++) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, transparent: true, depthWrite: false, opacity: 0 }));
     s.scale.setScalar(5 + rnd() * 4);
-    s.position.set((rnd() - 0.5) * 22, 0.8 + rnd() * 1.6, (rnd() - 0.5) * 22);
+    s.position.set((rnd() - 0.5) * 30, 2 + rnd() * 3, (rnd() - 0.5) * 30);
     s.userData.life = 0;
     group.add(s);
     mists.push(s);
@@ -121,7 +121,7 @@ export function createSky(scene) {
     get flash() { return flash; },
     get raining() { return clouds.filter((c) => c.raining > 0.3).length; },
     get storm() { return clouds.filter((c) => c.wet > 0.85).length; },
-    sunAt(elev, azim, radius = 12.5) {
+    sunAt(elev, azim, radius = 16) {
       sun.position.set(Math.cos(azim) * radius * Math.cos(elev), Math.max(0.6, Math.sin(elev) * radius), Math.sin(azim) * radius * Math.cos(elev) * 0.4 - 4);
       return sun.position;
     },
@@ -140,6 +140,11 @@ export function createSky(scene) {
       gustState.dir.set(dirX, 0, dirZ).normalize();
       gusts.visible = true;
       for (const c of clouds) c.vel.addScaledVector(gustState.dir, 1.6);
+    },
+    clearMistAt(x, z, r = 7) {
+      for (const s of mists) {
+        if (s.userData.life > 0 && Math.hypot(s.position.x - x, s.position.z - z) < r) s.userData.life = 0;
+      }
     },
     mistAt(x, z) {
       const s = mists.find((m) => m.userData.life <= 0);

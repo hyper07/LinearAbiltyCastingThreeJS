@@ -183,6 +183,35 @@ export function createTerrain(scene) {
   });
   group.add(pines, blossom, rocks);
 
+  // --- the bears' cave: a dark mouth with a stone arch on the mountain's
+  // south slope, and a path of stones leading down from it ---
+  const CAVE = { x: -3.2, z: -0.6 };
+  const caveY = heightAt(CAVE.x, CAVE.z);
+  const stone = new THREE.MeshStandardMaterial({ color: 0x6a5a48, flatShading: true, roughness: 1 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x241a12, roughness: 1 });
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(1.15, 14, 10), dark);
+  mouth.scale.set(1, 0.82, 0.7);
+  mouth.position.set(CAVE.x, caveY + 0.5, CAVE.z + 0.55);
+  group.add(mouth);
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.3, 8, 14, Math.PI), stone);
+  arch.position.set(CAVE.x, caveY + 0.42, CAVE.z + 0.62);
+  arch.castShadow = true;
+  group.add(arch);
+  for (const sx of [-1.2, 1.2]) {
+    const jamb = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.9, 8), stone);
+    jamb.position.set(CAVE.x + sx, caveY + 0.1, CAVE.z + 0.62);
+    jamb.castShadow = true;
+    group.add(jamb);
+  }
+  for (let i = 0; i < 5; i++) {
+    const s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.34 - i * 0.03, 0), stone);
+    const t = i / 4;
+    s.position.set(CAVE.x + 0.4 + t * 2.6, heightAt(CAVE.x + 0.4 + t * 2.6, CAVE.z + 1.4 + t * 2.2) + 0.1, CAVE.z + 1.4 + t * 2.2);
+    s.rotation.set(i, i * 2, 0);
+    s.castShadow = true;
+    group.add(s);
+  }
+
   // --- seasonal repaint: grass, blossom and pine colour from the tables ---
   const col = new THREE.Color();
   function applySeason(t) {
@@ -196,7 +225,8 @@ export function createTerrain(scene) {
       // rock on the steep and high, sand at the water's edge, snow in winter
       const rock = smooth(2.6, 4.2, h);
       r = mix(r, 0.48, rock); g = mix(g, 0.45, rock); b = mix(b, 0.42, rock);
-      const sand = smooth(0.5, 0.12, h);
+      const waterNear = Math.min(distToRiver(x, z), Math.hypot(x - LAKE.x, z - LAKE.z));
+      const sand = smooth(0.5, 0.12, h) * smooth(3.4, 1.2, waterNear);
       r = mix(r, 0.76, sand); g = mix(g, 0.7, sand); b = mix(b, 0.55, sand);
       const snow = smooth(3.6, 4.6, h) * smooth(-0.4, 0.4, t - 3);
       r = mix(r, 0.93, snow); g = mix(g, 0.95, snow); b = mix(b, 0.98, snow);
@@ -218,5 +248,5 @@ export function createTerrain(scene) {
   }
   applySeason(0);
 
-  return { group, applySeason, water: waterMat, fall, lake };
+  return { group, applySeason, water: waterMat, fall, lake, cave: CAVE, caveY };
 }

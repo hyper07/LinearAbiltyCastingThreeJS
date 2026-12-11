@@ -10,9 +10,10 @@
 //   wipe  — wipe condensation off the glass
 
 import * as THREE from 'three';
-import { createTerrain } from './terrain.js';
+import { createTerrain, heightAt } from './terrain.js';
 import { createGlasshouse } from './glasshouse.js';
 import { createSky } from './sky.js';
+import { createAnimals } from './animals.js';
 import { createWeatherAudio } from './audio.js';
 import { createWeatherUI } from './ui.js';
 
@@ -43,9 +44,11 @@ export function startWeatherglass(canvas) {
   scene.add(fill);
 
   const terrain = createTerrain(scene);
-  terrain.group.position.y = 2.2;   // the island stands proud of the base, strata showing
-  const house = createGlasshouse(scene);
+  terrain.group.scale.setScalar(1.3);   // the bigger island
+  terrain.group.position.y = 2.2;       // it stands proud of the base, strata showing
+  const house = createGlasshouse(scene, 40, 26, 40);
   const sky = createSky(scene);
+  const animals = createAnimals(scene, (x, z) => heightAt(x / 1.3, z / 1.3) * 1.3 + 2.2);
   const audio = createWeatherAudio();
 
   // --- weather state ---
@@ -56,15 +59,15 @@ export function startWeatherglass(canvas) {
   let seasonIdx = 0;
 
   // --- camera orbit ---
-  const orbit = { yaw: 0.5, pitch: 0.3, dist: 58 };
+  const orbit = { yaw: 0.5, pitch: 0.3, dist: 74 };
   function applyCamera() {
-    const y = 7 + Math.sin(orbit.pitch) * orbit.dist * 0.5;
+    const y = 9 + Math.sin(orbit.pitch) * orbit.dist * 0.5;
     camera.position.set(
       Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist,
       y,
       Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist
     );
-    camera.lookAt(0, 7, 0);
+    camera.lookAt(0, 9, 0);
   }
   applyCamera();
 
@@ -140,8 +143,8 @@ export function startWeatherglass(canvas) {
       planeY.set(new THREE.Vector3(0, 1, 0), -1.2);
       if (ray.ray.intersectPlane(planeY, hit)) sky.mistAt(hit.x, hit.z);
     } else if (drag.tool === 'wipe') {
-      const ph = ray.intersectObject(house.pane, false);
-      if (ph.length && ph[0].uv) house.wipe(ph[0].uv.x, ph[0].uv.y, 34);
+      planeY.set(new THREE.Vector3(0, 1, 0), -3.2);
+      if (ray.ray.intersectPlane(planeY, hit)) sky.clearMistAt(hit.x, hit.z, 8);
     } else if (drag.orbiting) {
       orbit.yaw -= dx * 0.005;
       orbit.pitch = THREE.MathUtils.clamp(orbit.pitch + dy * 0.004, 0.08, 0.9);
@@ -171,7 +174,7 @@ export function startWeatherglass(canvas) {
 
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    orbit.dist = THREE.MathUtils.clamp(orbit.dist + e.deltaY * 0.03, 34, 84);
+    orbit.dist = THREE.MathUtils.clamp(orbit.dist + e.deltaY * 0.03, 44, 104);
     applyCamera();
   }, { passive: false });
 
@@ -228,11 +231,8 @@ export function startWeatherglass(canvas) {
     // weather: rain raises the fog, sun clears it; the pane regrows
     const raining = sky.raining;
     humidity = THREE.MathUtils.clamp(humidity + raining * dt * 0.05 - day * dt * 0.02, 0.12, 0.95);
-    house.setFog(humidity);
-    house.setFrost(THREE.MathUtils.clamp(1.6 - seasonT > 0 ? (seasonT > 2.6 ? (seasonT - 2.6) / 0.8 : 0) : 0, 0, 1) * (seasonT > 3 ? 1 : seasonT < 0.4 ? 1 - seasonT / 0.4 : 0));
-    house.update(dt);
-
     sky.update(dt, time, windDir);
+    animals.update(dt, time);
     audio.rain(Math.min(1, raining * 0.7));
     audio.wind(0.2 + Math.abs(windDir.x) * 0.3);
 
@@ -273,5 +273,5 @@ export function startWeatherglass(canvas) {
   resize();
 
   $('#badge').textContent = `WebGL2 · three r${THREE.REVISION}`;
-  return { scene, sky, terrain, house, audio, ui };
+  return { scene, sky, terrain, house, animals, audio, ui };
 }
