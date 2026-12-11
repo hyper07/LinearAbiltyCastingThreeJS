@@ -106,7 +106,9 @@ export function startWeatherglass(canvas) {
       }
       return best;
     },
+    onCrackle(c) { if (c.grabbed) audio.zap(c.charge); },
     onStrike(p) {
+      audio.crack(1);
       const d = p.distanceTo(R.camera.position) / K;
       setTimeout(() => audio.thunder(), (0.12 + d * 0.025) * 1000);
       if (waterAt(p.x, p.z) !== null) water.ripple(p.x, p.z, 2);
@@ -301,7 +303,6 @@ export function startWeatherglass(canvas) {
         const dir = new THREE.Vector2(dx, dy).normalize();
         if (speed > 900 && dir.dot(drag.prevDir) < -0.2) {
           c.charge += 0.11;
-          if (c.charge > 0.33) audio.zap?.();
           if (c.charge >= 1) { c.charge = 0.15; clouds.strike(c, R.camera); ui.done('storm'); }
         }
         drag.prevDir.copy(dir);

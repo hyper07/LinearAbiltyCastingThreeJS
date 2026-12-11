@@ -210,8 +210,21 @@ export function createClouds(scene, shared, climate, hooks) {
         const stormy = c.water >= 1 && c.size >= 1.4 ? 1 : 0;
         c.storm += (stormy - c.storm) * Math.min(1, dt * 0.3);
         if (c.storm > 0.6) { c.charge += dt * 0.12 * c.storm; }
+        if (!c.grabbed && c.storm < 0.1) c.charge = Math.max(0, c.charge - dt * 0.035);
+        // a charged cloud crackles: flickers of light inside it, coming faster as the
+        // charge builds, each with a zap when you hold it — then the strike
+        if (c.charge > 0.33 && !c.dissolving) {
+          c.crackleT = (c.crackleT ?? 0) - dt;
+          if (c.crackleT <= 0) {
+            c.crackleT = (0.05 + R() * 0.45) / (0.25 + c.charge * 1.6);
+            c.glow = Math.max(c.glow, (0.3 + R() * 0.7) * c.charge * (c.grabbed ? 1.2 : 0.8));
+            const pf = c.puffs[Math.floor(R() * c.puffs.length)];
+            if (pf) c.glowAt = [pf.x + (R() - 0.5) * pf.r, pf.y - R() * pf.r * 0.5, pf.z + (R() - 0.5) * pf.r];
+            hooks.onCrackle?.(c);
+          }
+        }
         if (c.charge >= 1) { c.charge = 0.15; strike(c, camera); }
-        c.glow = Math.max(0, c.glow - dt * 2.5);
+        c.glow *= Math.exp(-dt * 9);
         // rain rate from the squeeze, the water and the storm; it drains the cloud
         const rate = Math.min(2, c.squeeze * 1.6 + Math.max(0, c.water - 0.85) * 0.8 + c.storm * c.water * 0.8);
         c.rate = rate * c.scale;
@@ -296,7 +309,9 @@ export function createClouds(scene, shared, climate, hooks) {
           u.uLook.value.set(Math.min(1, Math.max(0, c.water - 0.35) * 0.9 + c.squeeze * 0.25), c.storm, 1, c.hover || 0);
           u.uLook2.value.set(Math.min(1, c.scale * 1.2), Math.min(1, (c.rate || 0) * 0.8), sizeU, hi.y);
           u.uCenter.value.set(c.pos.x / K, c.pos.y / K, c.pos.z / K);
-          u.uGlow.value.set(c.pos.x / K, c.pos.y / K, c.pos.z / K, c.glow);
+          // the flicker sits where the crackle is, somewhere inside the cloud
+          const ga = c.glowAt || [0, 0, 0], gs = c.size * K * c.scale;
+          u.uGlow.value.set((c.pos.x + ga[0] * gs * 0.6) / K, (c.pos.y + ga[1] * gs * 0.5) / K, (c.pos.z + ga[2] * gs * 0.6) / K, c.glow);
           lo.subScalar(edge * 1.5); hi.addScalar(edge * 1.5);
           hi.y = Math.min(hi.y, lid + 0.05);
           u.uBoxMin.value.copy(lo); u.uBoxMax.value.copy(hi);

@@ -79,8 +79,10 @@ void main() {
   if (r2 > 1.0) discard;
   vec3 flash = vec3(0.8, 0.85, 1.0) * (exp(-r2 * 30.0) * 2.5 + exp(-r2 * 5.0) * 0.35) * uI.x;
   float n = wgNoise2(vXZ * 26.0 + uSeed * 17.0) * wgNoise2(vXZ * 61.0 - uSeed * 5.0);
-  float emb = smoothstep(0.2, 0.42, n) * exp(-r2 * 7.0) + exp(-r2 * 60.0) * 0.8;
-  vec3 ember = mix(vec3(1.0, 0.16, 0.03), vec3(1.0, 0.62, 0.25), uI.y) * emb * uI.y * 3.0;
+  float emb = smoothstep(0.18, 0.4, n) * exp(-r2 * 4.0) + exp(-r2 * 40.0) * 1.2;
+  // the burn itself: an orange heat that spreads out from the hit, cooling from the rim in
+  float heat = exp(-r2 * 6.0) * smoothstep(0.25, 0.6, wgNoise2(vXZ * 7.0 + uSeed) + 0.35);
+  vec3 ember = mix(vec3(1.0, 0.16, 0.03), vec3(1.0, 0.62, 0.25), uI.y) * (emb * 3.4 + heat * 1.3) * uI.y;
   gl_FragColor = vec4((flash + ember) * (1.0 - r2), 1.0);
 }`;
 
@@ -104,8 +106,9 @@ varying float vHeat; varying vec2 vQ;
 void main() {
   float r2 = dot(vQ, vQ);
   if (r2 > 1.0 || vHeat <= 0.0) discard;
-  vec3 c = mix(vec3(1.0, 0.25, 0.04), vec3(1.0, 0.85, 0.55), vHeat);
-  gl_FragColor = vec4(c * exp(-r2 * 3.0) * vHeat * 3.0, 1.0);
+  // hot sparks are yellow-orange, cooling to deep orange-red; never white
+  vec3 c = mix(vec3(0.9, 0.16, 0.02), vec3(1.0, 0.55, 0.12), vHeat);
+  gl_FragColor = vec4(c * exp(-r2 * 3.0) * vHeat * 1.7, 1.0);
 }`;
 
 export function createLightning(scene, shared) {
@@ -133,13 +136,13 @@ export function createLightning(scene, shared) {
       m.frustumCulled = false; m.renderOrder = 12;
       return m;
     };
-    const flash = glow(0xe8eeff, 5), cloudGlow = glow(0xc8d0ff, 14);
+    const flash = glow(0xe8eeff, 5), cloudGlow = glow(0xc8d0ff, 14), emberGlow = glow(0xff6a1a, 3.2);
     // the scorch: a small grid laid on the ground where it strikes
-    const sg = new THREE.PlaneGeometry(1, 1, 14, 14); sg.rotateX(-Math.PI / 2);
+    const sg = new THREE.PlaneGeometry(1, 1, 22, 22); sg.rotateX(-Math.PI / 2);
     const scorch = new THREE.Mesh(sg, new THREE.ShaderMaterial({ ...add, vertexShader: SCORCH_VERT, fragmentShader: SCORCH_FRAG,
-      uniforms: { uOrigin: { value: new THREE.Vector3() }, uR: { value: 1.3 }, uI: { value: new THREE.Vector2() }, uSeed: { value: 0 } } }));
+      uniforms: { uOrigin: { value: new THREE.Vector3() }, uR: { value: 2.4 }, uI: { value: new THREE.Vector2() }, uSeed: { value: 0 } } }));
     scorch.frustumCulled = false; scorch.renderOrder = 11;
-    const SP = 56;
+    const SP = 90;
     const spg = new THREE.InstancedBufferGeometry();
     spg.setIndex([0, 1, 2, 0, 2, 3]);
     spg.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
@@ -150,11 +153,13 @@ export function createLightning(scene, shared) {
       uniforms: { uOrigin: { value: new THREE.Vector3() }, uAge: { value: 0 }, uPixel: px } }));
     sparks.frustumCulled = false; sparks.renderOrder = 12;
     const light = new THREE.PointLight(0xcfdcff, 0, 60, 1.4);
+    // the orange of the burn lights the ground and rock round it for a while
+    const emberLight = new THREE.PointLight(0xff5a14, 0, 9, 1.6);
     const all = new THREE.Group();
-    all.add(ribbon, flash, cloudGlow, scorch, sparks, light);
+    all.add(ribbon, flash, cloudGlow, emberGlow, scorch, sparks, light, emberLight);
     all.visible = false;
     group.add(all);
-    return { all, g, mat, flash, cloudGlow, scorch, sparks, seeds, light, age: 99, strokes: [0, 0, 0, 0], strength: 1, onGround: true, start: new THREE.Vector3(), end: new THREE.Vector3() };
+    return { all, g, mat, flash, cloudGlow, emberGlow, emberLight, scorch, sparks, seeds, light, age: 99, strokes: [0, 0, 0, 0], strength: 1, onGround: true, start: new THREE.Vector3(), end: new THREE.Vector3() };
   }
   const pool = [makeBolt(), makeBolt()];
 
@@ -213,7 +218,7 @@ export function createLightning(scene, shared) {
 
   // the scorch grid follows the ground it lies on
   function layScorch(b, p) {
-    const sp = b.scorch.geometry.attributes.position, r = 1.3;
+    const sp = b.scorch.geometry.attributes.position, r = 2.4;
     const src = b.scorch.userData.src || (b.scorch.userData.src = Float32Array.from(sp.array));
     for (let i = 0; i < sp.count; i++) {
       const x = p.x + src[i * 3] * 2 * r, z = p.z + src[i * 3 + 2] * 2 * r;
@@ -253,6 +258,8 @@ export function createLightning(scene, shared) {
       b.flash.material.uniforms.uCenter.value.copy(end).add(new THREE.Vector3(0, 0.6, 0));
       b.cloudGlow.material.uniforms.uCenter.value.copy(start).add(new THREE.Vector3(0, 1.5, 0));
       b.light.position.copy(end).add(new THREE.Vector3(0, 2.5, 0));
+      b.emberLight.position.copy(end).add(new THREE.Vector3(0, 0.7, 0));
+      b.emberGlow.material.uniforms.uCenter.value.copy(end).add(new THREE.Vector3(0, 0.35, 0));
       b.all.visible = true;
     },
     /** The brightest flash among the live bolts, 0..1.5. */
@@ -260,7 +267,7 @@ export function createLightning(scene, shared) {
       px.value = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / Math.max(1, innerHeight);
       let flash = 0;
       for (const b of pool) {
-        if (b.age > 7) { b.all.visible = false; continue; }
+        if (b.age > 9) { b.all.visible = false; continue; }
         b.age += dt;
         const { trunk, branch, after } = env(b.age, b);
         const lead = b.age < 0 ? (b.age + 0.075) / 0.075 : 1;
@@ -271,7 +278,11 @@ export function createLightning(scene, shared) {
         b.cloudGlow.material.uniforms.uI.value = (trunk * 0.9 + after * 0.6 + (b.age < 0 ? 0.25 : 0)) * s;
         b.light.intensity = trunk * s * 110;
         // the scorch: the flash, then embers cooling over a few seconds (none on water)
-        const ember = b.onGround && b.age > 0 ? Math.exp(-b.age * 0.5) * Math.min(1, b.age * 8) : 0;
+        const ember = b.onGround && b.age > 0 ? Math.exp(-b.age * 0.38) * Math.min(1, b.age * 8) : 0;
+        // a flicker in the glow, as a fire's
+        const flick = 0.8 + 0.2 * Math.sin(b.age * 31) * Math.sin(b.age * 17.3);
+        b.emberGlow.material.uniforms.uI.value = ember * 0.9 * flick;
+        b.emberLight.intensity = ember * 14 * flick;
         b.scorch.material.uniforms.uI.value.set(trunk * s, ember);
         b.sparks.visible = b.onGround && b.age > 0 && b.age < 1.4;
         b.sparks.material.uniforms.uAge.value = Math.max(0, b.age);

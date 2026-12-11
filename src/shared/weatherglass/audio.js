@@ -5,6 +5,21 @@
 export function createWeatherAudio() {
   let ctx = null, master = null, windGain = null, rainGain = null, burbleGain = null, muted = false;
 
+  let crackles = null;
+  // crackle: mostly silence, struck through with sharp pops that ring for a sample or two
+  function crackleBuffer(seconds) {
+    const len = Math.floor(ctx.sampleRate * seconds);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let v = 0;
+    for (let i = 0; i < len; i++) {
+      if (Math.random() < 0.012) v = (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.5);
+      d[i] = v + (Math.random() * 2 - 1) * 0.04;
+      v *= 0.62;
+    }
+    return buf;
+  }
+
   function noiseBuffer(seconds) {
     const len = Math.floor(ctx.sampleRate * seconds);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -97,6 +112,55 @@ export function createWeatherAudio() {
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       src.connect(bp).connect(hp).connect(g).connect(master);
       src.start(now); src.stop(now + dur + 0.05);
+    },
+    /** The static of a charging cloud: a burst of crackle (sparse sharp pops,
+     * high-passed, a bright peak near 3.8 kHz) over a short electric buzz — zzt. */
+    zap(charge = 0.5) {
+      if (!ctx || muted) return;
+      const now = ctx.currentTime, k = Math.min(1, Math.max(0, charge));
+      const dur = 0.07 + Math.random() * 0.14 * (0.5 + k);
+      if (!crackles) crackles = [0, 1, 2].map(() => crackleBuffer(0.35));
+      const src = ctx.createBufferSource();
+      src.buffer = crackles[Math.floor(Math.random() * 3)];
+      src.playbackRate.value = 0.75 + Math.random() * 0.5;
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1300; hp.Q.value = 0.7;
+      const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 3800 * (0.8 + Math.random() * 0.6); pk.Q.value = 1.2; pk.gain.value = 5;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, now);
+      g.gain.linearRampToValueAtTime(0.2 + 0.35 * k, now + 0.003);
+      g.gain.setTargetAtTime(0, now + dur, 0.04);
+      src.connect(hp).connect(pk).connect(g).connect(master);
+      src.start(now, Math.random() * 0.1); src.stop(now + dur + 0.25);
+      // the buzz: a sawtooth hum that wavers, through a narrow band so it sizzles
+      const o = ctx.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(95 + Math.random() * 70, now);
+      o.frequency.linearRampToValueAtTime(70 + Math.random() * 60, now + dur);
+      const wob = ctx.createOscillator(); wob.frequency.value = 38 + Math.random() * 30;
+      const wg = ctx.createGain(); wg.gain.value = 30; wob.connect(wg).connect(o.frequency);
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800 + Math.random() * 900; bp.Q.value = 2.5;
+      const og = ctx.createGain();
+      og.gain.setValueAtTime(0, now);
+      og.gain.linearRampToValueAtTime(0.05 + 0.08 * k, now + 0.006);
+      og.gain.setTargetAtTime(0, now + dur * 0.8, 0.03);
+      o.connect(bp).connect(og).connect(master);
+      o.start(now); wob.start(now); o.stop(now + dur + 0.2); wob.stop(now + dur + 0.2);
+    },
+    /** The strike itself, before the thunder rolls in: a sharp tearing crack. */
+    crack(strength = 1) {
+      if (!ctx || muted) return;
+      const now = ctx.currentTime;
+      if (!crackles) crackles = [0, 1, 2].map(() => crackleBuffer(0.35));
+      const src = ctx.createBufferSource(); src.buffer = noiseBuffer(0.5);
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 700;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, now);
+      g.gain.linearRampToValueAtTime(0.45 * Math.min(1.3, strength), now + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      src.connect(hp).connect(g).connect(master);
+      src.start(now); src.stop(now + 0.5);
+      const cr = ctx.createBufferSource(); cr.buffer = crackles[0];
+      const cg = ctx.createGain(); cg.gain.setValueAtTime(0.4, now); cg.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      cr.connect(cg).connect(master); cr.start(now); cr.stop(now + 0.35);
     },
     click() {
       if (!ctx) return;
