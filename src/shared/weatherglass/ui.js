@@ -216,3 +216,119 @@ export function createWeatherUI({ audio, state, climate }) {
     },
   };
 }
+
+// ---- the camera pad: a 3×3 pad (zoom, arrows, whole view, turn/move) and named views ----
+const VIEW_LIST = [
+  { id: 'whole', label: 'Whole case' }, { id: 'front', label: 'Front' }, { id: 'top', label: 'From above' },
+  { id: 'back', label: 'Behind' }, { id: 'cabin', label: 'Cabin' }, { id: 'falls', label: 'Waterfall' }, { id: 'lake', label: 'Lake' },
+];
+const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const PAD_ICONS = {
+  in: ic('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M11 8.5v5M8.5 11h5"/>'),
+  out: ic('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M8.5 11h5"/>'),
+  up: ic('<path d="M6 15l6-6 6 6"/>'), down: ic('<path d="M6 9l6 6 6-6"/>'),
+  left: ic('<path d="M15 6l-6 6 6 6"/>'), right: ic('<path d="M9 6l6 6-6 6"/>'),
+  whole: ic('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/>'),
+  turn: ic('<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4h-4"/>'),
+  move: ic('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>'),
+  views: ic('<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.2"/><path d="M8 6l1.5-2h5L16 6"/>'),
+};
+
+export function createCameraPad(rig, { onUse } = {}) {
+  const pad = document.createElement('div');
+  pad.id = 'campad';
+  pad.className = 'panel';
+  pad.innerHTML = `
+    <div class="cp-grid">
+      <button data-h="in" title="Zoom in (+)">${PAD_ICONS.in}</button>
+      <button data-h="up" title="Tilt up (Shift+↑)">${PAD_ICONS.up}</button>
+      <button data-h="out" title="Zoom out (−)">${PAD_ICONS.out}</button>
+      <button data-h="left" title="Turn left (Shift+←)">${PAD_ICONS.left}</button>
+      <button data-view="whole" class="cp-home" title="See the whole case (0)">${PAD_ICONS.whole}</button>
+      <button data-h="right" title="Turn right (Shift+→)">${PAD_ICONS.right}</button>
+      <button class="cp-mode" title="Arrows turn the view — click to make them move it (Alt+arrows move)">${PAD_ICONS.turn}</button>
+      <button data-h="down" title="Tilt down (Shift+↓)">${PAD_ICONS.down}</button>
+      <button class="cp-more" title="Views (V)">${PAD_ICONS.views}</button>
+    </div>
+    <div class="cp-views" hidden>${VIEW_LIST.map((v) => `<button data-view="${v.id}">${v.label}</button>`).join('')}</div>`;
+  document.body.appendChild(pad);
+
+  let mode = 'turn';
+  const modeBtn = pad.querySelector('.cp-mode');
+  const views = pad.querySelector('.cp-views');
+  const MOVES = { turn: { up: 'up', down: 'down', left: 'left', right: 'right' }, move: { up: 'panF', down: 'panB', left: 'panL', right: 'panR' } };
+  const setMode = (m) => {
+    mode = m;
+    modeBtn.innerHTML = PAD_ICONS[m];
+    modeBtn.title = m === 'turn' ? 'Arrows turn the view — click to make them move it (Alt+arrows move)' : 'Arrows move the view — click to make them turn it (Shift+arrows turn)';
+    modeBtn.classList.toggle('on', m === 'move');
+    pad.querySelector('[data-h="up"]').title = m === 'turn' ? 'Tilt up (Shift+↑)' : 'Move back (Alt+↑)';
+    pad.querySelector('[data-h="down"]').title = m === 'turn' ? 'Tilt down (Shift+↓)' : 'Move forward (Alt+↓)';
+  };
+  const markView = () => pad.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === rig.view));
+
+  // hold to keep moving; a quick tap still gives a small step
+  pad.querySelectorAll('[data-h]').forEach((b) => {
+    const id = () => (MOVES[mode][b.dataset.h] || b.dataset.h);
+    let current = null;
+    const stop = () => { if (current) rig.hold(current, false); current = null; b.classList.remove('held'); markView(); };
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      b.setPointerCapture(e.pointerId);
+      current = id();
+      rig.hold(current, true);
+      b.classList.add('held');
+      onUse?.();
+    });
+    b.addEventListener('pointerup', stop);
+    b.addEventListener('pointercancel', stop);
+    b.addEventListener('lostpointercapture', stop);
+  });
+  pad.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.view) {
+      rig.setView(b.dataset.view); onUse?.();
+      if (b.closest('.cp-views')) { views.hidden = true; pad.querySelector('.cp-more').classList.remove('on'); }
+    }
+    if (b === modeBtn) setMode(mode === 'turn' ? 'move' : 'turn');
+    if (b.classList.contains('cp-more')) { views.hidden = !views.hidden; b.classList.toggle('on', !views.hidden); }
+    markView();
+  });
+  pad.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // keys: Shift+arrows turn, Alt+arrows move, + / − zoom, 0 whole case, V next view
+  const keyHold = { ArrowLeft: ['left', 'panL'], ArrowRight: ['right', 'panR'], ArrowUp: ['up', 'panF'], ArrowDown: ['down', 'panB'] };
+  const keyDown = new Map();
+  addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement) return;
+    const pair = keyHold[e.key];
+    if (pair && (e.shiftKey || e.altKey)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const id = e.altKey ? pair[1] : pair[0];
+      keyDown.set(e.key, id);
+      rig.hold(id, true);
+      onUse?.();
+      return;
+    }
+    if (e.key === '+' || e.key === '=') { rig.zoom(0.88); onUse?.(); }
+    else if (e.key === '-' || e.key === '_') { rig.zoom(1 / 0.88); onUse?.(); }
+    else if (e.key === '0') { rig.setView('whole'); onUse?.(); }
+    else if (e.key.toLowerCase() === 'v' && !e.metaKey && !e.ctrlKey) {
+      const i = VIEW_LIST.findIndex((v) => v.id === rig.view);
+      rig.setView(VIEW_LIST[(i + 1) % VIEW_LIST.length].id);
+      onUse?.();
+    } else return;
+    markView();
+  }, true);
+  addEventListener('keyup', (e) => {
+    const id = keyDown.get(e.key);
+    if (id) { rig.hold(id, false); keyDown.delete(e.key); markView(); }
+    if (e.key === 'Shift' || e.key === 'Alt') { for (const v of keyDown.values()) rig.hold(v, false); keyDown.clear(); }
+  });
+  addEventListener('blur', () => { for (const v of keyDown.values()) rig.hold(v, false); keyDown.clear(); });
+  setMode('turn');
+  markView();
+  return { pad, markView };
+}

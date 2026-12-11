@@ -25,7 +25,8 @@ import { createClouds, CLOUD_Y } from './clouds.js';
 import { createFog } from './fog.js';
 import { createLife } from './life.js';
 import { createWeatherAudio } from './audio.js';
-import { createWeatherUI } from './ui.js';
+import { createWeatherUI, createCameraPad } from './ui.js';
+import { createCameraRig } from './camera.js';
 import { LAKE, heightAt, waterAt } from './world.js';
 
 const K = 5.2;
@@ -38,7 +39,7 @@ export function createShared() {
       grassDry: { value: new THREE.Color(0.55, 0.5, 0.25) }, lakeY: { value: LAKE.y }, peakSnow: { value: 0.35 },
       sunAmount: { value: 1 }, wind: { value: new THREE.Vector2(0.8, 0.3) }, windStr: { value: 0.35 },
       glassFrost: { value: 0 }, humidity: { value: 0.45 }, cloudCover: { value: 0.1 }, aurora: { value: 0 }, rainbow: { value: 0 },
-      windowGlow: { value: 0 }, smoke: { value: 0.5 }, field: { value: null }, fieldBox: { value: new THREE.Vector4() }, flash: { value: 0 },
+      windowGlow: { value: 0 }, smoke: { value: 0.5 }, field: { value: null }, fieldBox: { value: new THREE.Vector4() }, flash: { value: 0 }, gold: { value: 0 }, keyI: { value: 1 },
       rainLocal: { value: 0 }, ice: { value: 0 }, night: { value: 0 }, fallsFrozen: { value: 0 },
       pineCol: { value: new THREE.Color(0.11, 0.2, 0.1) }, flowers: { value: 1 }, leafCol: { value: new THREE.Color(0.17, 0.3, 0.08) }, leafAmount: { value: 1 }, blossom: { value: 1 },
       sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(1, 0.95, 0.85) },
@@ -107,28 +108,17 @@ export function startWeatherglass(canvas) {
   });
 
   // ---------- camera ----------
-  const orbit = { yaw: 0.38, pitch: 0.36, dist: 118, target: new THREE.Vector3(0, 10, 0) };
-  const goal = { yaw: orbit.yaw, pitch: orbit.pitch, dist: orbit.dist, target: orbit.target.clone() };
+  const rig = createCameraRig(R.camera);
+  const { orbit, goal } = rig;
   let idle = 0;
   function applyCamera(dt = 1) {
-    const k = Math.min(1, dt * 8);
-    orbit.yaw += (goal.yaw - orbit.yaw) * k;
-    orbit.pitch += (goal.pitch - orbit.pitch) * k;
-    orbit.dist += (goal.dist - orbit.dist) * k;
-    orbit.target.lerp(goal.target, k);
-    R.camera.position.set(
-      orbit.target.x + Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist,
-      orbit.target.y + Math.sin(orbit.pitch) * orbit.dist,
-      orbit.target.z + Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist,
-    );
+    rig.step(dt);
     if (camShake > 0) R.camera.position.add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, 0).multiplyScalar(camShake * 0.6));
-    R.camera.lookAt(orbit.target);
     // the sharp band of the tilt-shift widens as the camera pulls back
     const zoom = THREE.MathUtils.clamp((orbit.dist - 44) / 130, 0, 1);
     R.setTilt(0.47, 0.22 + zoom * 0.08, 5 - zoom * 1.5);
   }
   const snapCamera = () => { orbit.yaw = goal.yaw; orbit.pitch = goal.pitch; orbit.dist = goal.dist; orbit.target.copy(goal.target); applyCamera(); };
-  snapCamera();
 
   // ---------- pointer tools ----------
   const ui = createWeatherUI({ audio, state, climate });
@@ -216,13 +206,13 @@ export function startWeatherglass(canvas) {
     idle = 0;
     const speed = Math.hypot(dx, dy) / dtp;
     if (drag.mode === 'orbit') {
-      goal.yaw -= dx * 0.005;
-      goal.pitch = THREE.MathUtils.clamp(goal.pitch + dy * 0.004, 0.07, 1.35);
+      rig.rotate(-dx * 0.005);
+      rig.tilt(dy * 0.004);
     } else if (drag.mode === 'pan') {
       const s = orbit.dist * 0.0012;
       const right = new THREE.Vector3().setFromMatrixColumn(R.camera.matrixWorld, 0);
       goal.target.addScaledVector(right, -dx * s).add(new THREE.Vector3(0, dy * s, 0));
-      goal.target.set(THREE.MathUtils.clamp(goal.target.x, -26, 26), THREE.MathUtils.clamp(goal.target.y, -2.6, 26), THREE.MathUtils.clamp(goal.target.z, -18, 18));
+      rig.clampGoal(); rig.manual();
     } else if (drag.mode === 'cloud' || drag.mode === 'grow') {
       setRay(e);
       const c = drag.cloud;
@@ -292,7 +282,7 @@ export function startWeatherglass(canvas) {
     setRay(e);
     const c = ui.tool === 'hand' ? clouds.pick(ray.ray) : null;
     if (c) { c.squeeze = Math.min(1.5, c.squeeze + 0.12); ui.done('squeeze'); return; }
-    goal.dist = THREE.MathUtils.clamp(goal.dist * Math.exp(e.deltaY * 0.0011), 44, 177);
+    rig.zoom(Math.exp(e.deltaY * 0.0011));
   }, { passive: false });
 
   // ---------- keys ----------
@@ -302,6 +292,8 @@ export function startWeatherglass(canvas) {
     if (k === 'r') reset();
     if (k === ' ') { state.playing = !state.playing; e.preventDefault(); }
   });
+  // the camera pad: hold to rotate, tilt, zoom, pan; named views; Shift+arrows, +/−, 0 and V
+  createCameraPad(rig, { onUse: () => { idle = 0; audio.start(); } });
   function reset() {
     state.time = (15 * 60 + 14) / 1440;
     state.playing = true;
@@ -350,7 +342,7 @@ export function startWeatherglass(canvas) {
     }
 
     // idle: after a while, the camera drifts on its own
-    if (idle > 30 && !drag.on) { goal.yaw += dt * 0.02; goal.target.y = 10 + Math.sin(time * 0.3) * 0.15; }
+    if (idle > 30 && !drag.on && !rig.holding) goal.yaw += dt * 0.02;
     camShake = Math.max(0, camShake - dt * 2);
     applyCamera(dt);
 
@@ -372,10 +364,12 @@ export function startWeatherglass(canvas) {
     R.render(time);
     if (first) { first = false; document.querySelector('#status')?.classList.add('done'); }
   }
-  function resize() { R.setSize(innerWidth, innerHeight); }
+  function resize() { R.setSize(innerWidth, innerHeight); rig.resize(); }
   addEventListener('resize', resize);
   resize();
+  rig.setView('whole', true);
+  snapCamera();
   frame();
   document.querySelector('#badge').textContent = `WebGL2 · three r${THREE.REVISION}`;
-  return { R, shared, terrain, water, veg, glassCase, sky, cabin, climate, clouds, fog, life, state, orbit: goal, applyCamera: snapCamera, scene: R.scene, ui, reset, clearSkies };
+  return { R, shared, terrain, water, veg, glassCase, sky, cabin, climate, clouds, fog, life, state, orbit: goal, rig, applyCamera: snapCamera, scene: R.scene, ui, reset, clearSkies };
 }

@@ -100,29 +100,63 @@ export function createSky(scene, R, shared) {
   const moonGrab = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
   moon.add(moonGrab);
 
-  // ---- stars: points in the upper case that twinkle ----
+  // ---- stars: a dense field on the back and side walls of the case and in the
+  // air above the land. Each star has a magnitude — most are faint pin-pricks,
+  // a few are bright with a soft halo and a four-point glint — a colour from
+  // blue-white to warm, and scintillates (two beating sines; faint stars more).
   const SR = rng(31);
-  const N = 900;
-  const sp = new Float32Array(N * 3), ss = new Float32Array(N);
+  const N = 1900;
+  const sp = new Float32Array(N * 3), ss = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) {
-    sp.set([(SR() * 2 - 1) * (CASE.X - 1), 18 + SR() * (CASE.TOP - 19), -CASE.Z + 0.6 + SR() * SR() * CASE.Z * 1.2], i * 3);
-    ss[i] = SR();
+    const r = SR();
+    let x, y, z;
+    if (r < 0.55) {            // the back wall
+      x = (SR() * 2 - 1) * (CASE.X - 0.6); y = 7 + Math.pow(SR(), 0.8) * (CASE.TOP - 8); z = -CASE.Z + 0.5;
+    } else if (r < 0.8) {      // the side walls
+      const side = SR() < 0.5 ? -1 : 1;
+      x = side * (CASE.X - 0.5); y = 9 + SR() * (CASE.TOP - 10); z = (SR() * 2 - 1) * (CASE.Z - 0.6);
+    } else {                   // the air high in the case
+      x = (SR() * 2 - 1) * (CASE.X - 1); y = 24 + SR() * (CASE.TOP - 25); z = (SR() * 2 - 1) * (CASE.Z - 1);
+    }
+    sp.set([x, y, z], i * 3);
+    const mag = Math.pow(SR(), 8.0);              // 0 faint … 1 bright, mostly faint
+    ss.set([SR(), mag, SR()], i * 3);             // seed, magnitude, colour
   }
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-  starGeo.setAttribute('aSeed', new THREE.BufferAttribute(ss, 1));
+  starGeo.setAttribute('aStar', new THREE.BufferAttribute(ss, 3));
   const starMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: { uTime: U.time, uNight: U.night, uCloud: U.cloudCover, uPR: { value: R.renderer.getPixelRatio() } },
-    vertexShader: `attribute float aSeed; uniform float uTime, uPR; varying float vB;
-      void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
-        float tw = 0.6 + 0.4 * sin(uTime * (1.5 + aSeed * 3.0) + aSeed * 40.0);
-        vB = (0.35 + pow(aSeed, 6.0) * 3.0) * tw;
-        gl_PointSize = (1.2 + pow(aSeed, 8.0) * 4.0) * uPR * (110.0 / -mv.z); }`,
-    fragmentShader: `uniform float uNight, uCloud; varying float vB;
-      void main() { vec2 q = gl_PointCoord - 0.5; float d = length(q);
-        float a = smoothstep(0.5, 0.15, d) * 0.9 + (smoothstep(0.05, 0.0, abs(q.x)) + smoothstep(0.05, 0.0, abs(q.y))) * smoothstep(0.5, 0.1, d) * 0.35;
-        gl_FragColor = vec4(vec3(1.0, 0.97, 0.9) * vB * a * uNight * (1.0 - uCloud * 0.7), 1.0); }`,
+    vertexShader: `attribute vec3 aStar; uniform float uTime, uPR; varying float vB, vMag, vPx; varying vec3 vCol;
+      void main() {
+        float seed = aStar.x, mag = aStar.y;
+        vec3 p = position;
+        p.x += sin(uTime * 0.05 + seed * 29.0) * 0.06; p.y += sin(uTime * 0.07 + seed * 17.0) * 0.04;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        float tw = sin(uTime * (1.6 + seed * 4.1) + seed * 61.0) * sin(uTime * (0.85 + seed * 2.3) + seed * 13.0);
+        tw = 1.0 + tw * mix(0.6, 0.22, mag);
+        // a size that holds on screen whatever the zoom, bigger for bright stars
+        float px = mix(1.5, 8.0, mag * mag) * uPR * clamp(150.0 / -mv.z, 0.75, 1.4);
+        gl_PointSize = px;
+        vPx = px;
+        vMag = mag;
+        vB = mix(0.2, 1.25, sqrt(mag)) * tw;
+        vCol = mix(vec3(0.74, 0.83, 1.0), vec3(1.0, 0.86, 0.68), smoothstep(0.55, 1.0, aStar.z)) ;
+        vCol = mix(vCol, vec3(1.0), 0.45);
+      }`,
+    fragmentShader: `uniform float uNight, uCloud; varying float vB, vMag, vPx; varying vec3 vCol;
+      void main() {
+        vec2 q = (gl_PointCoord - 0.5) * vPx;           // pixels from the centre
+        float r = length(q);
+        float core = exp(-r * r / 0.8);
+        float halo = exp(-r / max(1.0, vPx * 0.12)) * 0.22 * vMag;
+        float spikes = (exp(-abs(q.x) * 1.6) * exp(-abs(q.y) / (vPx * 0.22)) + exp(-abs(q.y) * 1.6) * exp(-abs(q.x) / (vPx * 0.22))) * smoothstep(0.35, 0.9, vMag) * 0.55;
+        float a = (core + halo + spikes) * smoothstep(0.5 * vPx, 0.3 * vPx, r);
+        float vis = smoothstep(0.35, 0.85, uNight) * (1.0 - uCloud * 0.75);
+        gl_FragColor = vec4(vCol * vB * a * vis, 1.0);
+      }`,
   });
   const stars = new THREE.Points(starGeo, starMat);
   stars.frustumCulled = false;
@@ -221,6 +255,8 @@ export function createSky(scene, R, shared) {
       L.intensity += state.flash * 2.5;
       shared.uniforms.sunDir.value.copy(L.position).normalize();
       shared.uniforms.sunCol.value.copy(L.color);
+      shared.uniforms.keyI.value = L.intensity;
+      shared.uniforms.gold.value = gold;
 
       // sky colours: reflection in water, fill light, the baked sky light
       const top = lerpC(C.nightTop, lerpC(C.dayTop, C.goldTop, gold), day).lerp(C.stormTop, storm * 0.7 * day);

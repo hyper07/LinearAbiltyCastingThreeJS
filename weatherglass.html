@@ -66,14 +66,25 @@
   #coach-dots i { width: 14px; height: 3px; border-radius: 2px; background: var(--ink-3); }
   #coach-dots i.done { background: var(--brass); }
   #coach button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--edge); background: transparent; cursor: pointer; color: var(--ink-2); }
-  body.bare #readout, body.bare #actions, body.bare #time, body.bare #climate, body.bare #dock, body.bare #coach, body.bare header { opacity: 0; pointer-events: none; }
+  body.bare #readout, body.bare #actions, body.bare #time, body.bare #climate, body.bare #dock, body.bare #coach, body.bare #campad, body.bare header { opacity: 0; pointer-events: none; }
   body.bare #show-ui { display: block; }
   #credits { position: fixed; top: 62px; right: 16px; z-index: 5; padding: 14px 18px; max-width: 320px; font-size: 12px; color: var(--ink-2); }
   #credits b { font: 400 16px var(--serif); color: var(--ink); }
   #credits a { color: var(--brass); }
   #credits button { border: 1px solid var(--edge); background: transparent; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
   #show-ui { display: none; position: fixed; top: 14px; right: 16px; z-index: 4; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--edge); background: var(--panel); cursor: pointer; font-size: 11px; color: var(--ink-2); }
-  #readout, #actions, #time, #climate, #dock, header { transition: opacity 0.4s; }
+  #readout, #actions, #time, #climate, #dock, #campad, header { transition: opacity 0.4s; }
+  #campad { position: fixed; right: 16px; top: 50%; transform: translateY(-58%); z-index: 3; padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+  #campad .cp-grid { display: grid; grid-template-columns: repeat(3, 34px); grid-auto-rows: 34px; gap: 3px; }
+  #campad button { border: 1px solid transparent; background: transparent; border-radius: 11px; color: var(--ink-2); cursor: pointer; display: grid; place-items: center; padding: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #campad button svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  #campad button:hover { background: rgba(255, 255, 255, 0.07); color: var(--ink); }
+  #campad button.held, #campad button.on { color: var(--brass); background: var(--brass-2); border-color: rgba(227, 191, 122, 0.35); }
+  #campad .cp-home { background: rgba(255, 255, 255, 0.05); }
+  #campad .cp-views { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--edge); padding-top: 6px; }
+  #campad .cp-views[hidden] { display: none; }
+  #campad .cp-views button { height: 28px; padding: 0 10px; font-size: 12px; place-items: center start; border-radius: 9px; }
+  @media (max-height: 560px) { #campad { top: 62px; transform: none; } }
   #status { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 45%, #201a14, #0a0807 75%); z-index: 7; transition: opacity 1.2s ease 0.2s; pointer-events: none; }
   #status.done { opacity: 0; }
   #status .title { font: 400 34px/1 var(--serif); letter-spacing: 0.08em; text-align: center; }

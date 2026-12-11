@@ -12,10 +12,12 @@ import * as THREE from 'three';
 import { NOISE_GLSL, rng } from './noise.js';
 import { MAP, heightAt, waterAt } from './world.js';
 import { CASE } from './case.js';
+import { createCloudVolumes, MAX_PUFFS_GPU } from './cloudvol.js';
+import { createPrecip, SLOTS } from './precip.js';
 
 export const CLOUD_Y = 30;
 const K = 5.2;               // the original's units → ours
-const MAX_CLOUDS = 10, MAX_PUFFS = 20, SLOTS = 8;
+const MAX_CLOUDS = 10, MAX_PUFFS = 20;
 
 function puffGeometry() {
   const g = new THREE.IcosahedronGeometry(1, 4);
@@ -74,108 +76,16 @@ export function createClouds(scene, shared, climate, hooks) {
         gl_FragColor = vec4(c, a);
       }`,
   });
+  // the puffs are only the clouds' shadow now; what you see is the volume below
+  puffs.material.colorWrite = false;
+  puffs.material.depthWrite = false;
   puffs.count = 0;
   puffs.castShadow = true;
   puffs.frustumCulled = false;
   group.add(puffs);
 
-  // ---- precipitation: one instanced streak/flake field per raining cloud ----
-  const DROPS = 900;
-  const precipGeo = new THREE.InstancedBufferGeometry();
-  precipGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3));
-  precipGeo.setIndex([0, 1, 2, 0, 2, 3]);
-  const pSeeds = new Float32Array(DROPS * 4);
-  for (let i = 0; i < DROPS; i++) pSeeds.set([R(), R(), R(), R()], i * 4);
-  precipGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(pSeeds, 4));
-  precipGeo.instanceCount = DROPS;
-  const slots = [];
-  for (let s = 0; s < SLOTS; s++) {
-    const u = {
-      uTime: U.time, uCenter: { value: new THREE.Vector3() }, uRadius: { value: 4 }, uRate: { value: 0 }, uSnow: { value: 0 },
-      uWind: U.wind, uWindStr: U.windStr, uHeight: { value: shared.heightTex }, uBox: { value: new THREE.Vector4(MAP.X0, MAP.Z0, MAP.W, MAP.D) },
-      uSun: U.sunAmount, uSunCol: U.sunCol, uNight: U.night,
-    };
-    const m = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, uniforms: u,
-      vertexShader: /* glsl */ `
-        attribute vec4 aSeed; uniform float uTime, uRadius, uRate, uSnow, uWindStr; uniform vec3 uCenter; uniform vec2 uWind;
-        uniform sampler2D uHeight; uniform vec4 uBox;
-        varying vec2 vQ; varying float vA; varying float vSnowy; varying float vSplash;
-        void main() {
-          float on = step(aSeed.w, uRate * 0.55);
-          float snowy = step(aSeed.z, uSnow);
-          float speed = mix(26.0, 4.0, snowy);
-          float ang = aSeed.x * 6.2831, rr = sqrt(aSeed.y) * uRadius;
-          vec2 xz = uCenter.xz + vec2(cos(ang), sin(ang)) * rr;
-          float top = uCenter.y - 1.0;
-          vec2 g = (xz - uBox.xy) / uBox.zw;
-          float ground = texture2D(uHeight, g).r;
-          float fall = max(1.0, top - ground);
-          float life = fract(uTime * speed / fall + aSeed.z * 13.0);
-          float y = top - life * fall;
-          vec2 drift = uWind * (1.0 + uWindStr * 3.0) * life * fall * mix(0.06, 0.3, snowy);
-          xz += drift + snowy * vec2(sin(uTime * 2.0 + aSeed.x * 30.0), cos(uTime * 1.7 + aSeed.y * 30.0)) * 0.35;
-          vec3 c = vec3(xz.x, y, xz.y);
-          vec4 mv = viewMatrix * vec4(c, 1.0);
-          // rain is a streak stretched along the fall, snow a soft flake
-          vec3 vel = (viewMatrix * vec4(uWind.x * uWindStr * 3.0, -speed, uWind.y * uWindStr * 3.0, 0.0)).xyz;
-          vec2 dir = normalize(vel.xy + 1e-4);
-          vec2 side = vec2(-dir.y, dir.x);
-          float len = mix(1.3, 0.16, snowy), wid = mix(max(0.035, -mv.z * 0.0016), max(0.14, -mv.z * 0.0025), snowy);
-          vec2 q = position.xy;
-          mv.xy += snowy > 0.5 ? (q - vec2(0.0, 0.5)) * wid * 1.6 : side * q.x * wid + dir * (q.y - 0.5) * len;
-          // a splash at the very end of the fall
-          vSplash = smoothstep(0.96, 1.0, life) * (1.0 - snowy);
-          if (vSplash > 0.0) { mv = viewMatrix * vec4(xz.x, ground + 0.05, xz.y, 1.0); mv.xy += (q - vec2(0.0, 0.5)) * 0.35; }
-          gl_Position = projectionMatrix * mv * on;
-          vQ = q; vSnowy = snowy;
-          vA = on * smoothstep(0.0, 0.04, life);
-        }`,
-      fragmentShader: /* glsl */ `
-        uniform float uSun, uNight; uniform vec3 uSunCol; varying vec2 vQ; varying float vA; varying float vSnowy; varying float vSplash;
-        void main() {
-          vec3 lightC = mix(vec3(0.55, 0.62, 0.7), uSunCol, 0.4) * (0.25 + 0.75 * uSun) + vec3(0.05) * uNight;
-          float a;
-          if (vSplash > 0.0) {
-            float d = length(vQ - vec2(0.0, 0.5)) * 2.0;
-            a = smoothstep(0.12, 0.0, abs(d - 0.7)) * 0.6;
-          } else if (vSnowy > 0.5) {
-            a = smoothstep(0.5, 0.1, length(vQ - vec2(0.0, 0.5)));
-            lightC = vec3(0.92, 0.94, 0.97) * (0.35 + 0.65 * uSun) + 0.1;
-          } else {
-            a = (1.0 - abs(vQ.x) * 2.0) * smoothstep(0.0, 0.4, vQ.y) * 0.75;
-          }
-          gl_FragColor = vec4(lightC, a * vA);
-        }`,
-    });
-    const mesh = new THREE.Mesh(precipGeo, m);
-    mesh.frustumCulled = false;
-    mesh.renderOrder = 8;
-    mesh.visible = false;
-    group.add(mesh);
-    // a curtain: the soft grey shaft a shower makes when seen from afar
-    const curtain = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.2, 1, 28, 1, true), new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      uniforms: { uTime: U.time, uRate: u.uRate, uSnow: u.uSnow, uSun: U.sunAmount, uWind: U.wind, uWindStr: U.windStr },
-      vertexShader: `uniform vec2 uWind; uniform float uWindStr; varying vec2 vUv; varying vec3 vN; varying vec3 vW;
-        void main() { vUv = uv; vec3 p = position; p.xz += uWind * uWindStr * (0.5 - p.y) * 0.25;
-          vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `uniform float uTime, uRate, uSnow, uSun; varying vec2 vUv; varying vec3 vN; varying vec3 vW;
-        ${NOISE_GLSL}
-        void main() {
-          vec3 V = normalize(cameraPosition - vW);
-          float side = 1.0 - abs(dot(normalize(vN), V));          // thicker where we look through more rain
-          float streaks = wgNoise2(vec2(vUv.x * 90.0, vUv.y * 3.0 + uTime * mix(2.5, 0.4, uSnow)));
-          float a = (0.25 + 0.75 * streaks) * side * smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.85, vUv.y);
-          vec3 c = mix(vec3(0.55, 0.6, 0.66), vec3(0.9, 0.92, 0.95), uSnow) * (0.3 + 0.7 * uSun);
-          gl_FragColor = vec4(c, a * min(1.0, uRate) * 0.22);
-        }`,
-    }));
-    curtain.visible = false;
-    curtain.renderOrder = 7;
-    group.add(curtain);
-    slots.push({ mesh, u, curtain });
-  }
+  // ---- rain, snow and hail: see precip.js ----
+  const precip = createPrecip(scene, shared, climate);
 
   // ---- lightning: branched bolts as glowing ribbons ----
   const boltMat = new THREE.ShaderMaterial({
@@ -238,6 +148,12 @@ export function createClouds(scene, shared, climate, hooks) {
     return g;
   }
 
+  // ---- the visible clouds: one ray-marched volume per cloud ----
+  const vols = createCloudVolumes(U);
+  const volPool = [];
+  for (let i = 0; i < MAX_CLOUDS + 2; i++) { const m = vols.make(); group.add(m); volPool.push(m); }
+  const lid = (CASE.TOP - 0.6) / K;
+
   // ---- the clouds themselves ----
   const clouds = [];
   function addCloud(x, y, z, size, water = 0.3, puffN = 7) {
@@ -250,7 +166,9 @@ export function createClouds(scene, shared, climate, hooks) {
       size, water, charge: 0, squeeze: 0, storm: 0, glow: 0, age: 0,
       grabbed: false, dissolving: false, scale: size < 0.3 ? 0 : 1,
       puffs: [],
+      vol: volPool.pop() || null,
     };
+    if (c.vol) c.vol.material.uniforms.uSeed.value.set(R() * 9, R() * 9, R() * 9);
     for (let i = 0; i < puffN; i++) {
       const a = (i / puffN) * Math.PI * 2 + R() * 0.6, d = i ? 0.55 + R() * 0.35 : 0;
       c.puffs.push({ x: Math.cos(a) * d * 1.3, y: (R() - 0.2) * 0.35 + (i ? 0 : 0.25), z: Math.sin(a) * d * 0.8, r: i ? 0.45 + R() * 0.3 : 0.8 });
@@ -261,6 +179,12 @@ export function createClouds(scene, shared, climate, hooks) {
   addCloud(-12, CLOUD_Y, -4, 1.1, 0.35);
   addCloud(6, CLOUD_Y + 1.5, 2, 0.9, 0.3);
   addCloud(17, CLOUD_Y - 0.8, -7, 0.8, 0.25);
+
+  function dropCloud(c) {
+    const i = clouds.indexOf(c);
+    if (i >= 0) clouds.splice(i, 1);
+    if (c.vol) { c.vol.visible = false; volPool.push(c.vol); c.vol = null; }
+  }
 
   const radiusOf = (c) => c.size * K * 0.95 * c.scale;
   const dummy = new THREE.Object3D();
@@ -291,14 +215,14 @@ export function createClouds(scene, shared, climate, hooks) {
     keep.water = Math.min(1.6, keep.water + gone.water);
     keep.charge = Math.max(keep.charge, gone.charge);
     keep.vel.add(gone.vel).multiplyScalar(0.5);
-    clouds.splice(clouds.indexOf(gone), 1);
+    dropCloud(gone);
     hooks.onMerge?.(keep);
     return keep;
   }
 
   const tmpV = new THREE.Vector3();
   return {
-    clouds, puffs, addCloud, radiusOf, strike, merge,
+    clouds, puffs, precip, addCloud, radiusOf, strike, merge,
     /** The cloud under a screen ray, if any. */
     pick(ray) {
       let best = null, bestT = Infinity;
@@ -319,7 +243,7 @@ export function createClouds(scene, shared, climate, hooks) {
         const r = radiusOf(c);
         // grow in from nothing, shrink out when dissolving
         c.scale = c.dissolving ? Math.max(0, c.scale - dt * 0.6) : Math.min(1, c.scale + dt * 0.8);
-        if (c.dissolving && c.scale <= 0) { clouds.splice(clouds.indexOf(c), 1); continue; }
+        if (c.dissolving && c.scale <= 0) { dropCloud(c); continue; }
         // motion: a spring to the hand while held, else drift with the wind
         if (c.grabbed && c.target) {
           const ax = (c.target.x - c.pos.x) * 48 - c.vel.x * 10.5, az = (c.target.z - c.pos.z) * 48 - c.vel.z * 10.5;
@@ -393,7 +317,24 @@ export function createClouds(scene, shared, climate, hooks) {
           for (let k = 0; k < 4; k++) all.push({ x: (k - 1.5) * 0.35, y: 0.6 + k % 2 * 0.3 + c.storm * 0.8, z: (k % 2 - 0.5) * 0.3, r: 0.55 * c.storm });
           for (let k = 0; k < 3; k++) all.push({ x: (k - 1) * 0.9, y: 1.5 * c.storm + 0.6, z: 0, r: 0.6 * c.storm, flat: 1 });
         }
+        const vol = c.vol;
+        let vn = 0;
+        const lo = new THREE.Vector3(Infinity, Infinity, Infinity), hi = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
         for (const p of all) {
+          if (vol && vn < MAX_PUFFS_GPU) {
+            const pr = p.r * r * (p.flat ? 0.85 : 1) / K;
+            const v4 = vol.material.uniforms.uPuffs.value[vn++];
+            v4.set((c.pos.x + p.x * r) / K, (c.pos.y + p.y * r) / K, (c.pos.z + p.z * r) / K, pr);
+            lo.min(tmpV.set(v4.x - pr, v4.y - pr, v4.z - pr)); hi.max(tmpV.set(v4.x + pr, v4.y + pr, v4.z + pr));
+            if (p.flat) {   // the anvil: a wide, thin spread
+              for (const sx of [-1, 1]) {
+                if (vn >= MAX_PUFFS_GPU) break;
+                const w4 = vol.material.uniforms.uPuffs.value[vn++];
+                w4.set(v4.x + sx * pr * 0.9, v4.y - pr * 0.1, v4.z + (sx * 0.3) * pr, pr * 0.8);
+                lo.min(tmpV.set(w4.x - pr, w4.y - pr, w4.z - pr)); hi.max(tmpV.set(w4.x + pr, w4.y + pr, w4.z + pr));
+              }
+            }
+          }
           if (n >= maxInst) break;
           const wob = Math.sin(c.age * 0.6 + p.x * 3) * 0.03;
           dummy.position.set(c.pos.x + p.x * r, c.pos.y + p.y * r, c.pos.z + p.z * r);
@@ -405,25 +346,34 @@ export function createClouds(scene, shared, climate, hooks) {
           aDark.setXY(n, Math.min(1, Math.max(0, c.water - 0.35) * 0.55 + c.storm * 0.55), c.glow);
           n++;
         }
+        if (vol) {
+          const u = vol.material.uniforms;
+          const sizeU = Math.max(0.25, c.size * c.scale);
+          const edge = 0.22 + 0.1 * sizeU;
+          u.uCount.value = vn;
+          const baseY = lo.y + (hi.y - lo.y) * 0.2;
+          u.uShape.value.set(baseY, Math.min(lid, hi.y + 0.4), edge, 0.3 + 0.12 * sizeU);
+          u.uLook.value.set(Math.min(1, Math.max(0, c.water - 0.35) * 0.9 + c.squeeze * 0.25), c.storm, 1, c.hover || 0);
+          u.uLook2.value.set(Math.min(1, c.scale * 1.2), Math.min(1, (c.rate || 0) * 0.8), sizeU, hi.y);
+          u.uCenter.value.set(c.pos.x / K, c.pos.y / K, c.pos.z / K);
+          u.uGlow.value.set(c.pos.x / K, c.pos.y / K, c.pos.z / K, c.glow);
+          lo.subScalar(edge * 1.5); hi.addScalar(edge * 1.5);
+          hi.y = Math.min(hi.y, lid + 0.05);
+          u.uBoxMin.value.copy(lo); u.uBoxMax.value.copy(hi);
+          vol.position.copy(lo).add(hi).multiplyScalar(K / 2);
+          vol.scale.copy(hi).sub(lo).multiplyScalar(K);
+          vol.visible = vn > 0 && c.scale > 0.01;
+        }
       }
+      for (const m of volPool) m.visible = false;
       puffs.count = n;
       puffs.instanceMatrix.needsUpdate = true;
       aDark.needsUpdate = true;
 
-      // ---- precipitation slots for the rainiest clouds ----
+      // ---- precipitation: the rainiest clouds feed the slots ----
       const raining = clouds.filter((c) => c.rate > 0.03).sort((a, b) => b.rate - a.rate).slice(0, SLOTS);
-      slots.forEach((s, i) => {
-        const c = raining[i];
-        s.mesh.visible = s.curtain.visible = !!c;
-        if (!c) return;
-        const groundY = Math.max(heightAt(c.pos.x, c.pos.z), 1.25), rr = radiusOf(c) * 0.72;
-        s.curtain.position.set(c.pos.x, (c.base + groundY) / 2, c.pos.z);
-        s.curtain.scale.set(rr, Math.max(1, c.base - groundY), rr);
-        s.u.uCenter.value.set(c.pos.x, c.base, c.pos.z);
-        s.u.uRadius.value = radiusOf(c) * 0.8;
-        s.u.uRate.value = Math.min(1.8, c.rate);
-        s.u.uSnow.value = c.snowFrac;
-      });
+      precip.update(dt, raining.map((c) => ({ cloud: c, x: c.pos.x, y: c.base, z: c.pos.z, radius: radiusOf(c) * 0.62, rate: Math.min(1.8, c.rate), storm: c.storm })),
+        camera, innerHeight * Math.min(2, devicePixelRatio || 1));
       U.rainLocal.value = Math.min(1, st.rain);
       hooks.onShowers?.(raining.filter((c) => c.snowFrac < 0.5).map((c) => [c.pos.x, c.pos.z, radiusOf(c) * 0.85, c.rate]));
 
