@@ -1204,7 +1204,7 @@ This is the most valuable trick in the project.
 - **Catalog:** a catalog of `{ kind, size, group, build(opts) }` records. A
   classroom (desks, chairs, whiteboard, lockers, a projector with a "film"
   screen), a tavern or an office comes from a few dozen builders, with no
-  model downloads. Our 3,422 polyfork models remain the choice for detailed
+  model downloads. Our 4,082 polyfork models remain the choice for detailed
   hero props.
 - **Thumbnails:** the thumbnail loop fits any in-game shop or build menu.
 

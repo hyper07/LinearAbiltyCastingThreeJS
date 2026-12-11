@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>polyfork browser</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; font: 13px/1.4 system-ui, sans-serif; }
+  body { margin: 0; display: grid; grid-template-columns: 360px 1fr 280px; height: 100vh; background: #15171b; color: #dde2e8; }
+  aside { overflow: auto; padding: 10px; border-right: 1px solid #2a2e35; }
+  aside.right { border-right: 0; border-left: 1px solid #2a2e35; }
+  input, select, button { font: inherit; background: #20242b; color: inherit; border: 1px solid #343a43; border-radius: 6px; padding: 5px 7px; }
+  .row { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .row > input[type=search] { flex: 1; }
+  #grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .card { background: #1d2026; border: 1px solid #2a2e35; border-radius: 6px; padding: 4px; cursor: pointer; font-size: 11px; }
+  .card:hover, .card.on { border-color: #7fb4ff; }
+  .card img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #e9edf3; border-radius: 4px; }
+  #view { position: relative; }
+  #view canvas { width: 100%; height: 100%; display: block; }
+  #info { position: absolute; left: 10px; bottom: 10px; background: #0009; padding: 6px 9px; border-radius: 6px; max-width: 70%; }
+  label { display: block; margin: 6px 0 2px; color: #9aa5b1; }
+  .knob input[type=range] { width: 100%; }
+  small { color: #8b96a3; }
+  a { color: #8ec1ff; }
+</style>
+</head>
+<body>
+<aside>
+  <div class="row"><input id="q" type="search" placeholder="search 4,000 models: lantern, fox, tram…"></div>
+  <div class="row">
+    <select id="type"><option value="">any type</option></select>
+    <select id="kit"><option value="">any kit</option></select>
+    <select id="has"><option value="">any</option><option value="skeleton">rigged humanoid</option><option value="legs">walking legs</option><option value="parts">posable parts</option><option value="night">night lights</option></select>
+  </div>
+  <div id="count"><small></small></div>
+  <div id="grid"></div>
+</aside>
+<main id="view"><div id="info">Pick a model. GLBs come from library/polyfork/ (npm run library:polyfork), knobs from polyfork.dev's live module.</div></main>
+<aside class="right">
+  <div class="row"><button id="glbBtn">GLB</button><button id="liveBtn">Live module</button><button id="nightBtn">Night</button></div>
+  <div id="clips"></div>
+  <div id="knobs"></div>
+  <p><small>Models: polyfork.dev, CC BY 4.0 — credit each one shown.</small></p>
+</aside>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import * as pf from '/src/shared/polyfork/index.js';
+
+pf.setLibraryBase('/library/polyfork/');
+const cat = await pf.catalog();
+const $ = (s) => document.querySelector(s);
+for (const t of [...new Set(cat.all.map((m) => m.type))].sort()) $('#type').append(new Option(t, t));
+for (const k of cat.listKits()) $('#kit').append(new Option(`${k.title} (${k.parts})${k.complete ? '' : ' …'}`, k.id));
+
+// viewer
+const view = $('#view');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#e9edf3');
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const sun = new THREE.DirectionalLight('#fff6e8', 2.2);
+sun.position.set(4, 8, 5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+const hemi = new THREE.HemisphereLight('#ffffff', '#8a94a6', 0.6);
+scene.add(sun, hemi);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#d9dee5' }));
+ground.receiveShadow = true; scene.add(ground);
+const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 2000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+const timer = new THREE.Timer();
+let current = null, currentId = null, night = null, dark = false;
+function resize() { const r = view.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+renderer.setAnimationLoop(() => {
+  timer.update(); const dt = timer.getDelta();
+  current?.update?.(dt); current?.object?.userData.tick?.(timer.getElapsed());
+  controls.update(); renderer.render(scene, camera);
+});
+
+function frame(obj) {
+  const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const r = Math.max(size.x, size.y, size.z);
+  controls.target.copy(c);
+  camera.position.copy(c).add(new THREE.Vector3(0.9, 0.55, 1.2).multiplyScalar(r * 1.25 + 0.3));
+  camera.near = r / 200; camera.far = r * 200; camera.updateProjectionMatrix();
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -r; sun.shadow.camera.right = sun.shadow.camera.top = r;
+  sun.position.copy(c).add(new THREE.Vector3(r, r * 2, r * 1.3)); sun.target.position.copy(c); sun.shadow.camera.far = r * 6; sun.shadow.camera.updateProjectionMatrix();
+}
+function show(obj, info) {
+  if (current) scene.remove(current.object);
+  current = info; scene.add(obj); frame(obj);
+  night = null; setDark(dark);
+}
+function setDark(on) {
+  dark = on;
+  scene.background.set(on ? '#0d1018' : '#e9edf3');
+  sun.intensity = on ? 0.05 : 2.2; hemi.intensity = on ? 0.04 : 0.6; ground.material.color.set(on ? '#1a1d24' : '#d9dee5'); scene.environmentIntensity = on ? 0.08 : 1;
+  if (on && current && !night) pf.params(currentId).then((p) => { night = pf.applyNight(current.object, p, 1); $('#info').append(` · ${night.zones} night zone(s)`); });
+  night?.setAmount(on ? 1 : 0);
+}
+
+function describe(m) {
+  const f = ['skeleton', 'legs', 'parts', 'night', 'knobs'].filter((k) => m[k]).join(', ');
+  return `<b>${m.title}</b> · ${m.type}${m.kitTitle ? ` · ${m.kitTitle}` : ''} · ${m.triangles ?? '?'} tris${m.size ? ` · ${m.size.join(' × ')} m` : ''}${f ? ` · ${f}` : ''}<br><a href="${m.page}" target="_blank">${m.page}</a> · CC BY 4.0`;
+}
+async function pick(m, live = false) {
+  currentId = m.id;
+  $('#info').innerHTML = `${describe(m)}<br><small>loading ${live ? 'live module' : 'GLB'}…</small>`;
+  try {
+    let info;
+    if (live) { const obj = await pf.createAsset(m.id, knobValues()); info = { object: obj }; }
+    else info = await pf.loadModel(m.id);
+    show(info.object, info);
+    $('#info').innerHTML = describe(m) + (live ? ' · <small>live module</small>' : '');
+    $('#clips').innerHTML = '';
+    for (const name of Object.keys(info.actions ?? {})) {
+      const b = document.createElement('button'); b.textContent = name; b.onclick = () => info.play(name); $('#clips').append(b);
+    }
+    if (info.actions?.Idle) info.play('Idle');
+    if (!live) buildKnobs(m.id);
+  } catch (e) { $('#info').innerHTML = `${describe(m)}<br><small style="color:#f88">${e.message}</small>`; }
+}
+let knobDefs = {};
+function knobValues() {
+  const v = {};
+  for (const el of document.querySelectorAll('#knobs [data-k]')) v[el.dataset.k] = el.type === 'range' ? +el.value : el.type === 'checkbox' ? el.checked : el.value;
+  return v;
+}
+async function buildKnobs(id) {
+  const p = await pf.params(id);
+  knobDefs = p.params ?? {};
+  const box = $('#knobs'); box.innerHTML = Object.keys(knobDefs).length ? '<small>Knobs (Live module applies them)</small>' : '';
+  for (const [k, d] of Object.entries(knobDefs)) {
+    const wrap = document.createElement('div'); wrap.className = 'knob';
+    wrap.innerHTML = `<label title="${(d.describe ?? '').replace(/"/g, '&quot;')}">${d.label ?? k}</label>`;
+    let el;
+    if (d.type === 'choice') { el = document.createElement('select'); for (const o of d.options ?? []) el.append(new Option(o, o)); el.value = d.default; }
+    else if (d.type === 'range') { el = document.createElement('input'); el.type = 'range'; el.min = d.min ?? 0; el.max = d.max ?? 1; el.step = d.step ?? (Number.isInteger(d.default) && (d.max ?? 1) > 1 ? 1 : 0.01); el.value = d.default; }
+    else if (d.type === 'color') { el = document.createElement('input'); el.type = 'color'; el.value = typeof d.default === 'number' ? '#' + d.default.toString(16).padStart(6, '0') : d.default; }
+    else if (d.type === 'toggle' || d.type === 'bool') { el = document.createElement('input'); el.type = 'checkbox'; el.checked = !!d.default; }
+    else continue;
+    el.dataset.k = k; el.onchange = () => pick(cat.get(currentId), true);
+    wrap.append(el); box.append(wrap);
+  }
+}
+$('#glbBtn').onclick = () => currentId && pick(cat.get(currentId));
+$('#liveBtn').onclick = () => currentId && pick(cat.get(currentId), true);
+$('#nightBtn').onclick = () => setDark(!dark);
+
+function list() {
+  const res = cat.search($('#q').value, { type: $('#type').value || undefined, kit: $('#kit').value || undefined, has: $('#has').value || undefined, limit: 120 });
+  $('#count').innerHTML = `<small>${res.length === 120 ? '120+' : res.length} models</small>`;
+  const grid = $('#grid'); grid.innerHTML = '';
+  for (const m of res) {
+    const d = document.createElement('div'); d.className = 'card';
+    d.innerHTML = `<img loading="lazy" src="https://polyfork.dev/files/${m.id}/renders/hero.png" alt=""><div>${m.title}</div>`;
+    d.onclick = () => { for (const c of grid.children) c.classList.remove('on'); d.classList.add('on'); pick(m); };
+    grid.append(d);
+  }
+}
+for (const id of ['#q', '#type', '#kit', '#has']) $(id).addEventListener('input', list);
+list();
+window.pfTool = { THREE, pf, cat, pick, scene, renderer, setDark, get current() { return current; } };
+const want = new URLSearchParams(location.search).get('id');
+if (want && cat.get(want)) pick(cat.get(want), new URLSearchParams(location.search).has('live'));
+</script>
+</body>
+</html>

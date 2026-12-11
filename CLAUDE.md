@@ -4,7 +4,7 @@
 
 A lot is already here to reuse: 244 pixel effects, 22 ready 3D kits, 223 scene
 recipes, shader and rig templates, 41 techniques from other games, our own
-modules, and 3,422 low-poly models to fetch. **Search first — it costs a few
+modules, and 4,082 low-poly models (all fetched into `library/polyfork/`). **Search first — it costs a few
 lines, not a file read:**
 
 ```bash
@@ -32,6 +32,7 @@ Open only the file the chosen record points to. Details: [docs/knowledge-base.md
 - Brand story (Kokuyo's 120th anniversary "Curiosity is Life": a scroll-driven flight over a paper world — five brand-coloured isles, a hexagonal-pencil forest, 240 curled instanced notebook pages, an origami flock — whose colour chips recolour the whole world, as the site's own chips tint its scene): `/curiosity.html` + `src/shared/curiosity/`. WebGL2, procedural, synthesised marimba audio.
 - Outdoor nature and weather for any game or app (heightfield land with cliffs, caves and paths; lakes with mirror reflections, rivers, waterfalls, ice; pines, spruces, oaks, maples, birches, willows, grass, weeds, autumn colours; rocks and scree; volume clouds, rain/snow/hail, lightning, local wind, seasons, stars; rigged animals with a fur shader, fish, birds, insects, reptiles; log cabin, smoke, rowboat; diorama render chain and camera): the `nature-kit` skill — `knowledge/nature-kit.md` catalogues every Pocket Weather component (records `own.nature.*`), which ones are standalone, which are GLSL chunks, which are bound to `world.js` and how to port them.
 - A 3D scene, diorama or explainer built with a method (reason about the hero object first, pick a look or lighting mood, build village kits — cottage, watermill, tower, bridge, stall, props, trees, walking creatures — at T0/T1/T2/T3 quality, check frames against a 17-point visual review and a per-frame list): the `3dviz` skill — `vendor/3dviz/` (3dviz-pro-max, MIT: references, checklists, kits, rigs) and the callable helpers in `src/shared/viz3d/` (`listKits`, `buildKit`, `applyLook`, `createPostStack`, `CHECKLISTS`; records `own.viz3d.*`).
+- Ready-made low-poly models and themed sets (props, buildings, vehicles, animals, rigged characters that walk; 64 kits on one palette and scale each — medieval village, Tokyo street, New York, farm, pirate cove, space base, dungeon…; recolour by knobs, night lights, extra clips, scatter, CC BY 4.0 credits): the `polyfork` skill — `knowledge/polyfork.json`, every GLB in `library/polyfork/` (never committed), the callable helpers in `src/shared/polyfork/` (`catalog`, `loadModel`, `createAsset`, `applyNight`, `scatter`, `credits`; records `own.polyfork*`) and the browser `/tools/polyfork/`.
 - Character movement (dances, celebrations, emotes, idles, retargeting onto plush/chibi bodies, beat-synced routines): the `character-motion` skill — `knowledge/motion-study.md`, `src/shared/motion/`.
 - Apartments and units with real layouts (floor plans, cut-away floors, level switcher, unit pins and cards, m²/평 and 전용/공급 areas, furniture placement, plan pictures → vectors): the `apartment-builder` skill — `knowledge/apartment-study.md`, `src/shared/apartment/`.
 - Electronics (3D components, circuit simulation, breadboard builder, EE lessons): the `circuit-lab` skill — `knowledge/circuit-lab.md` and 125 parts in `knowledge/circuit-components.json`.

@@ -7,7 +7,7 @@
  *   npm run library:polyfork -- medium-tank-65da6b            # by id (find ids: npm run kb -- tank --models)
  *   npm run library:polyfork -- --kit "space base"            # a whole kit, by words of its title
  *   npm run library:polyfork -- --type vehicle --limit 40     # by type
- *   npm run library:polyfork -- --all                         # everything (3,422 models)
+ *   npm run library:polyfork -- --all                         # everything (4,082 models, ~1.2 GB)
  */
 import { mkdir, writeFile, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';

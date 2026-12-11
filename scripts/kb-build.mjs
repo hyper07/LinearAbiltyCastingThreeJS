@@ -159,8 +159,17 @@ if (existsSync(path.join(ROOT, REFS))) {
 
 // 5. Free low-poly models to fetch (polyfork, CC BY 4.0): searched with --models.
 const poly = read('knowledge/polyfork.json');
-for (const [id, title, type, kit, triangles] of poly.models) {
-  add({ id: `model.${id}`, kind: 'model', title, summary: `${type}${kit ? ` · ${poly.kits[kit]?.title ?? kit}` : ''}${triangles ? ` · ${triangles} triangles` : ''}`, tags: [type, ...(kit ? (poly.kits[kit]?.title ?? '').split(/\s+/) : [])], path: `library/polyfork/${id}.glb`, fetch: `npm run library:polyfork -- ${id}`, from: 'polyfork' });
+const FLAG_WORDS = { r: ['posable', 'parts'], s: ['rigged', 'skeleton', 'animated', 'humanoid'], l: ['walking', 'legs', 'ik'], a: ['arm', 'ik'], n: ['night', 'lights'], k: [], d: [] };
+for (const [id, title, type, kit, triangles, flags = '', size, , gone] of poly.models) {
+  if (gone) continue;
+  const extra = [...flags].flatMap((f) => FLAG_WORDS[f] ?? []);
+  const notes = [...flags].map((f) => ({ s: 'rigged (Idle/Walk/Run)', l: 'walking legs', r: 'posable parts', n: 'night lights' })[f]).filter(Boolean);
+  add({ id: `model.${id}`, kind: 'model', title, summary: `${type}${kit ? ` · ${poly.kits[kit]?.title ?? kit}` : ''}${triangles ? ` · ${triangles} triangles` : ''}${size ? ` · ${size.join('×')} m` : ''}${notes.length ? ` · ${notes.join(', ')}` : ''}`, tags: [type, ...extra, ...(kit ? (poly.kits[kit]?.title ?? '').split(/\s+/) : [])], path: `library/polyfork/${id}.glb`, fetch: `npm run library:polyfork -- ${id}`, from: 'polyfork' });
+}
+// polyfork kits: themed sets on one palette, one scale and a grid
+for (const [id, k] of Object.entries(poly.kits)) {
+  if (k.gone) continue;
+  add({ id: `polyfork.kit.${id}`, kind: 'model-kit', title: `${k.title} (polyfork kit)`, summary: `${k.parts} low-poly parts on one palette and scale${k.complete ? '' : `, still filling up (${k.planned} planned)`} · load with src/shared/polyfork (catalog().kit('${k.title}')); cover library/polyfork/covers/${id}.jpg`, tags: ['kit', 'polyfork', 'low-poly', ...k.title.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)], path: 'knowledge/polyfork.json', fetch: `npm run library:polyfork -- --kit "${k.title}"`, from: 'polyfork' });
 }
 
 // 6. Rigged and animated characters and creatures in the downloaded library (library/catalog.json),

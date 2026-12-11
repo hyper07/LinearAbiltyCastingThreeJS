@@ -40,6 +40,7 @@
     "kb": "node scripts/kb.mjs",
     "kb:build": "node scripts/kb-pixelfx.mjs && node scripts/kb-build.mjs",
     "library:polyfork": "node scripts/library/polyfork.mjs",
+    "library:polyfork-index": "node scripts/library/polyfork-index.mjs",
     "modelgen:setup": "node scripts/modelgen-setup.mjs",
     "modelgen:local": "node scripts/modelgen-local.mjs",
     "music:setup": "node scripts/music-setup.mjs",
