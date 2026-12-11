@@ -126,7 +126,7 @@ function glassMaterial(env, condTex, U) {
       void main() {
         vec3 V = normalize(cameraPosition - vW);
         vec3 N = normalize(vN); if (dot(N, V) < 0.0) N = -N;
-        float F = 0.04 + 0.96 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+        float F = 0.04 + 0.96 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
         // the studio's softboxes, reflected: soft bright rectangles in a dark room
         vec3 r = reflect(-V, N);
         float box1 = smoothstep(0.82, 0.9, dot(r, normalize(vec3(-0.6, 0.55, 0.5))));

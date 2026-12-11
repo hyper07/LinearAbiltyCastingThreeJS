@@ -319,7 +319,7 @@ function makeGroundMaterial(U) {
         bed *= 0.85 + step(0.72, wgNoise(P * 6.0)) * 0.25;
         col = mix(col, bed, under);
         float c1 = wgNoise(vec3(P.xz * 1.6, uTime * 0.55)), c2 = wgNoise(vec3(P.xz * 1.6 + 7.3, uTime * 0.55 + 3.0));
-        float caus = pow(1.0 - abs(c1 - c2) * 2.0, 10.0);
+        float caus = pow(max(1.0 - abs(c1 - c2) * 2.0, 0.0), 10.0);
         col += vec3(0.9, 1.0, 0.95) * caus * 0.32 * under * uSun * smoothstep(1.6, 0.1, depth);
         float bumpH = mix(n3 * 0.25 + n4 * 0.1, 0.0, rockM) + pathM * n4 * 0.2;
         if (vSide > 0.5) {

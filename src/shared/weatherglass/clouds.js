@@ -66,7 +66,7 @@ export function createClouds(scene, shared, climate, hooks) {
         vec3 amb = mix(uSkyHor, uSkyTop, N.y * 0.5 + 0.5) * 0.28 + vec3(0.02, 0.025, 0.035);
         vec3 c = mix(vec3(0.95), vec3(0.5, 0.53, 0.58), under * 0.7) * (lit + amb);
         // silver lining where the light comes through the thin edges
-        float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+        float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
         c += uSunCol * rim * pow(max(dot(-V, L), 0.0), 3.0) * 0.7 * uSun;
         c += vec3(1.0) * rim * 0.05 * uSun;
         // water makes it slate, storm makes it near black

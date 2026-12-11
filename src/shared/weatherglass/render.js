@@ -104,6 +104,19 @@ const Finish = {
     }`,
 };
 
+// replaces NaN and Inf with black, by their exponent bits (see the bloom pass below)
+const Scrub = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    bool bad(float v) { return (floatBitsToUint(v) & 0x7f800000u) == 0x7f800000u; }
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      if (bad(c.r) || bad(c.g) || bad(c.b) || bad(c.a)) c = vec4(0.0, 0.0, 0.0, 1.0);
+      gl_FragColor = c;
+    }`,
+};
+
 export function createRender(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -189,6 +202,10 @@ export function createRender(canvas) {
   composer.addPass(gtao);
   composer.addPass(new CopyBackPass());
   composer.addPass(new SplitRenderPass(scene, camera, 'transparent'));
+  // One NaN or Inf pixel (a pow() of a tiny negative, a 0/0 on some GPU) becomes a black square
+  // in the bloom, whose blur works on shrinking grids, and it blinks as the pixel comes and goes.
+  // Scrub them before the bloom. The test is on the bits, so fast-math drivers cannot optimise it away.
+  composer.addPass(new ShaderPass(Scrub));
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.55, 0.88);
   composer.addPass(bloom);
   const tiltH = new ShaderPass(TiltShift); tiltH.uniforms.uDir.value.set(1, 0);

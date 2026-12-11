@@ -175,7 +175,8 @@ const FRAG = /* glsl */ `
   void main() {
     vec3 ro = cameraPosition / uUnit;
     vec3 rd = normalize(vWorld - cameraPosition);
-    vec3 inv = 1.0 / (rd + vec3(1e-6));
+    // keep each component away from zero with its own sign (adding 1e-6 can land exactly on 0)
+    vec3 inv = 1.0 / (sign(rd) * max(abs(rd), vec3(1e-6)) + vec3(step(abs(rd), vec3(0.0))) * 1e-6);
     vec3 a = (uBoxMin - ro) * inv, b = (uBoxMax - ro) * inv;
     vec3 mn = min(a, b), mx = max(a, b);
     float tN = max(max(max(mn.x, mn.y), mn.z), 0.0);

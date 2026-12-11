@@ -66,7 +66,11 @@ const COMMON = /* glsl */ `
     float dA = col.x - col.y, h = col.y - col.z;
     if (d < dA) return d / prof.x;
     float s = d - dA;
-    if (s < h) { float k = (prof.y - prof.x) / max(h, 1e-4); return prof.z + log(1.0 + k * s / prof.x) / k; }
+    if (s < h) {
+      float k = (prof.y - prof.x) / max(h, 1e-4);
+      if (abs(k) < 1e-5) return prof.z + s / prof.x;   // the same speed through the layer: k = 0 would be 0/0
+      return prof.z + log(max(1.0 + k * s / prof.x, 1e-6)) / k;
+    }
     return prof.z + prof.w + (s - h) / prof.y;
   }
   // a soft gaussian-ish spread inside the source disk
@@ -399,7 +403,7 @@ const HAIL_FRAG = /* glsl */ `
     float spec = pow(max(dot(reflect(-L, N), V), 0.0), 40.0);
     vec3 amb = mix(uSkyHor, uSkyTop, N.y * 0.5 + 0.5) * 0.9 + 0.06;
     vec3 c = vec3(0.86, 0.9, 0.95) * (amb + uLightCol * min(uKey, 3.5) * 0.35 * dif) + uLightCol * spec * 0.6 + vec3(0.8, 0.86, 1.0) * uFlash;
-    float rim = pow(1.0 - max(dot(N, V), 0.0), 2.0);
+    float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.0);
     gl_FragColor = vec4(c + rim * 0.12, 1.0);
   }`;
 

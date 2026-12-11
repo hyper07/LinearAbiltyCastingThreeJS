@@ -80,7 +80,7 @@ export function createSky(scene, R, shared) {
         float r = length(vUv) / 0.42;
         vec3 halo = vec3(0.75, 0.82, 1.0) * (exp(-max(0.0, r - 1.0) * 3.0) * 0.28 + exp(-max(0.0, r - 1.0) * 0.9) * 0.12 * (0.5 + uHumid));
         if (r > 1.0) { gl_FragColor = vec4(halo * uVis, (halo.b) * uVis); return; }
-        vec3 n = vec3(vUv / 0.42, sqrt(1.0 - r * r));
+        vec3 n = vec3(vUv / 0.42, sqrt(max(0.0, 1.0 - r * r)));
         vec2 sp = n.xy * 3.0;
         float maria = smoothstep(0.45, 0.6, wgFbm2(sp * 0.9 + 3.0));
         float cr = crater(sp * 2.6) + crater(sp * 6.0 + 2.0) * 0.5;
@@ -192,7 +192,7 @@ export function createSky(scene, R, shared) {
       vec4 w = modelMatrix * vec4(p, 1.0);
       vec3 n = normalize((modelMatrix * vec4(-dfold(x, t), 0.0, 1.0, 0.0)).xyz);
       float ndv = abs(dot(n, normalize(cameraPosition - w.xyz)));
-      vFold = mix(0.55, 2.3, pow(1.0 - ndv, 3.0));
+      vFold = mix(0.55, 2.3, pow(clamp(1.0 - ndv, 0.0, 1.0), 3.0));   // ndv can round past 1: pow of a negative is NaN
       vU = x; vV = v; vW = w.xyz;
       vEnd = smoothstep(0.0, 0.14, 0.5 - abs(position.x));
       gl_Position = projectionMatrix * viewMatrix * w;

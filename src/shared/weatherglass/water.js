@@ -105,7 +105,7 @@ const FRAG = /* glsl */ `
     #ifdef FLOW
       depth = max(depth, (1.0 - abs(vFlow.y * 2.0 - 1.0)) * 0.6);
     #endif
-    float F = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+    float F = 0.03 + 0.97 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
     vec3 R = reflect(-V, N);
     vec3 sky = mix(uSkyHorizon, uSkyTop, smoothstep(0.0, 0.6, R.y));
     // the lake mirrors the land and the clouds: a planar reflection, rippled by the surface
@@ -318,7 +318,7 @@ export function createWater(scene, shared) {
         vec3 lit = fallLight(N);
         vec3 L = normalize(uSunDir);
         vec3 through = uSunCol * min(uKey, 3.5) * pow(max(dot(-V, L), 0.0), 4.0) * 0.12;   // sun shining through
-        float fres = 0.04 + 0.96 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+        float fres = 0.04 + 0.96 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
         vec3 water = vec3(0.05, 0.19, 0.2) * lit * 2.2 + fallSky(reflect(-V, N)) * mix(fres, 1.0, 0.12);
         water += uSunCol * pow(n3, 6.0) * tongue * 0.5 * uSunAmt;
         vec3 foamC = vec3(0.8, 0.87, 0.93) * lit * (0.6 + 0.6 * n3 * n2 + 0.25 * n1);
