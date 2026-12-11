@@ -138,7 +138,7 @@ const _castDirection = new Vector3();
  * ability class has any idea that monsters exist.
  */
 /** The games that open over the home page (their own screens), not through the lobby. */
-const OVER_HOME = new Set(['package', 'market', 'work', 'rts', 'moba', 'mmo', 'city', 'fps', 'squad', 'hd2d', 'stoneball', 'arcademia', 'gloamreach', 'wyldhunt', 'kithvale', 'kindlewatch', 'snowpuff', 'circuitlab']);
+const OVER_HOME = new Set(['package', 'market', 'work', 'rts', 'moba', 'mmo', 'city', 'fps', 'squad', 'hd2d', 'stoneball', 'arcademia', 'gloamreach', 'wyldhunt', 'kithvale', 'kindlewatch', 'snowpuff', 'circuitlab', 'page']);
 
 export class App {
   constructor(canvas) {
@@ -1513,6 +1513,17 @@ export class App {
    * smoke check use it; no clicking through the home page.
    */
   async playFromUrl(search = location.search) {
+    // #play/<name>: a page game played inside the platform (PageGameView), opened from a link or a reload
+    const hashPlay = /^#play\/([a-z0-9_-]{1,80})$/i.exec(location.hash)?.[1];
+    if (hashPlay) {
+      const game = await games.get(`official:${hashPlay.toLowerCase()}`).catch(() => null);
+      if (game?.engine === 'page') {
+        this.home.closePage?.();
+        this.home.musicAway?.();
+        return this.openPage(game, { fromHistory: true });
+      }
+      history.replaceState(null, '', location.pathname + location.search);
+    }
     const want = new URLSearchParams(search).get('play');
     if (!want || !/^[a-z0-9_:-]{1,80}$/i.test(want)) return null;
     let id = want.toLowerCase();
@@ -1648,10 +1659,25 @@ export class App {
   }
 
   /** Circuit Lab, the electronics lab (apps/circuitlab, its own React app at /circuitlab/): full screen over the home page. */
-  /** A game that is a page of its own (engine 'page'): count the play, then go there; Back returns home. */
-  async openPage(game) {
-    await games.play?.(game.id)?.catch?.(() => {});
-    window.location.assign(game.page);
+  /**
+   * A game that is a page of its own (engine 'page'): played inside the platform in a full-screen
+   * frame (ui/PageGameView.js) with ← Back (to its card) and 🏠 Home, the address showing #play/<name>.
+   */
+  async openPage(game, { fromHistory = false } = {}) {
+    games.play?.(game.id)?.catch?.(() => {});
+    const { PageGameView } = await import('../ui/PageGameView.js');
+    this.home.closePage?.();
+    this.stop();
+    const back = () => {
+      this.start();
+      this.home.musicBack?.();
+      this.home.refresh?.();
+    };
+    return new PageGameView(document.body, game, {
+      fromHistory,
+      onBack: () => { back(); this.home.openPage?.(game.id); },
+      onHome: () => { back(); this.openHome(); }
+    }).open();
   }
 
   async openCircuitLab(game) {

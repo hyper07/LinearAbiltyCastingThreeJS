@@ -19,6 +19,10 @@ async function boot() {
     window.app = app;
     // ?play=<game> opens a game straight away (npm run game:dev, the smoke check).
     app.playFromUrl().catch((error) => console.error('[play]', error));
+    // a #play/<name> link pasted into this tab, or the browser's Forward button: open that page game
+    window.addEventListener('hashchange', () => {
+      if (location.hash.startsWith('#play/') && !window.pageGame?.root) app.playFromUrl().catch((error) => console.error('[play]', error));
+    });
   } catch (error) {
     console.error('[boot] failed to start', error);
     new LoadingScreen().fail(

@@ -660,7 +660,7 @@ export class PlatformHome {
         : game.engine === 'circuitlab'
         ? 'No character: open the lab and pick a lesson — your bench is kept on this device'
         : game.engine === 'page'
-        ? 'No character to make: Play opens the game on a page of its own'
+        ? 'No character to make: Play opens it full screen, with ← Back and 🏠 Home at the top'
         : game.engine === 'hd2d'
         ? 'Pick your class — Blade, Warden, Seer or Ranger — and a look; your journey is kept on this device'
         : game.engine === 'squad'
