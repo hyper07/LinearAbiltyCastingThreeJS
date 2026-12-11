@@ -11,6 +11,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { NOISE_GLSL, rng } from './noise.js';
 import { CABIN, LAKE, heightAt } from './world.js';
 import { VORONOI_GLSL } from './terrain.js';
+import { createSmoke } from './smoke.js';
 
 // one material for the whole cabin; each vertex says what it is made of
 const KIND = { log: 0, plank: 1, shingle: 2, stone: 3, door: 4, frame: 5, glass: 6, metal: 7, leaf: 8, flower: 9, soot: 10, rope: 11, hull: 12, end: 13, chink: 14, shutter: 15 };
@@ -386,51 +387,14 @@ export function createCabin(scene, shared) {
   const boatHome = new THREE.Vector3(JL - 0.3, -0.12, 1.25);
   boat.position.copy(boatHome);
 
-  // ---- chimney smoke: soft billboards that rise, spread and drift ----
-  const SM = 70;
-  const smokeGeo = new THREE.InstancedBufferGeometry();
-  smokeGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
-  smokeGeo.setIndex([0, 1, 2, 0, 2, 3]);
-  const seeds = new Float32Array(SM * 4);
-  for (let i = 0; i < SM; i++) seeds.set([R(), R(), R(), i / SM], i * 4);
-  smokeGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 4));
-  smokeGeo.instanceCount = SM;
+  // ---- chimney smoke: a simulated plume (smoke.js) ----
   const top = new THREE.Vector3(-W / 2 - 0.32, chimH + 0.2, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), CABIN.rot).add(cabin.position);
-  const smokeMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false,
-    uniforms: { uTime: U.time, uWind: U.wind, uWindStr: U.windStr, uOrigin: { value: top }, uAmt: U.smoke, uSun: U.sunAmount, uSunCol: U.sunCol },
-    vertexShader: /* glsl */ `attribute vec4 aSeed; uniform float uTime, uWindStr, uAmt; uniform vec2 uWind; uniform vec3 uOrigin;
-      varying vec2 vQ; varying float vA; varying float vLife;
-      void main() {
-        float life = fract(uTime * 0.09 + aSeed.w);
-        float rise = life * 9.0;
-        vec2 drift = uWind * (0.4 + uWindStr * 2.4) * life * life * 9.0;
-        vec3 c = uOrigin + vec3(drift.x + sin(life * 6.0 + aSeed.x * 6.0) * 0.4 * life, rise, drift.y + cos(life * 5.0 + aSeed.y * 6.0) * 0.4 * life);
-        float size = 0.5 + life * 3.2 * (0.8 + aSeed.z * 0.4);
-        vec4 mv = viewMatrix * vec4(c, 1.0);
-        float r = aSeed.x * 6.28 + life * 1.5;
-        mv.xy += mat2(cos(r), -sin(r), sin(r), cos(r)) * position.xy * size;
-        gl_Position = projectionMatrix * mv;
-        vQ = position.xy; vLife = life;
-        vA = smoothstep(0.0, 0.08, life) * (1.0 - life) * uAmt;
-      }`,
-    fragmentShader: /* glsl */ `uniform float uSun; uniform vec3 uSunCol; varying vec2 vQ; varying float vA; varying float vLife; ${NOISE_GLSL}
-      void main() {
-        float d = length(vQ) * 2.0;
-        float puff = smoothstep(1.0, 0.2, d) * (0.6 + wgNoise2(vQ * 5.0 + vLife * 3.0) * 0.6);
-        vec3 c = mix(vec3(0.42, 0.44, 0.5), vec3(0.85, 0.86, 0.9), 0.4 + 0.6 * uSun) * (0.25 + 0.75 * max(uSun, 0.25));
-        gl_FragColor = vec4(c, puff * vA * 0.55);
-      }`,
-  });
-  const smoke = new THREE.Mesh(smokeGeo, smokeMat);
-  smoke.frustumCulled = false;
-  smoke.renderOrder = 7;
-  scene.add(smoke);
+  const smoke = createSmoke(scene, shared, top);
 
   let t = 0;
   return {
     cabin, dock, boat, smoke, hearth, lamp, chimneyTop: top,
-    update(dt, state) {
+    update(dt, state, camera, airAt) {
       t += dt;
       // windows and lantern: lit from dusk, through the night, and in storms
       const want = Math.max(state.dusk, state.storm * 0.8);
@@ -438,6 +402,8 @@ export function createCabin(scene, shared) {
       hearth.intensity = U.windowGlow.value * 5.0 * (0.9 + 0.1 * Math.sin(t * 9) * Math.sin(t * 3.3));
       lamp.intensity = U.windowGlow.value * 4.6 * (0.95 + 0.05 * Math.sin(t * 11));
       U.smoke.value = 0.45 + state.cold * 0.4 + state.dusk * 0.25;
+      // the fire burns harder when it is cold and in the evening; it lights its own smoke at night
+      if (camera) smoke.update(dt, camera, { f: U.smoke.value, rain: Math.min(1, state.storm * 1.2), fireGlow: U.windowGlow.value * 0.8, airAt });
       // the boat rides the lake: bob, rock with the wind, swing on its rope; when
       // the lake freezes it is held fast in the ice, sitting a little low
       const w = U.windStr.value;

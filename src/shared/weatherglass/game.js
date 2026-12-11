@@ -109,6 +109,7 @@ export function startWeatherglass(canvas) {
     onCrackle(c) { if (c.grabbed) audio.zap(c.charge); },
     onStrike(p) {
       audio.crack(1);
+      ui.done('storm');
       const d = p.distanceTo(R.camera.position) / K;
       setTimeout(() => audio.thunder(), (0.12 + d * 0.025) * 1000);
       if (waterAt(p.x, p.z) !== null) water.ripple(p.x, p.z, 2);
@@ -437,7 +438,7 @@ export function startWeatherglass(canvas) {
     clouds.update(dt, R.camera);
     Object.assign(state, { storm: cs.storm, cloudCover: cs.cloudCover, auroraOn: cs.auroraOn, rainbowOn: cs.rainbowOn, cold: cs.cold, ice: cs.lakeIce });
     state.dusk = 1 - THREE.MathUtils.smoothstep(L.elev, -0.02, 0.18);
-    cabin.update(dt, state);
+    cabin.update(dt, state, R.camera, (x, z) => air.sample(x, z));
     life.update(dt, cs, state);
     glassCase.setGauge(cs.seaTemp, cs.humidity);
     audio.rain(Math.min(1, cs.rain * 0.6));

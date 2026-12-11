@@ -18,6 +18,7 @@ import { createLightning } from './lightning.js';
 
 export const CLOUD_Y = 30;
 const K = 5.2;               // the original's units → ours
+const HOLD_TO_STRIKE = 3;    // seconds of holding a cloud before it fires
 const MAX_CLOUDS = 16, MAX_PUFFS = 20;
 
 function puffGeometry() {
@@ -210,6 +211,8 @@ export function createClouds(scene, shared, climate, hooks) {
         const stormy = c.water >= 1 && c.size >= 1.4 ? 1 : 0;
         c.storm += (stormy - c.storm) * Math.min(1, dt * 0.3);
         if (c.storm > 0.6) { c.charge += dt * 0.12 * c.storm; }
+        // held in the hand, a cloud charges up: crackling after a second, a bolt at three
+        if (c.grabbed) c.charge += dt / HOLD_TO_STRIKE;
         if (!c.grabbed && c.storm < 0.1) c.charge = Math.max(0, c.charge - dt * 0.035);
         // a charged cloud crackles: flickers of light inside it, coming faster as the
         // charge builds, each with a zap when you hold it — then the strike
