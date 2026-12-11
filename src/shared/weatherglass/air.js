@@ -231,7 +231,7 @@ export function createAir(scene, shared) {
       bits.push({
         x: x + Math.cos(a) * r, y: y + (Math.random() - 0.4) * radius * 1.4, z: z + Math.sin(a) * r,
         vx: Math.cos(a) * (0.6 + Math.random() * 1.6), vy: snow ? 0.3 - Math.random() * 1.2 : -0.6 - Math.random() * 1.2, vz: Math.sin(a) * (0.6 + Math.random() * 1.6),
-        size: snow ? (Math.random() < 0.8 ? 0.05 + Math.random() * 0.09 : 0.16 + Math.random() * 0.14) : 0.035 + Math.random() * 0.045, grow: snow ? 0.25 : 0,
+        size: snow ? (Math.random() < 0.8 ? 0.04 + Math.random() * 0.07 : 0.12 + Math.random() * 0.1) : 0.018 + Math.random() * 0.026, grow: snow ? 0.25 : 0,
         age: 0, life: snow ? 2.2 + Math.random() * 1.6 : 1.6 + Math.random() * 1.2,
         c: snow ? [0.96, 0.97, 1.0] : (Math.random() < 0.5 ? [0.36, 0.3, 0.2] : [0.22, 0.3, 0.16]),
         alpha: snow ? 0.55 + Math.random() * 0.3 : 0.9, snow,

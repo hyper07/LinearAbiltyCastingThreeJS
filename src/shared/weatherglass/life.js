@@ -315,6 +315,7 @@ export function createLife(scene, shared, deps) {
           a.obj.position.copy(a.pos); a.obj.rotation.y = a.heading;
           continue;
         }
+        if (a.kind === 'duck' && migrate(a, dt, cs, st)) continue;
         a.timer -= dt;
         let mode = 'idle';
         if (a.flee > 0) {
@@ -481,6 +482,39 @@ export function createLife(scene, shared, deps) {
       padMesh.instanceMatrix.needsUpdate = true;
     },
   };
+
+  // ducks leave when the lake freezes (and for the depth of winter): they take
+  // off, climb away over the back of the island and are gone; when the ice
+  // goes they fly back in and settle on the water
+  function migrate(a, dt, cs, st) {
+    const winter = st.ice > 0.2 || (cs.season > 2.75 && cs.season < 3.85);
+    if (!a.mig) a.mig = winter ? 'gone' : 'here';
+    if (a.mig === 'here' && winter) {
+      a.mig = 'leaving'; a.flyT = 0; a.from = a.pos.clone();
+      const side = a.home[0] > LAKE.x ? 1 : -1;
+      a.to = new THREE.Vector3(a.pos.x + side * 10 + (R() - 0.5) * 6, 26 + R() * 6, -30 - R() * 6);
+    } else if (a.mig === 'gone' && !winter) {
+      a.mig = 'returning'; a.flyT = 0;
+      a.from = new THREE.Vector3(a.home[0] + (R() - 0.5) * 12, 26 + R() * 6, -30);
+      a.to = new THREE.Vector3(a.home[0], LAKE.y - 0.12, a.home[1]);
+      a.pos.copy(a.from);
+    }
+    if (a.mig === 'here') return false;
+    if (a.mig === 'gone') { a.obj.visible = false; return true; }
+    a.obj.visible = true;
+    a.flyT += dt / Math.max(2.5, a.from.distanceTo(a.to) / 7);
+    const k = Math.min(1, a.flyT), e = a.mig === 'leaving' ? k * k : 1 - (1 - k) * (1 - k);
+    a.pos.lerpVectors(a.from, a.to, e);
+    a.pos.y += Math.sin(k * Math.PI) * 2.5;
+    a.heading = Math.atan2(a.to.x - a.from.x, a.to.z - a.from.z);
+    setWeights(a, 'fly', dt);
+    a.obj.position.copy(a.pos); a.obj.rotation.y = a.heading;
+    if (k >= 1) {
+      if (a.mig === 'leaving') { a.mig = 'gone'; a.obj.visible = false; }
+      else { a.mig = 'here'; a.pos.copy(a.to); a.target = null; a.timer = 2; }
+    }
+    return true;
+  }
 
   function setWeights(a, mode, dt) {
     for (const n of ['idle', 'walk', 'run', 'fly']) {
