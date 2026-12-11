@@ -16,18 +16,14 @@ export const POND = { x: -23, z: 14.5, r: 2.4, y: 1.7 };
 export const CABIN = { x: -16.5, z: 6.5, rot: 0.35 };
 export const CAVE = { x: 16.5, z: -11.2, face: -0.35 };
 export const FALLS = { x: -3.2, zTop: -13.4, zFoot: -10.3, yTop: 10.6, yMid: 5.0, yFoot: 2.75 };
-// the two drops as arcs off their lips (y0, z0 → y1, z1); z goes as √t, so each
-// sheet leaves its lip moving forward and then falls nearly straight
-export const FALL_ARCS = [
-  { y0: 10.75, z0: -13.55, y1: 5.0, z1: -12.2, w: 1.15, dx: 0 },
-  { y0: 5.0, z0: -11.5, y1: 2.55, z1: -10.2, w: 1.45, dx: 0.1 },
-];
+// the fall: one sheet thrown off the lip, a projectile's path — it leaves level
+// and drops ever steeper (y falls with the square of the way out) to the pool
+export const FALL = { x: -3.2, y0: 10.72, z0: -13.55, y1: 2.6, z1: -10.0, w0: 1.2, w1: 2.05 };
 /** Height of the falling water at z (on the falls' line), or null off the falls. */
 function fallWaterY(z) {
-  for (const a of FALL_ARCS) {
-    if (z >= a.z0 && z <= a.z1) { const t = ((z - a.z0) / (a.z1 - a.z0)) ** 2; return a.y0 + (a.y1 - a.y0) * t; }
-  }
-  return null;
+  if (z < FALL.z0 || z > FALL.z1) return null;
+  const w = (z - FALL.z0) / (FALL.z1 - FALL.z0);
+  return FALL.y0 - (FALL.y0 - FALL.y1) * w * w;
 }
 export const POOL = { x: -3.0, z: -8.6, r: 2.4, y: 2.55 };
 
@@ -106,9 +102,6 @@ function mountains(x, z) {
   h = h * (1 - shelf) + FALLS.yTop * shelf;
   // a rock headwall behind the spring, so the plateau is a hanging valley, not a cut through the ridge
   h += shelfX * smoothstep(-19.4, -21.4, z) * (6.5 + jag * 3.0);
-  // a mid ledge in the cliff where the fall breaks
-  const ledge = smoothstep(2.2, 0.6, Math.abs(x - FALLS.x)) * smoothstep(-10.2, -11.4, z) * smoothstep(-12.8, -11.8, z);
-  h = h * (1 - ledge) + FALLS.yMid * ledge;
   return h;
 }
 
@@ -129,16 +122,15 @@ export function heightAt(x, z) {
     h += m * 0.85 + stepped * 0.15;
   } else h += m;
 
-  // the falls' slot: the water has worn a groove down the cliff, so both sheets run
-  // in front of rock (a little ledge pool between them), never inside it
-  const fx = Math.abs(x - FALLS.x);
-  if (fx < 2.3 && z > -13.9 && z < -10.0) {
-    let floor = null;
+  // the falls' slot: the water has worn a hollow behind the sheet, so it falls
+  // clear of the rock all the way down (the hollow widens with the sheet)
+  const fx = Math.abs(x - FALL.x);
+  if (fx < 2.6 && z > -13.9 && z < -10.0) {
     const wy = fallWaterY(z);
-    if (wy !== null) floor = wy - 0.75;
-    else if (z > FALL_ARCS[0].z1 && z < FALL_ARCS[1].z0) floor = FALLS.yMid - 0.35;
-    else if (z <= FALL_ARCS[0].z0) floor = FALLS.yTop - 0.15;
-    if (floor !== null) h = h + (Math.min(h, floor) - h) * smoothstep(2.3, 1.05, fx);
+    const floor = wy !== null ? wy - 0.9 : FALLS.yTop - 0.15;
+    const w = z > FALL.z0 ? (z - FALL.z0) / (FALL.z1 - FALL.z0) : 0;
+    const half = (FALL.w0 + (FALL.w1 - FALL.w0) * w) * 0.5;
+    h = h + (Math.min(h, floor) - h) * smoothstep(half + 1.0, half + 0.25, fx);
   }
 
   // the plateau stream: a shallow channel to the falls' lip

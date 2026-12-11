@@ -99,7 +99,7 @@ export function createCameraRig(camera) {
     top: () => fit(0.0, 1.32),
     back: () => fit(Math.PI + 0.3, 0.34),
     cabin: () => ({ yaw: 0.62, pitch: 0.26, dist: 40, target: new THREE.Vector3(CABIN.x + 1.5, ground(CABIN.x, CABIN.z, 2.2), CABIN.z) }),
-    falls: () => ({ yaw: 0.12, pitch: 0.2, dist: 44, target: new THREE.Vector3(FALLS.x, FALLS.yMid, (FALLS.zTop + FALLS.zFoot) / 2) }),
+    falls: () => ({ yaw: 0.12, pitch: 0.2, dist: 44, target: new THREE.Vector3(FALLS.x, 6.2, (FALLS.zTop + FALLS.zFoot) / 2) }),
     lake: () => ({ yaw: 0.3, pitch: 0.38, dist: 46, target: new THREE.Vector3(LAKE.x, LAKE.y + 1, LAKE.z - 1.5) }),
   };
 

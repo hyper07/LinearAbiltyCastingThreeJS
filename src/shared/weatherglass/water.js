@@ -8,7 +8,7 @@
 
 import * as THREE from 'three';
 import { NOISE_GLSL, rng } from './noise.js';
-import { MAP, LAKE, POND, POOL, RIVER, STREAM, FALLS, FALL_ARCS, heightAt, waterAt, polyDist } from './world.js';
+import { MAP, LAKE, POND, POOL, RIVER, STREAM, FALLS, FALL, heightAt, waterAt, polyDist } from './world.js';
 
 const MAX_RIPPLES = 12;
 
@@ -214,96 +214,176 @@ export function createWater(scene, shared) {
   river.renderOrder = stream.renderOrder = 3;
   group.add(river, stream);
 
-  // the waterfall: two sheets — lip to ledge, ledge to pool
+  // ---- the waterfall: one sheet off the lip, a churning foam ring where it lands, spray ----
   const fallU = {
-    uTime: S.time, uFrozen: S.fallsFrozen, uSunAmt: S.sunAmount, uSunCol: S.sunCol,
+    uTime: S.time, uFrozen: S.fallsFrozen, uSunAmt: S.sunAmount, uSunCol: S.sunCol, uSunDir: S.sunDir,
+    uSkyTop: S.skyTop, uSkyHor: S.skyHorizon, uKey: S.keyI, uNight: S.night, uWind: S.wind, uWindStr: S.windStr,
   };
+  const FALL_LIGHT = /* glsl */ `
+    uniform float uSunAmt, uKey, uNight; uniform vec3 uSunCol, uSunDir, uSkyTop, uSkyHor;
+    vec3 fallLight(vec3 N) {
+      float up = max(uSunDir.y, 0.0);
+      return uSunCol * min(uKey, 3.5) * (max(dot(N, normalize(uSunDir)), 0.0) * 0.2 + 0.09 * up) + mix(uSkyHor, uSkyTop, 0.5) * 0.55 + vec3(0.02, 0.025, 0.03);
+    }
+    vec3 fallSky(vec3 r) { return mix(uSkyHor, uSkyTop, clamp(r.y * 0.5 + 0.5, 0.0, 1.0)) * 0.9; }`;
   const fallMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: fallU,
-    vertexShader: 'varying vec2 vUv; varying vec3 vW; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: /* glsl */ `
-      uniform float uTime, uFrozen, uSunAmt; uniform vec3 uSunCol; varying vec2 vUv; varying vec3 vW;
-      ${NOISE_GLSL}
+    vertexShader: /* glsl */ `
+      uniform float uTime, uFrozen, uWindStr; uniform vec2 uWind;
+      varying vec2 vUv; varying vec3 vW; varying vec3 vN;
       void main() {
+        vec3 p = position;
+        // the sheet sways a little in the wind, more toward the foot
+        p.xz += uWind * uWindStr * uv.x * uv.x * 0.25 * (1.0 - uFrozen) * (1.0 + 0.3 * sin(uTime * 2.3 + uv.y * 3.0));
+        vUv = uv; vW = p; vN = normal;
+        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uTime, uFrozen;
+      varying vec2 vUv; varying vec3 vW; varying vec3 vN;
+      ${NOISE_GLSL}
+      ${FALL_LIGHT}
+      void main() {
+        float u = vUv.x, w = vUv.y;             // u: 0 at the lip → 1 at the pool; w: -1..1 across
         float t = uTime * (1.0 - uFrozen);
-        // water speeds up as it falls: the pattern runs down, faster lower down
-        float fall = pow(clamp(vUv.y, 0.001, 1.0), 0.7) * 3.2;
-        float s1 = wgNoise2(vec2(vUv.x * 18.0, fall * 2.2 - t * 3.2));
-        float s2 = wgNoise2(vec2(vUv.x * 41.0 + 3.0, fall * 4.0 - t * 4.6));
-        float streak = s1 * 0.6 + s2 * 0.4;
-        // the sheet is whole at the lip and frays into strands as it drops
-        float strands = smoothstep(0.3, 0.7, wgNoise2(vec2(vUv.x * 26.0, fall * 0.6 - t * 1.2)));
-        float edge = smoothstep(0.0, 0.12 + vUv.y * 0.1, vUv.x) * (1.0 - smoothstep(0.88 - vUv.y * 0.1, 1.0, vUv.x));
-        float a = (smoothstep(0.25, 0.75, streak) * 0.7 + 0.25) * mix(1.0, 0.35 + 0.65 * strands, smoothstep(0.15, 0.8, vUv.y));
-        vec3 c = mix(vec3(0.55, 0.72, 0.8), vec3(0.95, 0.97, 0.98), smoothstep(0.4, 0.85, streak));
-        float foot = smoothstep(0.75, 1.0, vUv.y);
-        c = mix(c, vec3(0.97), foot * 0.8); a = mix(a, 0.95, foot);
-        vec3 ice = mix(vec3(0.7, 0.82, 0.9), vec3(0.93, 0.96, 0.98), streak);
-        c = mix(c, ice, uFrozen); a = mix(a, 0.92, uFrozen);
-        c *= 0.12 + 0.9 * uSunAmt;
-        gl_FragColor = vec4(c, a * edge);
+        float along = u * 1.7 - t * 2.1;          // the pattern runs down with the water
+        float n1 = wgNoise2(vec2(w * 7.0, along * 2.6));
+        float n2 = wgNoise2(vec2(w * 21.0 + 5.0, along * 6.0));
+        float n3 = wgNoise2(vec2(w * 48.0 - 3.0, along * 11.0));
+        float streak = n1 * 0.55 + n2 * 0.3 + n3 * 0.15;
+        // the edges fray and the sheet opens into strands as it falls
+        float fray = abs(w) + (n2 - 0.5) * 0.45 * u;
+        float edge = 1.0 - smoothstep(0.6 - 0.15 * u, 1.0, fray);
+        float strands = smoothstep(0.18, 0.45, streak + 0.3 - u * 0.28);
+        float aer = smoothstep(0.02, 0.6, u);           // white water builds as it falls
+        float tongue = 1.0 - smoothstep(0.0, 0.2, u);   // a smooth glassy tongue over the lip
+        float foam = smoothstep(0.32, 0.82, streak * 0.95 + aer * 0.42 - 0.08) * (1.0 - tongue * 0.85);
+        float a = edge * (0.34 + 0.6 * foam) * mix(1.0, 0.4 + 0.6 * strands, aer) * smoothstep(0.0, 0.03, u);
+        a = mix(a, edge * 0.8, tongue * 0.6);
+
+        vec3 V = normalize(cameraPosition - vW);
+        vec3 N = normalize(vN);
+        N = dot(N, V) < 0.0 ? -N : N;
+        vec3 lit = fallLight(N);
+        vec3 L = normalize(uSunDir);
+        vec3 through = uSunCol * min(uKey, 3.5) * pow(max(dot(-V, L), 0.0), 4.0) * 0.12;   // sun shining through
+        float fres = 0.04 + 0.96 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+        vec3 water = vec3(0.05, 0.19, 0.2) * lit * 2.2 + fallSky(reflect(-V, N)) * mix(fres, 1.0, 0.12);
+        water += uSunCol * pow(n3, 6.0) * tongue * 0.5 * uSunAmt;
+        vec3 foamC = vec3(0.8, 0.87, 0.93) * lit * (0.6 + 0.6 * n3 * n2 + 0.25 * n1);
+        vec3 c = mix(water, foamC, foam) + through * (0.35 + 0.4 * (1.0 - foam));
+
+        // frozen: fluted ice columns ending in icicle tips
+        float flute = wgNoise2(vec2(w * 26.0, u * 1.6)) * 0.65 + wgNoise2(vec2(w * 70.0, u * 4.0)) * 0.35;
+        vec3 ice = mix(vec3(0.55, 0.7, 0.8), vec3(0.88, 0.94, 0.98), flute) * (lit * 0.9 + 0.1);
+        float tips = 0.72 + 0.26 * wgNoise2(vec2(w * 30.0, 1.7)) - 0.12 * wgNoise2(vec2(w * 90.0, 2.9));
+        float iceA = (1.0 - smoothstep(tips - 0.02, tips, u)) * (1.0 - smoothstep(0.75, 1.02, abs(w) + (flute - 0.5) * 0.3)) * 0.9;
+        c = mix(c, ice, uFrozen);
+        a = mix(a, iceA, uFrozen);
+        if (a < 0.01) discard;
+        gl_FragColor = vec4(c, a);
       }`,
   });
-  const fallSheet = (pts, width) => {
-    const pos = [], uv = [], idx = [];
-    for (let i = 0; i < pts.length; i++) {
-      const [x, y, z] = pts[i];
-      pos.push(x - width / 2, y, z, x + width / 2, y, z);
-      const v = i / (pts.length - 1);
-      uv.push(0, v, 1, v);
-      if (i < pts.length - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  // the sheet: N rows down the arc × M across, bulging a little in the middle
+  const fallGeo = (() => {
+    const N = 40, M = 12, pos = [], uv = [], nor = [], idx = [];
+    const h = FALL.y0 - FALL.y1, dz = FALL.z1 - FALL.z0;
+    for (let i = 0; i <= N; i++) {
+      const u = i / N;
+      const y = FALL.y0 - h * u * u, z = FALL.z0 + dz * u;
+      const half = (FALL.w0 + (FALL.w1 - FALL.w0) * u) * 0.5;
+      // the sheet's normal: across × the path's tangent, turned to face out of the cliff
+      const ny = dz, nz = 2 * h * u, nl = Math.hypot(ny, nz) || 1;
+      for (let j = 0; j <= M; j++) {
+        const w = j / M * 2 - 1;
+        const bulge = 0.09 * (1 - w * w) * Math.sin(Math.PI * Math.min(1, u * 1.3));
+        pos.push(FALL.x + w * half, y + ny / nl * bulge, z + nz / nl * bulge);
+        uv.push(u, w);
+        nor.push(0, ny / nl, nz / nl);
+      }
+    }
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
+      const a = i * (M + 1) + j, b = a + 1, c = a + M + 1, d = c + 1;
+      idx.push(a, c, b, b, c, d);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setIndex(idx);
     return g;
-  };
-  // trace each drop as a short arc off its lip, hugging the cliff
-  const arc = (x, y0, z0, y1, z1, n = 18) => Array.from({ length: n }, (_, i) => {
-    const t = i / (n - 1);
-    return [x, y0 + (y1 - y0) * t, z0 + (z1 - z0) * Math.sqrt(t)];
-  });
-  const [A1, A2] = FALL_ARCS;
-  const upper = arc(FALLS.x + A1.dx, A1.y0, A1.z0, A1.y1, A1.z1);
-  const lower = arc(FALLS.x + A2.dx, A2.y0, A2.z0, A2.y1, A2.z1);
-  const fall1 = new THREE.Mesh(fallSheet(upper, A1.w), fallMat);
-  const fall2 = new THREE.Mesh(fallSheet(lower, A2.w), fallMat);
-  fall1.renderOrder = fall2.renderOrder = 4;
-  group.add(fall1, fall2);
+  })();
+  const fall = new THREE.Mesh(fallGeo, fallMat);
+  fall.renderOrder = 4;
+  fall.frustumCulled = false;
+  group.add(fall);
 
-  // mist and spray at the two feet: soft sprites that rise and fade
+  // where it lands: a disc of churning white water spreading in rings, with bubbles
+  const plunge = new THREE.Mesh(new THREE.CircleGeometry(1.75, 48), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: fallU,
+    vertexShader: 'varying vec2 vUv; varying vec3 vW; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: /* glsl */ `
+      uniform float uTime, uFrozen; varying vec2 vUv; varying vec3 vW;
+      ${NOISE_GLSL}
+      ${FALL_LIGHT}
+      void main() {
+        vec2 d = (vUv - 0.5) * 2.0;
+        d.y *= 1.25;                      // a little longer downstream
+        float r = length(d), ang = atan(d.y, d.x);
+        float t = uTime * (1.0 - uFrozen);
+        float ring = wgNoise2(vec2(ang * 3.0 + r * 2.0, r * 9.0 - t * 2.6)) * 0.6 + wgNoise2(vec2(ang * 7.0, r * 22.0 - t * 4.5)) * 0.4;
+        float core = smoothstep(0.7, 0.0, r);
+        float foam = clamp(core * 0.8 + smoothstep(0.45, 0.8, ring) * (1.0 - r) * 1.3, 0.0, 1.0);
+        float bubbles = step(0.72, wgHash2(floor(vW.xz * 14.0 + floor(t * 6.0)))) * core;
+        foam = clamp(foam + bubbles * 0.4, 0.0, 1.0);
+        float a = foam * smoothstep(1.0, 0.55, r);
+        vec3 c = vec3(0.85, 0.9, 0.94) * fallLight(vec3(0.0, 1.0, 0.0));
+        // frozen: a snowy ice mound under the curtain
+        float iceA = smoothstep(1.0, 0.6, r + (wgNoise2(vW.xz * 2.4) - 0.5) * 0.3) * 0.95;
+        c = mix(c, vec3(0.82, 0.9, 0.96) * fallLight(vec3(0.0, 1.0, 0.0)), uFrozen);
+        a = mix(a, iceA, uFrozen);
+        if (a < 0.01) discard;
+        gl_FragColor = vec4(c, a);
+      }`,
+  }));
+  plunge.rotation.x = -Math.PI / 2;
+  plunge.position.set(FALL.x, POOL.y + 0.03, FALL.z1 + 0.35);
+  plunge.renderOrder = 4;
+  group.add(plunge);
+
+  // spray at the foot: small soft puffs that rise, drift and fade
   const R = rng(77);
-  const MIST = 140;
+  const MIST = 70;
   const mistGeo = new THREE.InstancedBufferGeometry();
   mistGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
   mistGeo.setIndex([0, 1, 2, 0, 2, 3]);
   const seeds = new Float32Array(MIST * 4), origin = new Float32Array(MIST * 3);
   for (let i = 0; i < MIST; i++) {
     seeds.set([R(), R(), R(), R()], i * 4);
-    const second = i < MIST * 0.65;
-    origin.set(second ? [FALLS.x + (R() - 0.5) * 1.4, 2.6, -10.0 + (R() - 0.5) * 0.8] : [FALLS.x + (R() - 0.5) * 1.0, 5.0, -12.0 + (R() - 0.5) * 0.6], i * 3);
+    origin.set([FALL.x + (R() - 0.5) * FALL.w1 * 0.9, POOL.y + 0.1, FALL.z1 + (R() - 0.3) * 0.9], i * 3);
   }
   mistGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 4));
   mistGeo.setAttribute('aOrigin', new THREE.InstancedBufferAttribute(origin, 3));
   mistGeo.instanceCount = MIST;
   const mistMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { uTime: S.time, uSunAmt: S.sunAmount, uFrozen: S.fallsFrozen, uWind: S.wind },
+    transparent: true, depthWrite: false, uniforms: fallU,
     vertexShader: /* glsl */ `
-      attribute vec4 aSeed; attribute vec3 aOrigin; uniform float uTime, uFrozen; uniform vec2 uWind;
+      attribute vec4 aSeed; attribute vec3 aOrigin; uniform float uTime, uFrozen, uWindStr; uniform vec2 uWind;
       varying vec2 vQ; varying float vA;
       void main() {
-        float life = fract(uTime * (0.25 + aSeed.x * 0.25) + aSeed.y);
-        vec3 c = aOrigin + vec3((aSeed.z - 0.5) * 1.6 * life + uWind.x * life * 0.8, life * (1.2 + aSeed.w * 1.2), (aSeed.w - 0.5) * 1.2 * life + 0.6 * life + uWind.y * life * 0.8);
-        float size = 0.3 + life * 0.9;
+        float life = fract(uTime * (0.3 + aSeed.x * 0.3) + aSeed.y);
+        vec3 c = aOrigin + vec3((aSeed.z - 0.5) * 1.4 * life + uWind.x * uWindStr * life * 1.2, life * (0.5 + aSeed.w * 1.3), 0.5 * life + uWind.y * uWindStr * life * 1.2);
+        float size = 0.25 + life * 0.75;
         vec4 mv = viewMatrix * vec4(c, 1.0);
         mv.xy += position.xy * size;
         gl_Position = projectionMatrix * mv;
-        vQ = position.xy; vA = sin(life * 3.14159) * 0.16 * (1.0 - uFrozen);
+        vQ = position.xy; vA = sin(life * 3.14159) * 0.12 * (1.0 - uFrozen);
       }`,
-    fragmentShader: `uniform float uSunAmt; varying vec2 vQ; varying float vA;
-      void main() { float d = length(vQ) * 2.0; float a = smoothstep(1.0, 0.0, d) * vA;
-        gl_FragColor = vec4(vec3(0.92, 0.95, 0.97) * (0.12 + 0.9 * uSunAmt), a * (0.4 + 0.6 * uSunAmt)); }`,
+    fragmentShader: /* glsl */ `
+      varying vec2 vQ; varying float vA;
+      ${FALL_LIGHT}
+      void main() { float d = length(vQ) * 2.0; float a = smoothstep(1.0, 0.0, d); a *= a * vA;
+        gl_FragColor = vec4(vec3(0.9, 0.93, 0.96) * fallLight(vec3(0.0, 1.0, 0.0)), a); }`,
   });
   const mist = new THREE.Mesh(mistGeo, mistMat);
   mist.frustumCulled = false;
