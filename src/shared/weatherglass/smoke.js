@@ -106,9 +106,9 @@ export function createSmoke(scene, shared, origin) {
     seed[i] = Math.random() * 10; dens[i] = (0.5 + Math.random() * 0.25) * (0.55 + f * 0.65);
   }
 
-  function sim(dt, f, rain, windX, windZ, airAt) {
+  function sim(dt, f, rain, windX, windZ, airAt, amount = 1) {
     time += dt;
-    acc += dt * (2.2 + f * 9) * (1 - rain * 0.35);
+    acc += dt * (2.2 + f * 9) * (1 - rain * 0.35) * amount;
     while (acc >= 1) { acc -= 1; spawn(f); }
     for (let u = 0; u < N; u++) {
       if (!alive[u]) continue;
@@ -166,10 +166,11 @@ export function createSmoke(scene, shared, origin) {
   return {
     mesh,
     /** f: how hard the fire burns (0..1.2); rain 0..1; air(x, z) → local wind (optional) */
-    update(dt, camera, { f = 0.6, rain = 0, fireGlow = 0, airAt = null } = {}) {
+    /** amount: 0 the stove is out (no new smoke) → 1 burning */
+    update(dt, camera, { f = 0.6, amount = 1, rain = 0, fireGlow = 0, airAt = null } = {}) {
       const w = U.wind.value, ws = U.windStr.value;
       const speed = 0.4 + ws * 3.2;
-      sim(Math.min(dt, 0.05), f, rain, w.x * speed, w.y * speed, airAt);
+      sim(Math.min(dt, 0.05), f, rain, w.x * speed, w.y * speed, airAt, amount);
       fire.value = fireGlow;
       write(camera);
     },

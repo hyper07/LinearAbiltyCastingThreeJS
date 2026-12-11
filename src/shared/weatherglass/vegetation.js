@@ -262,21 +262,25 @@ vec3 wgAutumn(float r, float jitter) {
   return c * (0.85 + jitter * 0.3);
 }`;
 
-function coreMaterial(U, blossom, birch, tint = '') {
+function coreMaterial(U, blossom, birch, tint = '', leafTex = null) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.95 });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uLeafCol: U.leafCol, uLeafAmt: U.leafAmount, uBlossom: U.blossom, uSnow: U.snow, uAutumn: U.autumn });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uLeafAmt, uBlossom; attribute float aTree; varying vec3 vCW; varying float vTree;')
+    Object.assign(sh.uniforms, { uLeafCol: U.leafCol, uLeafAmt: U.leafAmount, uBlossom: U.blossom, uSnow: U.snow, uAutumn: U.autumn, uLeafTex: { value: leafTex } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uLeafAmt, uBlossom; attribute float aTree; varying vec3 vCW; varying vec3 vCN; varying float vTree;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vTree = aTree;
         transformed *= smoothstep(0.15, 0.6, ${blossom ? 'max(uLeafAmt, uBlossom)' : 'uLeafAmt'});
-        vCW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;`);
+        vCW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+        vCN = mat3(modelMatrix * instanceMatrix) * objectNormal;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        uniform vec3 uLeafCol; uniform float uBlossom, uSnow, uAutumn; varying vec3 vCW; varying float vTree; ${NOISE_GLSL} ${AUTUMN_GLSL}`)
+        uniform vec3 uLeafCol; uniform float uBlossom, uSnow, uAutumn; uniform sampler2D uLeafTex; varying vec3 vCW; varying vec3 vCN; varying float vTree; ${NOISE_GLSL} ${AUTUMN_GLSL}`)
       .replace('#include <map_fragment>', `
         float spk = wgNoise(vCW * 9.0) * 0.6 + wgNoise(vCW * 26.0) * 0.4;
-        // never a smooth shell: holes through it, a torn edge, so it reads as massed leaves
-        if (wgNoise(vCW * 5.5) * 0.55 + spk * 0.45 < 0.47) discard;
+        // never a smooth shell: it is cut by the leaf texture itself, laid on from
+        // the side it faces most, so even up close it reads as overlapping leaves
+        vec3 an = abs(normalize(vCN));
+        vec2 tc = an.x > an.y && an.x > an.z ? vCW.zy : (an.y > an.z ? vCW.xz : vCW.xy);
+        if (texture2D(uLeafTex, tc * 1.4).a < 0.5 || wgNoise(vCW * 2.2) < 0.3) discard;
         vec3 leaf = uLeafCol;
         ${tint}
         leaf = mix(leaf, wgAutumn(vTree, spk), uAutumn);
@@ -619,12 +623,12 @@ export function createVegetation(scene, shared) {
   // per kind: leaf cards per tree, crown lobes, crown height, lobe radius, card size, limb form,
   // and the autumn range each turns through (0 gold → 0.4 orange → 0.65 scarlet → 1 crimson)
   const KIND = {
-    broad: { per: 720, lobes: 5, crownY: 0.66, lobeR: 0.4, card: 0.215, branch: 'broad', fall: [0.05, 0.5] },
-    blossom: { per: 660, lobes: 5, crownY: 0.66, lobeR: 0.4, card: 0.215, branch: 'blossom', fall: [0.35, 0.7] },
-    birch: { per: 380, lobes: 3, crownY: 0.78, lobeR: 0.27, card: 0.17, branch: 'birch', fall: [0.0, 0.14] },
-    maple: { per: 680, lobes: 6, crownY: 0.6, lobeR: 0.36, card: 0.2, branch: 'broad', fall: [0.45, 1.0] },
-    willow: { per: 820, lobes: 5, crownY: 0.74, lobeR: 0.42, card: 0.16, branch: 'broad', fall: [0.0, 0.1], hang: true },
-    shrub: { per: 150, lobes: 3, crownY: 0.34, lobeR: 0.32, card: 0.22, branch: 'broad', fall: [0.2, 0.9] },
+    broad: { per: 1050, lobes: 5, crownY: 0.66, lobeR: 0.42, card: 0.215, branch: 'broad', fall: [0.05, 0.5] },
+    blossom: { per: 950, lobes: 5, crownY: 0.66, lobeR: 0.42, card: 0.215, branch: 'blossom', fall: [0.35, 0.7] },
+    birch: { per: 760, lobes: 4, crownY: 0.74, lobeR: 0.33, card: 0.18, branch: 'birch', fall: [0.0, 0.14] },
+    maple: { per: 1000, lobes: 6, crownY: 0.6, lobeR: 0.38, card: 0.2, branch: 'broad', fall: [0.45, 1.0] },
+    willow: { per: 1150, lobes: 5, crownY: 0.74, lobeR: 0.42, card: 0.16, branch: 'broad', fall: [0.0, 0.1], hang: true },
+    shrub: { per: 220, lobes: 3, crownY: 0.34, lobeR: 0.32, card: 0.22, branch: 'broad', fall: [0.2, 0.9] },
   };
   // the dead snags: limbs only, grey and bare all year
   if (trees.snag.length) {
@@ -731,7 +735,7 @@ export function createVegetation(scene, shared) {
     if (K.hang) { crowns[kind] = { cards, limbs, core: null }; continue; }
     const cg = coreGeometry();
     cg.setAttribute('aTree', new THREE.InstancedBufferAttribute(new Float32Array(lobeTree), 1));
-    const core = new THREE.InstancedMesh(cg, coreMaterial(U, isBlossom, isBirch, tintGLSL), lobesAll.length);
+    const core = new THREE.InstancedMesh(cg, coreMaterial(U, isBlossom, isBirch, tintGLSL, leafTex), lobesAll.length);
     lobesAll.forEach(([lx, ly, lz, lr], i) => {
       e.set(R() * 6, R() * 6, R() * 6); q.setFromEuler(e);
       m4.compose(v.set(lx, ly, lz), q, s.set(lr * 0.5, lr * 0.46, lr * 0.5));

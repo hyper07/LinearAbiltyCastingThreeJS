@@ -438,7 +438,7 @@ export function startWeatherglass(canvas) {
     clouds.update(dt, R.camera);
     Object.assign(state, { storm: cs.storm, cloudCover: cs.cloudCover, auroraOn: cs.auroraOn, rainbowOn: cs.rainbowOn, cold: cs.cold, ice: cs.lakeIce });
     state.dusk = 1 - THREE.MathUtils.smoothstep(L.elev, -0.02, 0.18);
-    cabin.update(dt, state, R.camera, (x, z) => air.sample(x, z));
+    cabin.update(dt, state, R.camera, (x, z) => air.sample(x, z), climate.tempAt(2.6));
     life.update(dt, cs, state);
     glassCase.setGauge(cs.seaTemp, cs.humidity);
     audio.rain(Math.min(1, cs.rain * 0.6));

@@ -391,19 +391,27 @@ export function createCabin(scene, shared) {
   const top = new THREE.Vector3(-W / 2 - 0.32, chimH + 0.2, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), CABIN.rot).add(cabin.position);
   const smoke = createSmoke(scene, shared, top);
 
-  let t = 0;
+  let t = 0, fireOn = 0.6;
+  // smoothstep from edge a to edge b (either way round)
+  const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   return {
     cabin, dock, boat, smoke, hearth, lamp, chimneyTop: top,
-    update(dt, state, camera, airAt) {
+    update(dt, state, camera, airAt, temp = 12) {
       t += dt;
       // windows and lantern: lit from dusk, through the night, and in storms
       const want = Math.max(state.dusk, state.storm * 0.8);
       U.windowGlow.value += (want - U.windowGlow.value) * Math.min(1, dt * 0.8);
       hearth.intensity = U.windowGlow.value * 5.0 * (0.9 + 0.1 * Math.sin(t * 9) * Math.sin(t * 3.3));
       lamp.intensity = U.windowGlow.value * 4.6 * (0.95 + 0.05 * Math.sin(t * 11));
-      U.smoke.value = 0.45 + state.cold * 0.4 + state.dusk * 0.25;
-      // the fire burns harder when it is cold and in the evening; it lights its own smoke at night
-      if (camera) smoke.update(dt, camera, { f: U.smoke.value, rain: Math.min(1, state.storm * 1.2), fireGlow: U.windowGlow.value * 0.8, airAt });
+      // the stove: lit for warmth when it is cold — banked up harder at night and in
+      // a deep frost — and in warm weather only to cook, at breakfast, lunch and supper
+      const hour = (state.time % 1) * 24;
+      const meal = Math.max(...[[6.8, 8.3], [11.8, 13.2], [17.8, 19.6]].map(([a, b]) => Math.min(ss(a, a + 0.3, hour), 1 - ss(b - 0.4, b, hour))));
+      const heat = ss(17, 3, temp) * (0.75 + 0.25 * state.dusk) + ss(3, -8, temp) * 0.35;
+      const burn = Math.max(heat, meal * 0.45);
+      fireOn += (burn - fireOn) * Math.min(1, dt * 0.25);   // a stove takes a while to catch and to die down
+      U.smoke.value = 0.25 + fireOn * 0.95;
+      if (camera) smoke.update(dt, camera, { f: U.smoke.value, amount: ss(0.04, 0.3, fireOn), rain: Math.min(1, state.storm * 1.2), fireGlow: U.windowGlow.value * 0.8 * ss(0.05, 0.4, fireOn), airAt });
       // the boat rides the lake: bob, rock with the wind, swing on its rope; when
       // the lake freezes it is held fast in the ice, sitting a little low
       const w = U.windStr.value;
