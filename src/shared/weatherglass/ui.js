@@ -1,14 +1,14 @@
 // The chrome: the clock, the weather dial (temperature, condition, season),
-// the five-tool dock with the artifact's own copy, the hint pill with its
-// progress dots, and the "sealing the atmosphere" intro. Tool selection lives
+// the five-tool dock, the hint pill with its progress dots, and the
+// loading intro. Tool selection lives
 // here so game.js only asks; keys 1-5, U to hide, M for sound.
 
 export const TOOLS = [
-  { id: 'hand', label: 'Hand', key: '1', desc: 'Grab & fling clouds · hold still to squeeze rain · shake for lightning · drag the sun' },
-  { id: 'wind', label: 'Wind', key: '2', desc: 'Sweep across the land to blow' },
-  { id: 'cloud', label: 'Cloud', key: '3', desc: 'Press in the sky to condense a cloud' },
-  { id: 'fog', label: 'Fog', key: '4', desc: 'Brush mist into the valley' },
-  { id: 'wipe', label: 'Wipe', key: '5', desc: 'Wipe the mist off the valley' },
+  { id: 'hand', label: 'Hand', key: '1', desc: 'Pick up a cloud and throw it · hold it still and it rains · shake it for thunder · or move the sun' },
+  { id: 'wind', label: 'Wind', key: '2', desc: 'Drag over the island to make the wind blow' },
+  { id: 'cloud', label: 'Cloud', key: '3', desc: 'Click the sky to make a new cloud' },
+  { id: 'fog', label: 'Fog', key: '4', desc: 'Paint mist over the valley' },
+  { id: 'wipe', label: 'Wipe', key: '5', desc: 'Rub the mist away again' },
 ];
 
 export const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];

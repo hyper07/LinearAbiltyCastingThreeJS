@@ -225,6 +225,16 @@ export const ENGINE_GAMES = [
     howTo: 'Click Play. A and D or the arrows to move, Space to jump (hold it to jump higher). Stand by the clay mound and hold E to knead it into a ramp. P pauses, R starts again, M turns the sound on or off, H hides the text. The browser\'s Back button returns here.',
     genre: 'action',
     card: { genre: 'action', genreName: 'Platformer', cover: 'claycanyon', badge: 'NEW', calm: true }
+  },
+  {
+    id: 'official:pocket-weather',
+    title: 'Pocket Weather',
+    summary: 'A little island on a wooden stand, with its own sky to play with: pick up clouds and throw them, hold one still until it rains, shake it for thunder, move the sun, blow wind and paint mist over the valley. Bears wander by their cave on the mountain while the clock and the seasons turn.',
+    engine: 'page',
+    page: '/weatherglass.html',
+    howTo: 'Pick a tool at the bottom (or press 1 to 5): Hand to grab clouds and the sun, Wind, Cloud, Fog and Wipe. Drag the background to look around, scroll to zoom. U hides the controls, M turns the sound on or off, R resets the weather. The browser\'s Back button returns here.',
+    genre: 'travel',
+    card: { genre: 'travel', genreName: 'Weather toy', cover: 'pocket-weather', badge: 'NEW', calm: true }
   }
 ];
 const MAX_LEVELS = 12;

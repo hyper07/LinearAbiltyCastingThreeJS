@@ -113,6 +113,24 @@ export function createTerrain(scene) {
   skirt.computeVertexNormals();
   group.add(new THREE.Mesh(skirt, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: THREE.DoubleSide })));
 
+  // Keep only the island: past its cut sides the square grid was a flat sheet
+  // sticking out over the base. Drop every triangle with a corner beyond the rim.
+  const TAU = Math.PI * 2;
+  const rimAt = (x, z) => {
+    const i = Math.round((((Math.atan2(z, x) % TAU) + TAU) % TAU) / TAU * 64) % 64;
+    return Math.hypot(ring[i][0], ring[i][1]);
+  };
+  const tri = geo.index.array, keep = [];
+  for (let t = 0; t < tri.length; t += 3) {
+    let inside = true;
+    for (let k = 0; k < 3 && inside; k++) {
+      const x = pos.getX(tri[t + k]), z = pos.getZ(tri[t + k]);
+      if (Math.hypot(x, z) > rimAt(x, z) + 0.1) inside = false;
+    }
+    if (inside) keep.push(tri[t], tri[t + 1], tri[t + 2]);
+  }
+  geo.setIndex(keep);
+
   // --- water: lake, river ribbon, waterfall ---
   const waterMat = new THREE.MeshStandardMaterial({ color: 0x4fb8d8, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.88 });
   const lake = new THREE.Mesh(new THREE.CircleGeometry(LAKE.r - 0.5, 40), waterMat);

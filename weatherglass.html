@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#171310" />
-<title>Weatherglass — a living landscape in a glass box</title>
+<title>Pocket Weather — a little island and its sky</title>
 <!-- This platform's rebuild of a Claude artifact (claude.ai/artifact/3bhygX763cPdpcHQYmfrPk,
      "Weatherglass"): a miniature living landscape sealed in a brass-and-glass
      terrarium — grab and fling clouds, hold still to squeeze rain, shake for
@@ -64,8 +64,8 @@
 <body>
 <main><canvas tabindex="0" aria-label="A miniature living landscape sealed in a glass box. Drag the background to orbit, the wheel to zoom. 1 hand, 2 wind, 3 cloud, 4 fog, 5 wipe. U hides the controls, M for sound, R resets the weather."></canvas></main>
 <div id="vignette" aria-hidden="true"></div>
-<header><b>Weatherglass</b> / a living landscape in a glass box · after a Claude artifact</header>
-<div id="badge">sealing the atmosphere…</div>
+<header><b>Pocket Weather</b> / a little island and its sky</header>
+<div id="badge">filling the sky…</div>
 <div id="icons">
   <button id="sound" aria-label="Sound on / off" title="Sound (M)">♪</button>
   <button id="fullscreen" aria-label="Fullscreen" title="Fullscreen">⛶</button>
@@ -88,11 +88,11 @@
 <nav id="dock" aria-label="Tools"></nav>
 <section id="intro">
   <div class="panel">
-    <h1>Weatherglass</h1>
-    <p>Sealing the atmosphere…</p>
+    <h1>Pocket Weather</h1>
+    <p>Filling the sky…</p>
   </div>
 </section>
-<div id="status" role="status"><span class="text">Sealing the atmosphere…</span></div>
+<div id="status" role="status"><span class="text">Filling the sky…</span></div>
 <script type="module">
   import { startWeatherglass } from '/src/shared/weatherglass/game.js';
   try {
