@@ -190,6 +190,56 @@ All plants are instanced, sway with `WIND_GLSL` (travelling gusts, flutter, the 
 - `camera.js` `createCameraRig(camera)`: fits a box into the part of the window the panels leave free (it measures the DOM panels), named views, a hold-to-move pad, and keys.
 - `ui.js`: the tool bar, the clock arc, the season ring and thermometer, the hint stepper, and the camera pad.
 
+## 10. Ready-made assets: GLB files and code assets
+
+Every object exists in two forms. Use whichever fits.
+
+**GLB files: drop into any engine or tool.** There are 45 of them in
+`public/assets/nature/`, served at `/assets/nature/<id>.glb`.
+`public/assets/nature/catalog.json` lists each one with its kind, size in
+metres, triangle count, bytes, clips and credit.
+- **Form:** metres, y up, standing on y = 0; the boat and jetty origin is at the waterline.
+- **Loading:** stock `GLTFLoader`, `MeshStandardMaterial`; no custom shaders, so no extra rendering step is needed.
+
+| Group | Assets |
+| --- | --- |
+| Trees | `tree-pine`, `tree-spruce`, `tree-snag`; `tree-oak-`, `tree-maple-` and `tree-birch-` each in `summer` and `autumn`; `tree-willow`; `tree-cherry-blossom`, `tree-cherry-summer`; `shrub` |
+| Rocks | `rock-boulder-a`, `rock-boulder-b`, `rock-block`, `rock-slab` |
+| Buildings and props | `cabin`, `jetty`, `rowboat` |
+| Animals (rigged, all clips: Idle, Walk, Run) | `animal-deer`, `-bear`, `-wolf`, `-goat`, `-fox`, `-hare`, `-rabbit`, `-frog`, `-duck`, `-owl` |
+| Small creatures | `trout`, `swallow`, `butterfly`, `dragonfly`, `bumblebee`, `snake`, `lizard` |
+| Undergrowth | `fern`, `thistle`, `seed-grass`, `grass-tuft`, `heather`, `toadstool-fly-agaric`, `toadstool-bolete`, `cattails` |
+
+**What a GLB keeps and loses**
+- Kept: the shape, and the surface baked from the in-game shader into an albedo texture (bark, rock, wood grain, log ends, shakes, paint, scales, wing patterns), plus baked ambient occlusion.
+- Kept on leaf and needle cards: the season colour and the game's soft crown lighting, in vertex colours and normals, over the shared leaf texture (alpha-tested).
+- Kept on animals: the smoothed coat with sheen.
+- Lost: wind sway, season change, snow, and the procedural bump detail.
+
+**Lighting:** they look right under ordinary lighting (a sun plus an
+environment such as `RoomEnvironment` or an HDRI). Check them in
+`/tools/nature-export/view.html?ids=a,b,c`.
+
+**Code assets: full live quality.** Use `src/shared/nature/index.js`:
+- `createNatureShared({ season })` makes the shared uniforms, with `setSeason`, `setSun`, `setWind`, `setSnow` and `tick(dt)`;
+- `createTree(kind, { size, seed, shared })` makes pine, spruce, oak, maple, birch, willow, cherry, shrub or snag;
+- `createRock(shape, { size, seed, shared })` makes round, block or slab;
+- `createCabinAsset({ shared, dock })` makes the cabin, its lights and smoke, and an optional jetty with the rowboat; call `update(dt, camera, { time, dusk, temp })`;
+- `createAnimal(kind)` loads an animal, smoothed and furred, with `play('walk')` and `update(dt)`;
+- it also re-exports `createSmoke`, `createLightning`, `createCloudVolumes`, `furnish`, `paintSeason` and every GLSL chunk.
+
+These keep wind, seasons, autumn turning, snow and the fur shader. They need
+nothing from the island: each object stands at the origin on y = 0.
+
+**Regenerating the GLBs** after changing a builder:
+1. Start the dev server.
+2. Run `npm run nature:export`, or `npm run nature:export -- tree-oak-summer cabin` for single assets.
+
+The tool is `tools/nature-export/export.js`. Lessons from building it:
+- Give each baked material its own `customProgramCacheKey`. three.js keys programs partly by `onBeforeCompile`'s source text, so otherwise bakes silently reuse another material's shader.
+- Only alpha-test materials that really cut holes; blend materials that are see-through, such as insect wings.
+- Repair NaN normals before baking: they bake black.
+
 ## 9. Checking your work
 
 Use Playwright headless with `--use-angle=metal`:

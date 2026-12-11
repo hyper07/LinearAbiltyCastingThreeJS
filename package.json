@@ -50,7 +50,8 @@
     "voice:setup": "node scripts/voice-setup.mjs",
     "voice:gen": "node scripts/voice-gen.mjs",
     "voice:remote": "node scripts/voice-remote.mjs",
-    "circuitlab:test": "node scripts/circuitlab.mjs test"
+    "circuitlab:test": "node scripts/circuitlab.mjs test",
+    "nature:export": "node scripts/nature-export.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.5.12",
@@ -64,7 +65,9 @@
   },
   "devDependencies": {
     "playwright": "^1.62.1",
-    "vite": "^8.1.5"
+    "vite": "^8.1.5",
+    "xatlas-three": "^0.2.1",
+    "xatlasjs": "^0.2.0"
   },
   "engines": {
     "node": ">=22.13"

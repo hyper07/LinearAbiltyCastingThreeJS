@@ -57,7 +57,7 @@ export function createCritters(scene, shared, deps = {}) {
         if (abs(vWing) > 0.5) { diffuseColor.rgb = vec3(0.82, 0.88, 0.92); diffuseColor.a = 0.28; }`);
   };
   const dfMesh = new THREE.InstancedMesh(dfGeo, dfMat, DF);
-  dfMesh.frustumCulled = false;
+  dfMesh.frustumCulled = false; dfMesh.name = 'dragonfly';
   const DF_COLS = [0x2a6fd8, 0xc0352a, 0x2f9a5a, 0x3a86c8, 0xd06a20];
   for (let i = 0; i < DF; i++) dfMesh.setColorAt(i, new THREE.Color(DF_COLS[i % DF_COLS.length]));
   dfMesh.renderOrder = 4;
@@ -130,7 +130,7 @@ export function createCritters(scene, shared, deps = {}) {
   snakeGeo.setAttribute('aTravel', new THREE.InstancedBufferAttribute(travel, 1));
   snakeGeo.setAttribute('aKind', new THREE.InstancedBufferAttribute(kind, 1));
   const snakeMesh = new THREE.InstancedMesh(snakeGeo, snakeMat, SN);
-  snakeMesh.castShadow = true;
+  snakeMesh.castShadow = true; snakeMesh.name = 'snake';
   snakeMesh.receiveShadow = true;
   snakeMesh.frustumCulled = false;
   group.add(snakeMesh);
@@ -172,7 +172,7 @@ export function createCritters(scene, shared, deps = {}) {
         if (abs(vW) > 0.5) { diffuseColor.rgb = vec3(0.85, 0.88, 0.9); diffuseColor.a = 0.3; }`);
   };
   const beeMesh = new THREE.InstancedMesh(beeGeo, beeMat, BEE);
-  beeMesh.frustumCulled = false;
+  beeMesh.frustumCulled = false; beeMesh.name = 'bee';
   beeMesh.renderOrder = 4;
   group.add(beeMesh);
   const flowerSpots = deps.veg?.flowerSpots || [];
@@ -215,7 +215,7 @@ export function createCritters(scene, shared, deps = {}) {
         diffuseColor.rgb = c;`);
   };
   const lizMesh = new THREE.InstancedMesh(lizGeo, lizMat, LZ);
-  lizMesh.castShadow = true; lizMesh.receiveShadow = true; lizMesh.frustumCulled = false;
+  lizMesh.name = 'lizard'; lizMesh.castShadow = true; lizMesh.receiveShadow = true; lizMesh.frustumCulled = false;
   group.add(lizMesh);
   // they live where there is sun-warmed stone: the tor, the cave's apron, the western crags
   const cf = [Math.sin(CAVE.dir), Math.cos(CAVE.dir)];

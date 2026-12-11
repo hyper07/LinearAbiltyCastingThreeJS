@@ -29,7 +29,38 @@ Then read only the section of `knowledge/nature-kit.md` for that piece:
 - §6 life;
 - §7 cabin and smoke;
 - §8 camera and UI;
-- §9 checking your work.
+- §9 checking your work;
+- §10 ready-made assets (GLB files and code assets).
+
+## 2. Ready-made assets first
+
+There are two ready-made forms.
+
+**GLB files: drop into any scene.** There are 45 of them, in
+`public/assets/nature/*.glb` (see `catalog.json`). They cover:
+- trees in their seasons;
+- rocks;
+- the cabin, jetty and rowboat;
+- ten rigged animals with Idle, Walk and Run;
+- small creatures;
+- undergrowth.
+
+Load them with the stock `GLTFLoader`. They need no custom shaders and
+look right under a sun plus an environment light. Credit the animals
+(polyfork, CC BY 4.0).
+
+**Code assets: the same objects alive.** Import from
+`src/shared/nature/index.js`. Each object stands at the origin and keeps its
+wind, seasons, snow and fur:
+
+```js
+import { createNatureShared, createTree, createRock, createCabinAsset, createAnimal } from '../shared/nature/index.js';
+const nature = createNatureShared({ season: 1.9 });   // autumn
+scene.add(createTree('maple', { size: 3, shared: nature }));
+```
+
+Regenerate the GLBs after changing a builder: `npm run nature:export`.
+§10 of the guide has the list and what a GLB keeps and loses.
 
 ## 2. Rules for reusing
 

@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { AIR_GLSL } from './air.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NOISE_GLSL, rng, noise2 } from './noise.js';
-import { MAP, CABIN, LAKE, ISLE, POND, MARSH, BRIDGE, CAVE, caveLocal, heightAt, waterAt, rockiness, pathDist, polyDist, RIVER, OUTFLOW } from './world.js';
+import { MAP, CABIN, LAKE, ISLE, POND, MARSH, BRIDGE, CAVE, caveLocal, heightAt, heightAt as islandHeight, waterAt, rockiness, pathDist, polyDist, RIVER, OUTFLOW } from './world.js';
 import { ROCK_GLSL, BUMP_GLSL } from './terrain.js';
 
 // world-space wind displacement; k is how much this vertex bends (0 root → 1 tip)
@@ -394,7 +394,7 @@ export function createVegetation(scene, shared) {
     const b = 0.85 + R() * 0.3;
     grass.setColorAt(i, color.setRGB(b * (0.95 + R() * 0.1), b, b * (0.9 + R() * 0.15)));
   });
-  grass.receiveShadow = true;
+  grass.receiveShadow = true; grass.name = 'grass-tuft';
   grass.castShadow = false;
   group.add(grass);
 
@@ -428,7 +428,7 @@ export function createVegetation(scene, shared) {
     const c = FLOWER_COLS[Math.floor(noise2(x * 0.3, z * 0.3) * 5.99 + R() * 1.2) % FLOWER_COLS.length];
     flowers.setColorAt(i, color.setRGB(...c));
   });
-  flowers.castShadow = false;
+  flowers.castShadow = false; flowers.name = 'wildflowers';
   group.add(flowers);
 
   // ----- trees: pick spots -----
@@ -487,6 +487,284 @@ export function createVegetation(scene, shared) {
   if (free(MARSH.x + 7, MARSH.z - 5, { water: 1 })) add('maple', MARSH.x + 7, MARSH.z - 5, 4.0);
   add('pine', ISLE.x - 0.9, ISLE.z + 0.6, 2.2, 1);
 
+  const conifers = buildConifers(trees, U, R);
+  group.add(conifers.group);
+  const { trunks, boughs } = conifers;
+  const broadleaf = buildCrowns(trees, U, R);
+  group.add(broadleaf.group);
+  const { crowns } = broadleaf;
+
+  // ----- boulders -----
+  const { shapes: SHAPES, material: rockMat } = rockKit(U);
+  const rockSpots = [[], [], []];   // per shape: [x, z, scale, sink]
+  for (let i = 0; i < 60000; i++) {
+    const x = MAP.X0 + R() * MAP.W, z = MAP.Z0 + R() * MAP.D;
+    if (!free(x, z, { path: 0.9, cabin: 3.6, water: 0.0 })) continue;
+    const rd = Math.min(polyDist(RIVER, x, z, 3).d, polyDist(OUTFLOW, x, z, 3).d);
+    const rk = rockiness(x, z);
+    const forest = noise2(x * 0.12 + 2, z * 0.12 - 5);
+    const r1 = R();
+    if (rd > 1.1 && rd < 2.4 && r1 < 0.12 && rockSpots[0].length < 260) rockSpots[0].push([x, z, 0.22 + R() * 0.35, 0.1]);          // river stones
+    else if (rk > 0.42 && rk < 0.85 && r1 < 0.05 && rockSpots[1].length < 900) rockSpots[1].push([x, z, 0.12 + R() ** 2 * 0.45, 0.25]);   // scree under the cliffs
+    else if (forest > 0.62 && rk < 0.4 && r1 < 0.004 && rockSpots[0].length < 260) rockSpots[0].push([x, z, 0.5 + R() * 0.7, 0.3]);  // mossy wood boulders
+    else if (rk < 0.3 && r1 < 0.0012) rockSpots[R() < 0.5 ? 0 : 2].push([x, z, 0.5 + R() * 0.9, 0.3]);                     // erratics on the meadows
+    else if (Math.hypot(x - 7, z - 30) < 5 && r1 < 0.05 && rockSpots[1].length < 900) rockSpots[1].push([x, z, 0.4 + R() * 1.0, 0.3]); // the tor's blocks
+  }
+  // stepping stones in the river below the pool, and slabs at the cave mouth
+  for (const [x, z] of [[-2.6, -28.6], [-1.6, -27.4], [-0.9, -26.3]]) rockSpots[0].push([x, z, 0.3, 0.1]);
+  for (const [u, vv, sc] of [[-4.5, 3.2, 0.9], [-5.2, -3.6, 0.7], [-2.2, 3.4, 0.5]]) {
+    const fx = Math.sin(CAVE.dir), fz = Math.cos(CAVE.dir);
+    rockSpots[1].push([CAVE.x - u * fx + vv * fz, CAVE.z - u * fz - vv * fx, sc, 0.3]);
+  }
+  const rocks = SHAPES.map((geo, k) => {
+    const mesh = new THREE.InstancedMesh(geo, rockMat, Math.max(1, rockSpots[k].length));
+    mesh.count = rockSpots[k].length;
+    rockSpots[k].forEach(([x, z, sc, sink], i) => place(mesh, i, x, heightAt(x, z) - sc * sink * 0.5 + sc * 0.08, z, sc, R() * 6.28, k === 2 ? 0.25 : 0.5));
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+    return mesh;
+  });
+
+  // ----- weeds and the woodland floor -----
+  const weeds = createWeeds(group, U, R, trees, free);
+
+  return { group, grass, flowers, flowerSpots, boughs, trunks, crowns, rocks, trees, weeds };
+}
+
+// ---------- weeds and the woodland floor ----------
+// Ferns in the shade of the woods (green, rusting in autumn, gone in winter);
+// seed grasses in the meadow drifts; thistles on the rough ground (purple in
+// summer, then seed); toadstools under the trees in autumn; heather on the
+// foothills, flowering late summer. All instanced, all swaying with the wind.
+
+function fernTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const g = c.getContext('2d');
+  const R = rng(21);
+  g.strokeStyle = 'rgb(170,170,170)'; g.lineCap = 'round';
+  g.lineWidth = 2.2; g.beginPath(); g.moveTo(2, 32); g.lineTo(254, 32); g.stroke();
+  // pinnae: paired leaflets, longest a third of the way out, each finely lobed
+  for (let i = 0; i < 34; i++) {
+    const t = i / 34, x = 6 + t * 244;
+    const L = 28 * Math.sin(Math.min(1, t * 1.25 + 0.12) * Math.PI) * (0.9 + R() * 0.15);
+    for (const sg of [-1, 1]) {
+      const v = 150 + R() * 100;
+      g.fillStyle = `rgb(${v},${v},${v})`;
+      g.save(); g.translate(x, 32); g.rotate(sg * (1.0 - t * 0.3));
+      g.beginPath(); g.moveTo(0, 0);
+      for (let k = 0; k <= 6; k++) { const u = k / 6; g.lineTo(u * L, -(2.6 + Math.sin(u * 19) * 0.7) * (1 - u)); }
+      for (let k = 6; k >= 0; k--) { const u = k / 6; g.lineTo(u * L, (2.6 + Math.sin(u * 19 + 1) * 0.7) * (1 - u)); }
+      g.fill(); g.restore();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+function createWeeds(group, U, R, trees, free) {
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(), color = new THREE.Color();
+  const put = (mesh, i, x, y, z, sc, sy = sc) => {
+    e.set((R() - 0.5) * 0.15, R() * 6.28, (R() - 0.5) * 0.15); q.setFromEuler(e);
+    mesh.setMatrixAt(i, m4.compose(v.set(x, y, z), q, s.set(sc, sy, sc)));
+  };
+  const woods = [...trees.broad, ...trees.maple, ...trees.birch, ...trees.pine.filter((p) => heightAt(p[0], p[1]) < 7)];
+  const nearWood = (k) => { const t = woods[Math.floor(R() * woods.length)]; const a = R() * 6.28, d = t[2] * (0.25 + R() * 0.6); return [t[0] + Math.cos(a) * d, t[1] + Math.sin(a) * d]; };
+  const out = {};
+
+  // ---- ferns ----
+  {
+    const parts = [];
+    for (let k = 0; k < 7; k++) {
+      const g = new THREE.PlaneGeometry(1, 0.26, 8, 1);
+      g.translate(0.5, 0, 0);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXYZ(i, x, Math.sin(x * 2.2) * 0.42 - x * x * 0.3, y); }
+      g.rotateY((k / 7) * 6.283 + (k % 2) * 0.3);
+      g.scale(0.85 + (k % 3) * 0.12, 1, 0.85 + (k % 3) * 0.12);
+      g.computeVertexNormals();
+      parts.push(g);
+    }
+    const geo = mergeGeometries(parts);
+    const tex = fernTexture();
+    const mat = windy(new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.4, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.8 }), U, 'clamp(length(position.xz), 0.0, 1.0) * 0.6', 0.6, {
+      uniforms: { uAutumn: U.autumn, uLeafAmt: U.leafAmount, uDry: U.dry },
+      vpars: 'uniform float uLeafAmt; varying float vFr; varying vec3 vFW;',
+      vbody: 'vFW = wpos; vFr = length(position.xz); transformed.y *= smoothstep(0.1, 0.6, uLeafAmt) * 0.85 + 0.15; transformed *= step(0.15, uLeafAmt);',
+      frag: (f) => f.replace('#include <common>', `#include <common>
+          uniform float uAutumn, uDry, uSnow; varying float vFr; varying vec3 vFW; ${NOISE_GLSL}`)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          vec3 fern = mix(vec3(0.16, 0.3, 0.07), vec3(0.3, 0.42, 0.1), vFr) * (0.8 + wgNoise(vFW * 3.0) * 0.4);
+          fern = mix(fern, mix(vec3(0.62, 0.32, 0.1), vec3(0.45, 0.25, 0.1), wgNoise(vFW * 5.0)), max(uAutumn, uDry * 0.4));
+          diffuseColor.rgb *= fern * 1.3;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.9, 0.94), uSnow * 0.6);`),
+    });
+    const spots = [];
+    for (let i = 0; i < 9000 && spots.length < 1500 && woods.length; i++) {
+      const [x, z] = nearWood();
+      if (rockiness(x, z) < 0.4 && free(x, z, { path: 0.8, cabin: 3.5, water: 0.4 })) spots.push([x, z]);
+    }
+    const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
+    spots.forEach(([x, z], i) => put(mesh, i, x, heightAt(x, z) - 0.03, z, 0.45 + R() * 0.4));
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    out.ferns = mesh; mesh.name = 'fern';
+  }
+
+  // ---- seed grasses and thistles: stalks with heads, coloured per instance ----
+  const stalkMat = (heads) => windy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), U, 'clamp(position.y * 1.6, 0.0, 1.0)', 1.0, {
+    uniforms: { uDry: U.dry, uAutumn: U.autumn, uFlowers: U.flowers },
+    vpars: 'attribute float aLeaf; varying float vHead;', vbody: 'vHead = aLeaf;',
+    frag: (f) => f.replace('#include <common>', '#include <common>\nuniform float uDry, uAutumn, uFlowers, uSnow; varying float vHead;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 stem = mix(vec3(0.24, 0.36, 0.1), vec3(0.55, 0.47, 0.26), max(uDry, uAutumn));
+        // heads: ${heads} in bloom, then gone to seed
+        vec3 head = mix(vColor.rgb, vec3(0.6, 0.52, 0.36), max(uAutumn, 1.0 - uFlowers) * 0.85);
+        diffuseColor.rgb = mix(stem, head, vHead);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.9, 0.94), uSnow * 0.5);`),
+  });
+  {
+    // a clump of three timothy stalks, each with a long soft head
+    const parts = [];
+    for (let k = 0; k < 3; k++) {
+      const hgt = 0.5 + k * 0.08, a = k * 2.1, lean = 0.05;
+      const st = new THREE.CylinderGeometry(0.004, 0.006, hgt, 3); st.translate(0, hgt / 2, 0);
+      paint(st, [1, 1, 1], 0);
+      const hd = new THREE.CylinderGeometry(0.012, 0.01, 0.12, 5); hd.translate(0, hgt + 0.05, 0);
+      paint(hd, [1, 1, 1], 1);
+      for (const g of [st, hd]) { g.rotateZ(lean); g.rotateY(a); g.translate(Math.cos(a) * 0.03, 0, Math.sin(a) * 0.03); g.deleteAttribute('uv'); }
+      parts.push(st.toNonIndexed(), hd.toNonIndexed());
+    }
+    const geo = mergeGeometries(parts);
+    const spots = [];
+    for (let i = 0; i < 60000 && spots.length < 3600; i++) {
+      const x = MAP.X0 + R() * MAP.W, z = MAP.Z0 + R() * MAP.D;
+      if (noise2(x * 0.18 - 3, z * 0.18 + 7) < 0.55) continue;
+      if (rockiness(x, z) > 0.3 || !free(x, z, { path: 0.7, cabin: 3, water: 0.5 })) continue;
+      spots.push([x, z]);
+    }
+    const mesh = new THREE.InstancedMesh(geo, stalkMat('pale green-gold'), spots.length);
+    spots.forEach(([x, z], i) => { put(mesh, i, x, heightAt(x, z) - 0.02, z, 0.8 + R() * 0.6); mesh.setColorAt(i, color.setRGB(0.62, 0.66, 0.36)); });
+    group.add(mesh);
+    out.seedGrass = mesh; mesh.name = 'seed-grass';
+  }
+  {
+    // a thistle: a stout stalk, spiny leaves, two or three purple heads
+    const parts = [];
+    const st = new THREE.CylinderGeometry(0.008, 0.014, 0.62, 4); st.translate(0, 0.31, 0); paint(st, [1, 1, 1], 0); parts.push(st);
+    for (let k = 0; k < 4; k++) {
+      const lf = new THREE.PlaneGeometry(0.2, 0.05, 3, 1); lf.translate(0.1, 0, 0);
+      const p = lf.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (1 - p.getX(i) * 3.5) + Math.sin(p.getX(i) * 60) * 0.012);
+      lf.rotateX(-1.2); lf.rotateZ(0.35); lf.rotateY(k * 1.6); lf.translate(0, 0.12 + k * 0.08, 0);
+      paint(lf, [1, 1, 1], 0); parts.push(lf);
+    }
+    for (const [hx, hy, hz] of [[0, 0.66, 0], [0.06, 0.56, 0.02], [-0.05, 0.52, -0.03]]) {
+      const hd = new THREE.SphereGeometry(0.03, 7, 5); hd.scale(1, 1.15, 1); hd.translate(hx, hy, hz);
+      paint(hd, [1, 1, 1], 1); parts.push(hd);
+    }
+    const geo = mergeGeometries(parts.map((g) => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
+    const spots = [];
+    for (let i = 0; i < 40000 && spots.length < 700; i++) {
+      const x = MAP.X0 + R() * MAP.W, z = MAP.Z0 + R() * MAP.D;
+      if (noise2(x * 0.3 + 11, z * 0.3) < 0.62) continue;
+      if (rockiness(x, z) > 0.45 || !free(x, z, { path: 0.8, cabin: 3.5, water: 0.6 })) continue;
+      spots.push([x, z]);
+    }
+    const mesh = new THREE.InstancedMesh(geo, stalkMat('purple'), spots.length);
+    spots.forEach(([x, z], i) => { put(mesh, i, x, heightAt(x, z) - 0.02, z, 0.8 + R() * 0.5); mesh.setColorAt(i, color.setRGB(0.62 + R() * 0.1, 0.22, 0.6)); });
+    mesh.castShadow = true;
+    group.add(mesh);
+    out.thistles = mesh; mesh.name = 'thistle';
+  }
+
+  // ---- toadstools under the trees, autumn only: fly agarics and brown boletes ----
+  {
+    const stem = new THREE.CylinderGeometry(0.018, 0.024, 0.11, 7); stem.translate(0, 0.055, 0);
+    paint(stem, [0.92, 0.9, 0.82], 0);
+    const cap = new THREE.SphereGeometry(0.06, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5); cap.scale(1, 0.62, 1); cap.translate(0, 0.1, 0);
+    paint(cap, [1, 1, 1], 1);
+    const geo = mergeGeometries([stem, cap].map((g) => { g.deleteAttribute('uv'); return g.toNonIndexed(); }));
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uAutumn = U.autumn;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uAutumn; attribute float aLeaf; varying float vCap; varying vec3 vMP;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCap = aLeaf; vMP = position; transformed *= smoothstep(0.2, 0.6, uAutumn);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vCap; varying vec3 vMP; ${NOISE_GLSL}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          if (vCap > 0.5) {
+            // white warts on the red caps
+            float wart = step(0.78, wgNoise(vMP * 90.0)) * step(0.5, vColor.r - vColor.g);
+            diffuseColor.rgb = mix(vColor.rgb, vec3(0.95, 0.93, 0.86), wart);
+          }`);
+    };
+    const spots = [];
+    for (let i = 0; i < 4000 && spots.length < 420 && woods.length; i++) {
+      const [x, z] = nearWood();
+      if (rockiness(x, z) < 0.35 && free(x, z, { path: 0.6, cabin: 3, water: 0.4 })) spots.push([x, z]);
+    }
+    const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
+    spots.forEach(([x, z], i) => {
+      put(mesh, i, x, heightAt(x, z) - 0.01, z, 0.7 + R() * 0.8);
+      mesh.setColorAt(i, R() < 0.45 ? color.setRGB(0.78, 0.1, 0.06) : color.setRGB(0.45 + R() * 0.15, 0.3, 0.16));
+    });
+    mesh.castShadow = true;
+    group.add(mesh);
+    out.mushrooms = mesh; mesh.name = 'toadstool';
+  }
+
+  // ---- heather on the foothills and the rough ground under the crags ----
+  {
+    const geo = new THREE.IcosahedronGeometry(1, 2);
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(0.8 + noise2(v.x * 3 + v.z, v.y * 3) * 0.4); v.y = Math.max(-0.1, v.y) * 0.55; p.setXYZ(i, v.x, v.y, v.z); }
+    geo.computeVertexNormals();
+    const mat = windy(new THREE.MeshStandardMaterial({ roughness: 0.95 }), U, 'clamp(position.y, 0.0, 1.0) * 0.3', 0.4, {
+      uniforms: { uAutumn: U.autumn },
+      vpars: 'varying vec3 vHW;', vbody: 'vHW = wpos;',
+      frag: (f) => f.replace('#include <common>', `#include <common>\nuniform float uAutumn, uSnow; varying vec3 vHW; ${NOISE_GLSL}`)
+        .replace('#include <map_fragment>', `
+          float n = wgNoise(vHW * 30.0) * 0.6 + wgNoise(vHW * 8.0) * 0.4;
+          vec3 c = mix(vec3(0.16, 0.2, 0.1), vec3(0.24, 0.26, 0.14), n);
+          // in flower from late summer: a haze of pink-purple bells
+          float bloom = smoothstep(0.9, 1.4, 1.0 + uAutumn) * smoothstep(0.45, 0.75, n);
+          c = mix(c, vec3(0.62, 0.3, 0.55) * (0.8 + n * 0.4), bloom * 0.85);
+          c = mix(c, vec3(0.88, 0.9, 0.94), uSnow * 0.7);
+          diffuseColor.rgb = c;`),
+    });
+    const spots = [];
+    for (let i = 0; i < 60000 && spots.length < 900; i++) {
+      const x = MAP.X0 + R() * MAP.W, z = MAP.Z0 + R() * MAP.D;
+      const h = heightAt(x, z), rk = rockiness(x, z);
+      if (h < 3.4 || h > 13 || rk > 0.62 || noise2(x * 0.25, z * 0.25 + 9) < 0.45) continue;
+      if (!free(x, z, { path: 0.8, cabin: 3, water: 0.5 })) continue;
+      spots.push([x, z]);
+    }
+    const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
+    spots.forEach(([x, z], i) => { const sc = 0.18 + R() * 0.22; put(mesh, i, x, heightAt(x, z) - 0.03, z, sc * 1.3, sc); });
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    out.heather = mesh; mesh.name = 'heather';
+  }
+  return out;
+}
+
+// ---------- asset builders: the trees and rocks, for the island and for any scene ----------
+
+/** Conifers. trees.pine: [[x, z, size, slim]] (slim 1 pine, < 1 spruce); ground(x, z) → y.
+ * Returns { group, trunks, boughs, pineCore }. */
+export function buildConifers(trees, U, R, ground = islandHeight) {
+  const group = new THREE.Group();
+  const heightAt = ground;
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
+  const color = new THREE.Color();
+  const place = (mesh, i, x, y, z, sc, rotY = R() * 6.283, tilt = 0) => {
+    e.set(tilt * (R() - 0.5), rotY, tilt * (R() - 0.5));
+    q.setFromEuler(e);
+    m4.compose(v.set(x, y, z), q, s.set(sc, sc, sc));
+    mesh.setMatrixAt(i, m4);
+  };
   // ----- pines: a trunk, and tiers of drooping bough cards drawn with needles -----
   const pineTrunkGeo = (() => { const g = new THREE.CylinderGeometry(0.018, 0.05, 1, 6); g.translate(0, 0.5, 0); g.deleteAttribute('uv'); paint(g, [0.2, 0.13, 0.08], 0, [0.26, 0.18, 0.11]); return g; })();
   const trunks = new THREE.InstancedMesh(pineTrunkGeo, barkMaterial(U), trees.pine.length);
@@ -613,6 +891,22 @@ export function createVegetation(scene, shared) {
   })();
   group.add(trunks, boughs, pineCore);
 
+  return { group, trunks, boughs, pineCore };
+}
+
+/** Broadleaf crowns and snags. trees: { broad, blossom, birch, maple, willow, shrub, snag: [[x, z, size]] }.
+ * Returns { group, crowns, leafTex, barkMat }. */
+export function buildCrowns(trees, U, R, ground = islandHeight) {
+  const group = new THREE.Group();
+  const heightAt = ground;
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
+  const color = new THREE.Color();
+  const place = (mesh, i, x, y, z, sc, rotY = R() * 6.283, tilt = 0) => {
+    e.set(tilt * (R() - 0.5), rotY, tilt * (R() - 0.5));
+    q.setFromEuler(e);
+    m4.compose(v.set(x, y, z), q, s.set(sc, sc, sc));
+    mesh.setMatrixAt(i, m4);
+  };
   // ----- broadleaf / blossom / birch: limbs + crowns of leaf cards -----
   const leafTex = leafTexture();
   const barkMat = barkMaterial(U);
@@ -746,6 +1040,12 @@ export function createVegetation(scene, shared) {
     crowns[kind] = { cards, limbs, core };
   }
 
+  return { group, crowns, leafTex, barkMat };
+}
+
+/** Stone: the three rock shapes (rounded, joint-cut block, slab) and their shared material. */
+export function rockKit(U) {
+  const v = new THREE.Vector3();
   // ----- boulders -----
   const rockGeo = (() => {
     const g = new THREE.IcosahedronGeometry(1, 3);
@@ -795,262 +1095,17 @@ export function createVegetation(scene, shared) {
     }
     const out = g.toNonIndexed();
     out.computeVertexNormals();
+    // the plane cuts leave a few zero-area slivers: their normals come out NaN and
+    // shade black — give them the stone's outward direction instead
+    const nn = out.attributes.normal, pp = out.attributes.position;
+    for (let i = 0; i < nn.count; i++) {
+      if (!(Math.hypot(nn.getX(i), nn.getY(i), nn.getZ(i)) > 0.5)) { v.fromBufferAttribute(pp, i).normalize(); nn.setXYZ(i, v.x || 0, v.y || 1, v.z || 0); }
+    }
     return out;
   })();
   const slabGeo = rockGeo.clone();
   slabGeo.scale(1.5, 0.42, 1.1);
   slabGeo.computeVertexNormals();
   const SHAPES = [rockGeo, blockGeo, slabGeo];
-  const rockSpots = [[], [], []];   // per shape: [x, z, scale, sink]
-  for (let i = 0; i < 60000; i++) {
-    const x = MAP.X0 + R() * MAP.W, z = MAP.Z0 + R() * MAP.D;
-    if (!free(x, z, { path: 0.9, cabin: 3.6, water: 0.0 })) continue;
-    const rd = Math.min(polyDist(RIVER, x, z, 3).d, polyDist(OUTFLOW, x, z, 3).d);
-    const rk = rockiness(x, z);
-    const forest = noise2(x * 0.12 + 2, z * 0.12 - 5);
-    const r1 = R();
-    if (rd > 1.1 && rd < 2.4 && r1 < 0.12 && rockSpots[0].length < 260) rockSpots[0].push([x, z, 0.22 + R() * 0.35, 0.1]);          // river stones
-    else if (rk > 0.42 && rk < 0.85 && r1 < 0.05 && rockSpots[1].length < 900) rockSpots[1].push([x, z, 0.12 + R() ** 2 * 0.45, 0.25]);   // scree under the cliffs
-    else if (forest > 0.62 && rk < 0.4 && r1 < 0.004 && rockSpots[0].length < 260) rockSpots[0].push([x, z, 0.5 + R() * 0.7, 0.3]);  // mossy wood boulders
-    else if (rk < 0.3 && r1 < 0.0012) rockSpots[R() < 0.5 ? 0 : 2].push([x, z, 0.5 + R() * 0.9, 0.3]);                     // erratics on the meadows
-    else if (Math.hypot(x - 7, z - 30) < 5 && r1 < 0.05 && rockSpots[1].length < 900) rockSpots[1].push([x, z, 0.4 + R() * 1.0, 0.3]); // the tor's blocks
-  }
-  // stepping stones in the river below the pool, and slabs at the cave mouth
-  for (const [x, z] of [[-2.6, -28.6], [-1.6, -27.4], [-0.9, -26.3]]) rockSpots[0].push([x, z, 0.3, 0.1]);
-  for (const [u, vv, sc] of [[-4.5, 3.2, 0.9], [-5.2, -3.6, 0.7], [-2.2, 3.4, 0.5]]) {
-    const fx = Math.sin(CAVE.dir), fz = Math.cos(CAVE.dir);
-    rockSpots[1].push([CAVE.x - u * fx + vv * fz, CAVE.z - u * fz - vv * fx, sc, 0.3]);
-  }
-  const rocks = SHAPES.map((geo, k) => {
-    const mesh = new THREE.InstancedMesh(geo, rockMat, Math.max(1, rockSpots[k].length));
-    mesh.count = rockSpots[k].length;
-    rockSpots[k].forEach(([x, z, sc, sink], i) => place(mesh, i, x, heightAt(x, z) - sc * sink * 0.5 + sc * 0.08, z, sc, R() * 6.28, k === 2 ? 0.25 : 0.5));
-    mesh.castShadow = mesh.receiveShadow = true;
-    group.add(mesh);
-    return mesh;
-  });
-
-  // ----- weeds and the woodland floor -----
-  const weeds = createWeeds(group, U, R, trees, free);
-
-  return { group, grass, flowers, flowerSpots, boughs, trunks, crowns, rocks, trees, weeds };
-}
-
-// ---------- weeds and the woodland floor ----------
-// Ferns in the shade of the woods (green, rusting in autumn, gone in winter);
-// seed grasses in the meadow drifts; thistles on the rough ground (purple in
-// summer, then seed); toadstools under the trees in autumn; heather on the
-// foothills, flowering late summer. All instanced, all swaying with the wind.
-
-function fernTexture() {
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 64;
-  const g = c.getContext('2d');
-  const R = rng(21);
-  g.strokeStyle = 'rgb(170,170,170)'; g.lineCap = 'round';
-  g.lineWidth = 2.2; g.beginPath(); g.moveTo(2, 32); g.lineTo(254, 32); g.stroke();
-  // pinnae: paired leaflets, longest a third of the way out, each finely lobed
-  for (let i = 0; i < 34; i++) {
-    const t = i / 34, x = 6 + t * 244;
-    const L = 28 * Math.sin(Math.min(1, t * 1.25 + 0.12) * Math.PI) * (0.9 + R() * 0.15);
-    for (const sg of [-1, 1]) {
-      const v = 150 + R() * 100;
-      g.fillStyle = `rgb(${v},${v},${v})`;
-      g.save(); g.translate(x, 32); g.rotate(sg * (1.0 - t * 0.3));
-      g.beginPath(); g.moveTo(0, 0);
-      for (let k = 0; k <= 6; k++) { const u = k / 6; g.lineTo(u * L, -(2.6 + Math.sin(u * 19) * 0.7) * (1 - u)); }
-      for (let k = 6; k >= 0; k--) { const u = k / 6; g.lineTo(u * L, (2.6 + Math.sin(u * 19 + 1) * 0.7) * (1 - u)); }
-      g.fill(); g.restore();
-    }
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
-}
-
-function createWeeds(group, U, R, trees, free) {
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(), color = new THREE.Color();
-  const put = (mesh, i, x, y, z, sc, sy = sc) => {
-    e.set((R() - 0.5) * 0.15, R() * 6.28, (R() - 0.5) * 0.15); q.setFromEuler(e);
-    mesh.setMatrixAt(i, m4.compose(v.set(x, y, z), q, s.set(sc, sy, sc)));
-  };
-  const woods = [...trees.broad, ...trees.maple, ...trees.birch, ...trees.pine.filter((p) => heightAt(p[0], p[1]) < 7)];
-  const nearWood = (k) => { const t = woods[Math.floor(R() * woods.length)]; const a = R() * 6.28, d = t[2] * (0.25 + R() * 0.6); return [t[0] + Math.cos(a) * d, t[1] + Math.sin(a) * d]; };
-  const out = {};
-
-  // ---- ferns ----
-  {
-    const parts = [];
-    for (let k = 0; k < 7; k++) {
-      const g = new THREE.PlaneGeometry(1, 0.26, 8, 1);
-      g.translate(0.5, 0, 0);
-      const p = g.attributes.position;
-      for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXYZ(i, x, Math.sin(x * 2.2) * 0.42 - x * x * 0.3, y); }
-      g.rotateY((k / 7) * 6.283 + (k % 2) * 0.3);
-      g.scale(0.85 + (k % 3) * 0.12, 1, 0.85 + (k % 3) * 0.12);
-      g.computeVertexNormals();
-      parts.push(g);
-    }
-    const geo = mergeGeometries(parts);
-    const tex = fernTexture();
-    const mat = windy(new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.4, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.8 }), U, 'clamp(length(position.xz), 0.0, 1.0) * 0.6', 0.6, {
-      uniforms: { uAutumn: U.autumn, uLeafAmt: U.leafAmount, uDry: U.dry },
-      vpars: 'uniform float uLeafAmt; varying float vFr; varying vec3 vFW;',
-      vbody: 'vFW = wpos; vFr = length(position.xz); transformed.y *= smoothstep(0.1, 0.6, uLeafAmt) * 0.85 + 0.15; transformed *= step(0.15, uLeafAmt);',
-      frag: (f) => f.replace('#include <common>', `#include <common>
-          uniform float uAutumn, uDry, uSnow; varying float vFr; varying vec3 vFW; ${NOISE_GLSL}`)
-        .replace('#include <map_fragment>', `#include <map_fragment>
-          vec3 fern = mix(vec3(0.16, 0.3, 0.07), vec3(0.3, 0.42, 0.1), vFr) * (0.8 + wgNoise(vFW * 3.0) * 0.4);
-          fern = mix(fern, mix(vec3(0.62, 0.32, 0.1), vec3(0.45, 0.25, 0.1), wgNoise(vFW * 5.0)), max(uAutumn, uDry * 0.4));
-          diffuseColor.rgb *= fern * 1.3;
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.9, 0.94), uSnow * 0.6);`),
-    });
-    const spots = [];
-    for (let i = 0; i < 9000 && spots.length < 1500 && woods.length; i++) {
-      const [x, z] = nearWood();
-      if (rockiness(x, z) < 0.4 && free(x, z, { path: 0.8, cabin: 3.5, water: 0.4 })) spots.push([x, z]);
-    }
-    const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
-    spots.forEach(([x, z], i) => put(mesh, i, x, heightAt(x, z) - 0.03, z, 0.45 + R() * 0.4));
-    mesh.receiveShadow = true;
-    group.add(mesh);
-    out.ferns = mesh;
-  }
-
-  // ---- seed grasses and thistles: stalks with heads, coloured per instance ----
-  const stalkMat = (heads) => windy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), U, 'clamp(position.y * 1.6, 0.0, 1.0)', 1.0, {
-    uniforms: { uDry: U.dry, uAutumn: U.autumn, uFlowers: U.flowers },
-    vpars: 'attribute float aLeaf; varying float vHead;', vbody: 'vHead = aLeaf;',
-    frag: (f) => f.replace('#include <common>', '#include <common>\nuniform float uDry, uAutumn, uFlowers, uSnow; varying float vHead;')
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 stem = mix(vec3(0.24, 0.36, 0.1), vec3(0.55, 0.47, 0.26), max(uDry, uAutumn));
-        // heads: ${heads} in bloom, then gone to seed
-        vec3 head = mix(vColor.rgb, vec3(0.6, 0.52, 0.36), max(uAutumn, 1.0 - uFlowers) * 0.85);
-        diffuseColor.rgb = mix(stem, head, vHead);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.9, 0.94), uSnow * 0.5);`),
-  });
-  {
-    // a clump of three timothy stalks, each with a long soft head
-    const parts = [];
-    for (let k = 0; k < 3; k++) {
-      const hgt = 0.5 + k * 0.08, a = k * 2.1, lean = 0.05;
-      const st = new THREE.CylinderGeometry(0.004, 0.006, hgt, 3); st.translate(0, hgt / 2, 0);
-      paint(st, [1, 1, 1], 0);
-      const hd = new THREE.CylinderGeometry(0.012, 0.01, 0.12, 5); hd.translate(0, hgt + 0.05, 0);
-      paint(hd, [1, 1, 1], 1);
-      for (const g of [st, hd]) { g.rotateZ(lean); g.rotateY(a); g.translate(Math.cos(a) * 0.03, 0, Math.sin(a) * 0.03); g.deleteAttribute('uv'); }
-      parts.push(st.toNonIndexed(), hd.toNonIndexed());
-    }
-    const geo = mergeGeometries(parts);
-    const spots = [];
-    for (let i = 0; i < 60000 && spots.length < 3600; i++) {
-      const x = MAP.X0 + R() * MAP.W, z = MAP.Z0 + R() * MAP.D;
-      if (noise2(x * 0.18 - 3, z * 0.18 + 7) < 0.55) continue;
-      if (rockiness(x, z) > 0.3 || !free(x, z, { path: 0.7, cabin: 3, water: 0.5 })) continue;
-      spots.push([x, z]);
-    }
-    const mesh = new THREE.InstancedMesh(geo, stalkMat('pale green-gold'), spots.length);
-    spots.forEach(([x, z], i) => { put(mesh, i, x, heightAt(x, z) - 0.02, z, 0.8 + R() * 0.6); mesh.setColorAt(i, color.setRGB(0.62, 0.66, 0.36)); });
-    group.add(mesh);
-    out.seedGrass = mesh;
-  }
-  {
-    // a thistle: a stout stalk, spiny leaves, two or three purple heads
-    const parts = [];
-    const st = new THREE.CylinderGeometry(0.008, 0.014, 0.62, 4); st.translate(0, 0.31, 0); paint(st, [1, 1, 1], 0); parts.push(st);
-    for (let k = 0; k < 4; k++) {
-      const lf = new THREE.PlaneGeometry(0.2, 0.05, 3, 1); lf.translate(0.1, 0, 0);
-      const p = lf.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (1 - p.getX(i) * 3.5) + Math.sin(p.getX(i) * 60) * 0.012);
-      lf.rotateX(-1.2); lf.rotateZ(0.35); lf.rotateY(k * 1.6); lf.translate(0, 0.12 + k * 0.08, 0);
-      paint(lf, [1, 1, 1], 0); parts.push(lf);
-    }
-    for (const [hx, hy, hz] of [[0, 0.66, 0], [0.06, 0.56, 0.02], [-0.05, 0.52, -0.03]]) {
-      const hd = new THREE.SphereGeometry(0.03, 7, 5); hd.scale(1, 1.15, 1); hd.translate(hx, hy, hz);
-      paint(hd, [1, 1, 1], 1); parts.push(hd);
-    }
-    const geo = mergeGeometries(parts.map((g) => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
-    const spots = [];
-    for (let i = 0; i < 40000 && spots.length < 700; i++) {
-      const x = MAP.X0 + R() * MAP.W, z = MAP.Z0 + R() * MAP.D;
-      if (noise2(x * 0.3 + 11, z * 0.3) < 0.62) continue;
-      if (rockiness(x, z) > 0.45 || !free(x, z, { path: 0.8, cabin: 3.5, water: 0.6 })) continue;
-      spots.push([x, z]);
-    }
-    const mesh = new THREE.InstancedMesh(geo, stalkMat('purple'), spots.length);
-    spots.forEach(([x, z], i) => { put(mesh, i, x, heightAt(x, z) - 0.02, z, 0.8 + R() * 0.5); mesh.setColorAt(i, color.setRGB(0.62 + R() * 0.1, 0.22, 0.6)); });
-    mesh.castShadow = true;
-    group.add(mesh);
-    out.thistles = mesh;
-  }
-
-  // ---- toadstools under the trees, autumn only: fly agarics and brown boletes ----
-  {
-    const stem = new THREE.CylinderGeometry(0.018, 0.024, 0.11, 7); stem.translate(0, 0.055, 0);
-    paint(stem, [0.92, 0.9, 0.82], 0);
-    const cap = new THREE.SphereGeometry(0.06, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5); cap.scale(1, 0.62, 1); cap.translate(0, 0.1, 0);
-    paint(cap, [1, 1, 1], 1);
-    const geo = mergeGeometries([stem, cap].map((g) => { g.deleteAttribute('uv'); return g.toNonIndexed(); }));
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
-    mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uAutumn = U.autumn;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uAutumn; attribute float aLeaf; varying float vCap; varying vec3 vMP;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCap = aLeaf; vMP = position; transformed *= smoothstep(0.2, 0.6, uAutumn);');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vCap; varying vec3 vMP; ${NOISE_GLSL}`)
-        .replace('#include <color_fragment>', `#include <color_fragment>
-          if (vCap > 0.5) {
-            // white warts on the red caps
-            float wart = step(0.78, wgNoise(vMP * 90.0)) * step(0.5, vColor.r - vColor.g);
-            diffuseColor.rgb = mix(vColor.rgb, vec3(0.95, 0.93, 0.86), wart);
-          }`);
-    };
-    const spots = [];
-    for (let i = 0; i < 4000 && spots.length < 420 && woods.length; i++) {
-      const [x, z] = nearWood();
-      if (rockiness(x, z) < 0.35 && free(x, z, { path: 0.6, cabin: 3, water: 0.4 })) spots.push([x, z]);
-    }
-    const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
-    spots.forEach(([x, z], i) => {
-      put(mesh, i, x, heightAt(x, z) - 0.01, z, 0.7 + R() * 0.8);
-      mesh.setColorAt(i, R() < 0.45 ? color.setRGB(0.78, 0.1, 0.06) : color.setRGB(0.45 + R() * 0.15, 0.3, 0.16));
-    });
-    mesh.castShadow = true;
-    group.add(mesh);
-    out.mushrooms = mesh;
-  }
-
-  // ---- heather on the foothills and the rough ground under the crags ----
-  {
-    const geo = new THREE.IcosahedronGeometry(1, 2);
-    const p = geo.attributes.position;
-    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(0.8 + noise2(v.x * 3 + v.z, v.y * 3) * 0.4); v.y = Math.max(-0.1, v.y) * 0.55; p.setXYZ(i, v.x, v.y, v.z); }
-    geo.computeVertexNormals();
-    const mat = windy(new THREE.MeshStandardMaterial({ roughness: 0.95 }), U, 'clamp(position.y, 0.0, 1.0) * 0.3', 0.4, {
-      uniforms: { uAutumn: U.autumn },
-      vpars: 'varying vec3 vHW;', vbody: 'vHW = wpos;',
-      frag: (f) => f.replace('#include <common>', `#include <common>\nuniform float uAutumn, uSnow; varying vec3 vHW; ${NOISE_GLSL}`)
-        .replace('#include <map_fragment>', `
-          float n = wgNoise(vHW * 30.0) * 0.6 + wgNoise(vHW * 8.0) * 0.4;
-          vec3 c = mix(vec3(0.16, 0.2, 0.1), vec3(0.24, 0.26, 0.14), n);
-          // in flower from late summer: a haze of pink-purple bells
-          float bloom = smoothstep(0.9, 1.4, 1.0 + uAutumn) * smoothstep(0.45, 0.75, n);
-          c = mix(c, vec3(0.62, 0.3, 0.55) * (0.8 + n * 0.4), bloom * 0.85);
-          c = mix(c, vec3(0.88, 0.9, 0.94), uSnow * 0.7);
-          diffuseColor.rgb = c;`),
-    });
-    const spots = [];
-    for (let i = 0; i < 60000 && spots.length < 900; i++) {
-      const x = MAP.X0 + R() * MAP.W, z = MAP.Z0 + R() * MAP.D;
-      const h = heightAt(x, z), rk = rockiness(x, z);
-      if (h < 3.4 || h > 13 || rk > 0.62 || noise2(x * 0.25, z * 0.25 + 9) < 0.45) continue;
-      if (!free(x, z, { path: 0.8, cabin: 3, water: 0.5 })) continue;
-      spots.push([x, z]);
-    }
-    const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
-    spots.forEach(([x, z], i) => { const sc = 0.18 + R() * 0.22; put(mesh, i, x, heightAt(x, z) - 0.03, z, sc * 1.3, sc); });
-    mesh.receiveShadow = true;
-    group.add(mesh);
-    out.heather = mesh;
-  }
-  return out;
+  return { shapes: [rockGeo, blockGeo, slabGeo], material: rockMat };
 }

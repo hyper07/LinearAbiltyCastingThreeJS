@@ -34,6 +34,25 @@ function leafAmount(s) {
   return Math.max(0, 0.12 - ss(2.45, 2.8, s) * 0.12);
 }
 
+/** Paint the season's look into the uniforms: grass, leaf and pine colours, flowers,
+ * how much leaf is on the trees, blossom and the autumn turn. s: 0 spring → 4. */
+export function paintSeason(U, s) {
+  s = ((s % 4) + 4) % 4;
+  const i0 = Math.floor(s) % 4, i1 = (i0 + 1) % 4, f = ss(0, 1, s - Math.floor(s));
+  const A = SEASONS[i0], B = SEASONS[i1];
+  U.grassA.value.copy(A.grassA).lerp(B.grassA, f);
+  U.grassB.value.copy(A.grassB).lerp(B.grassB, f);
+  U.dry.value = lerp(A.dry, B.dry, f);
+  U.leafCol.value.copy(A.leaf).lerp(B.leaf, f);
+  U.pineCol.value.copy(A.pine).lerp(B.pine, f);
+  U.flowers.value = lerp(A.flowers, B.flowers, f);
+  U.leafAmount.value = leafAmount(s);
+  // autumn colour: the woods turn from late summer, blaze, then drop
+  if (U.autumn) U.autumn.value = ss(1.25, 1.75, s) * (1 - ss(2.5, 2.8, s));
+  const bd = Math.min(Math.abs(s - 0.12), Math.abs(s - 4.12));
+  U.blossom.value = Math.max(0, 1 - bd / 0.4);
+}
+
 export function createClimate(shared, panes) {
   const U = shared.uniforms;
   const N = FIELD.W * FIELD.D;
@@ -113,17 +132,7 @@ export function createClimate(shared, panes) {
       st.season = ((st.season + Math.sign(d) * Math.min(Math.abs(d), rate)) % 4 + 4) % 4;
       const s = st.season, i0 = Math.floor(s) % 4, i1 = (i0 + 1) % 4, f = ss(0, 1, s - Math.floor(s));
       const A = SEASONS[i0], B = SEASONS[i1];
-      U.grassA.value.copy(A.grassA).lerp(B.grassA, f);
-      U.grassB.value.copy(A.grassB).lerp(B.grassB, f);
-      U.dry.value = lerp(A.dry, B.dry, f);
-      U.leafCol.value.copy(A.leaf).lerp(B.leaf, f);
-      U.pineCol.value.copy(A.pine).lerp(B.pine, f);
-      U.flowers.value = lerp(A.flowers, B.flowers, f);
-      U.leafAmount.value = leafAmount(s);
-      // autumn colour: the woods turn from late summer, blaze, then drop
-      if (U.autumn) U.autumn.value = ss(1.25, 1.75, s) * (1 - ss(2.5, 2.8, s));
-      const bd = Math.min(Math.abs(s - 0.12), Math.abs(s - 4.12));
-      U.blossom.value = Math.max(0, 1 - bd / 0.4);
+      paintSeason(U, s);
       st.breeze = lerp(A.breeze, B.breeze, f);
       const baseHum = lerp(A.hum, B.hum, f);
 

@@ -1,0 +1,666 @@
+{
+  "assets": {
+    "tree-oak-summer": {
+      "file": "tree-oak-summer.glb",
+      "id": "tree-oak-summer",
+      "kind": "tree",
+      "tree": "oak",
+      "season": "summer",
+      "size": [
+        5.84,
+        4.53,
+        4.92
+      ],
+      "heightM": 4.53,
+      "triangles": 7796,
+      "bytes": 989720
+    },
+    "rock-block": {
+      "file": "rock-block.glb",
+      "id": "rock-block",
+      "kind": "rock",
+      "shape": "block",
+      "sizeM": 1,
+      "triangles": 180,
+      "size": [
+        1.71,
+        1.49,
+        1.76
+      ],
+      "bytes": 117784
+    },
+    "tree-pine": {
+      "file": "tree-pine.glb",
+      "id": "tree-pine",
+      "kind": "tree",
+      "tree": "pine",
+      "season": "summer",
+      "size": [
+        2.66,
+        4.51,
+        2.63
+      ],
+      "heightM": 4.51,
+      "triangles": 1708,
+      "bytes": 608168
+    },
+    "tree-maple-autumn": {
+      "file": "tree-maple-autumn.glb",
+      "id": "tree-maple-autumn",
+      "kind": "tree",
+      "tree": "maple",
+      "season": "autumn",
+      "size": [
+        4.77,
+        3.61,
+        4.08
+      ],
+      "heightM": 3.61,
+      "triangles": 7340,
+      "bytes": 992804
+    },
+    "tree-spruce": {
+      "file": "tree-spruce.glb",
+      "id": "tree-spruce",
+      "kind": "tree",
+      "tree": "spruce",
+      "season": "summer",
+      "size": [
+        1.84,
+        5.59,
+        1.86
+      ],
+      "heightM": 5.59,
+      "triangles": 1828,
+      "bytes": 671352
+    },
+    "tree-snag": {
+      "file": "tree-snag.glb",
+      "id": "tree-snag",
+      "kind": "tree",
+      "tree": "snag",
+      "season": "summer",
+      "size": [
+        2.53,
+        2.87,
+        1.9
+      ],
+      "heightM": 2.87,
+      "triangles": 4096,
+      "bytes": 673940
+    },
+    "tree-oak-autumn": {
+      "file": "tree-oak-autumn.glb",
+      "id": "tree-oak-autumn",
+      "kind": "tree",
+      "tree": "oak",
+      "season": "autumn",
+      "size": [
+        5.83,
+        4.51,
+        4.71
+      ],
+      "heightM": 4.51,
+      "triangles": 7040,
+      "bytes": 960828
+    },
+    "tree-maple-summer": {
+      "file": "tree-maple-summer.glb",
+      "id": "tree-maple-summer",
+      "kind": "tree",
+      "tree": "maple",
+      "season": "summer",
+      "size": [
+        4.94,
+        3.61,
+        4.08
+      ],
+      "heightM": 3.61,
+      "triangles": 8016,
+      "bytes": 1015636
+    },
+    "tree-birch-summer": {
+      "file": "tree-birch-summer.glb",
+      "id": "tree-birch-summer",
+      "kind": "tree",
+      "tree": "birch",
+      "season": "summer",
+      "size": [
+        4.39,
+        4.12,
+        3.75
+      ],
+      "heightM": 4.12,
+      "triangles": 6526,
+      "bytes": 1072360
+    },
+    "tree-birch-autumn": {
+      "file": "tree-birch-autumn.glb",
+      "id": "tree-birch-autumn",
+      "kind": "tree",
+      "tree": "birch",
+      "season": "autumn",
+      "size": [
+        4.39,
+        4.12,
+        3.75
+      ],
+      "heightM": 4.12,
+      "triangles": 5908,
+      "bytes": 1053892
+    },
+    "tree-willow": {
+      "file": "tree-willow.glb",
+      "id": "tree-willow",
+      "kind": "tree",
+      "tree": "willow",
+      "season": "summer",
+      "size": [
+        5.52,
+        3.59,
+        4.72
+      ],
+      "heightM": 3.59,
+      "triangles": 6396,
+      "bytes": 899324
+    },
+    "tree-cherry-blossom": {
+      "file": "tree-cherry-blossom.glb",
+      "id": "tree-cherry-blossom",
+      "kind": "tree",
+      "tree": "cherry",
+      "season": "spring",
+      "size": [
+        4.36,
+        3.51,
+        3.82
+      ],
+      "heightM": 3.51,
+      "triangles": 7596,
+      "bytes": 995928
+    },
+    "tree-cherry-summer": {
+      "file": "tree-cherry-summer.glb",
+      "id": "tree-cherry-summer",
+      "kind": "tree",
+      "tree": "cherry",
+      "season": "summer",
+      "size": [
+        4.36,
+        3.51,
+        3.82
+      ],
+      "heightM": 3.51,
+      "triangles": 7596,
+      "bytes": 978144
+    },
+    "shrub": {
+      "file": "shrub.glb",
+      "id": "shrub",
+      "kind": "tree",
+      "tree": "shrub",
+      "season": "summer",
+      "size": [
+        2.02,
+        1.38,
+        1.42
+      ],
+      "heightM": 1.38,
+      "triangles": 5496,
+      "bytes": 1034384
+    },
+    "rock-boulder-a": {
+      "file": "rock-boulder-a.glb",
+      "id": "rock-boulder-a",
+      "kind": "rock",
+      "shape": "round",
+      "sizeM": 1,
+      "triangles": 320,
+      "size": [
+        2.1,
+        1.37,
+        2.45
+      ],
+      "bytes": 149048
+    },
+    "rock-boulder-b": {
+      "file": "rock-boulder-b.glb",
+      "id": "rock-boulder-b",
+      "kind": "rock",
+      "shape": "round",
+      "sizeM": 1,
+      "triangles": 320,
+      "size": [
+        2.21,
+        1.38,
+        2.22
+      ],
+      "bytes": 151928
+    },
+    "rock-slab": {
+      "file": "rock-slab.glb",
+      "id": "rock-slab",
+      "kind": "rock",
+      "shape": "slab",
+      "sizeM": 1,
+      "triangles": 320,
+      "size": [
+        3.03,
+        0.71,
+        2.61
+      ],
+      "bytes": 159336
+    },
+    "cabin": {
+      "file": "cabin.glb",
+      "id": "cabin",
+      "kind": "building",
+      "notes": "log cabin with porch, chimney, yard, woodpile, rain barrel, stump and axe, split-rail fence",
+      "triangles": 5558,
+      "size": [
+        7.92,
+        4.66,
+        6.68
+      ],
+      "bytes": 2872264
+    },
+    "jetty": {
+      "file": "jetty.glb",
+      "id": "jetty",
+      "kind": "prop",
+      "notes": "wooden jetty on piles; deck at y = 0",
+      "triangles": 408,
+      "size": [
+        4.18,
+        1.8,
+        1.12
+      ],
+      "bytes": 595064
+    },
+    "rowboat": {
+      "file": "rowboat.glb",
+      "id": "rowboat",
+      "kind": "prop",
+      "notes": "rowboat with thwarts, floorboards and an oar; waterline near y = -0.2",
+      "triangles": 280,
+      "size": [
+        2.6,
+        0.38,
+        0.84
+      ],
+      "bytes": 386564
+    },
+    "animal-deer": {
+      "file": "animal-deer.glb",
+      "id": "animal-deer",
+      "kind": "animal",
+      "animal": "deer",
+      "clips": [
+        "walk",
+        "idle",
+        "run"
+      ],
+      "credit": "polyfork (https://polyfork.dev), CC BY 4.0",
+      "triangles": 2230,
+      "size": [
+        0.57,
+        1.45,
+        0.99
+      ],
+      "bytes": 1425632
+    },
+    "animal-bear": {
+      "file": "animal-bear.glb",
+      "id": "animal-bear",
+      "kind": "animal",
+      "animal": "bear",
+      "clips": [
+        "idle",
+        "walk",
+        "run"
+      ],
+      "credit": "polyfork (https://polyfork.dev), CC BY 4.0",
+      "triangles": 2542,
+      "size": [
+        0.84,
+        1.25,
+        1.83
+      ],
+      "bytes": 1563056
+    },
+    "animal-wolf": {
+      "file": "animal-wolf.glb",
+      "id": "animal-wolf",
+      "kind": "animal",
+      "animal": "wolf",
+      "clips": [
+        "idle",
+        "walk",
+        "run"
+      ],
+      "credit": "polyfork (https://polyfork.dev), CC BY 4.0",
+      "triangles": 2874,
+      "size": [
+        0.28,
+        0.82,
+        1.04
+      ],
+      "bytes": 1452844
+    },
+    "animal-goat": {
+      "file": "animal-goat.glb",
+      "id": "animal-goat",
+      "kind": "animal",
+      "animal": "goat",
+      "clips": [
+        "walk",
+        "idle",
+        "run"
+      ],
+      "credit": "polyfork (https://polyfork.dev), CC BY 4.0",
+      "triangles": 2446,
+      "size": [
+        0.32,
+        0.95,
+        0.75
+      ],
+      "bytes": 1442476
+    },
+    "animal-fox": {
+      "file": "animal-fox.glb",
+      "id": "animal-fox",
+      "kind": "animal",
+      "animal": "fox",
+      "clips": [
+        "walk",
+        "idle",
+        "run"
+      ],
+      "credit": "polyfork (https://polyfork.dev), CC BY 4.0",
+      "triangles": 2280,
+      "size": [
+        0.24,
+        0.6,
+        0.93
+      ],
+      "bytes": 1435284
+    },
+    "animal-hare": {
+      "file": "animal-hare.glb",
+      "id": "animal-hare",
+      "kind": "animal",
+      "animal": "hare",
+      "clips": [
+        "walk",
+        "idle",
+        "run"
+      ],
+      "credit": "polyfork (https://polyfork.dev), CC BY 4.0",
+      "triangles": 2975,
+      "size": [
+        0.15,
+        0.4,
+        0.31
+      ],
+      "bytes": 1391144
+    },
+    "animal-rabbit": {
+      "file": "animal-rabbit.glb",
+      "id": "animal-rabbit",
+      "kind": "animal",
+      "animal": "rabbit",
+      "clips": [
+        "walk",
+        "idle",
+        "run"
+      ],
+      "credit": "polyfork (https://polyfork.dev), CC BY 4.0",
+      "triangles": 2074,
+      "size": [
+        0.2,
+        0.36,
+        0.39
+      ],
+      "bytes": 1219248
+    },
+    "animal-frog": {
+      "file": "animal-frog.glb",
+      "id": "animal-frog",
+      "kind": "animal",
+      "animal": "frog",
+      "clips": [
+        "walk",
+        "idle",
+        "run"
+      ],
+      "credit": "polyfork (https://polyfork.dev), CC BY 4.0",
+      "triangles": 2980,
+      "size": [
+        0.34,
+        0.22,
+        0.34
+      ],
+      "bytes": 1402800
+    },
+    "animal-duck": {
+      "file": "animal-duck.glb",
+      "id": "animal-duck",
+      "kind": "animal",
+      "animal": "duck",
+      "clips": [
+        "walk",
+        "idle",
+        "run"
+      ],
+      "credit": "polyfork (https://polyfork.dev), CC BY 4.0",
+      "triangles": 2958,
+      "size": [
+        0.25,
+        0.42,
+        0.38
+      ],
+      "bytes": 1102032
+    },
+    "animal-owl": {
+      "file": "animal-owl.glb",
+      "id": "animal-owl",
+      "kind": "animal",
+      "animal": "owl",
+      "clips": [
+        "idle",
+        "walk",
+        "run",
+        "fly"
+      ],
+      "credit": "polyfork (https://polyfork.dev), CC BY 4.0",
+      "triangles": 3502,
+      "size": [
+        0.24,
+        0.42,
+        0.34
+      ],
+      "bytes": 1676508
+    },
+    "fern": {
+      "file": "fern.glb",
+      "id": "fern",
+      "kind": "plant",
+      "triangles": 112,
+      "size": [
+        1.41,
+        0.26,
+        1.16
+      ],
+      "bytes": 411072
+    },
+    "thistle": {
+      "file": "thistle.glb",
+      "id": "thistle",
+      "kind": "plant",
+      "triangles": 208,
+      "size": [
+        0.39,
+        0.75,
+        0.38
+      ],
+      "bytes": 34272
+    },
+    "seed-grass": {
+      "file": "seed-grass.glb",
+      "id": "seed-grass",
+      "kind": "plant",
+      "triangles": 96,
+      "size": [
+        0.17,
+        1.05,
+        0.11
+      ],
+      "bytes": 25804
+    },
+    "grass-tuft": {
+      "file": "grass-tuft.glb",
+      "id": "grass-tuft",
+      "kind": "plant",
+      "triangles": 54,
+      "size": [
+        0.23,
+        0.54,
+        0.33
+      ],
+      "bytes": 29376
+    },
+    "heather": {
+      "file": "heather.glb",
+      "id": "heather",
+      "kind": "plant",
+      "triangles": 180,
+      "size": [
+        0.73,
+        0.19,
+        0.77
+      ],
+      "bytes": 44144
+    },
+    "toadstool-fly-agaric": {
+      "file": "toadstool-fly-agaric.glb",
+      "id": "toadstool-fly-agaric",
+      "kind": "plant",
+      "triangles": 138,
+      "size": [
+        0.1,
+        0.11,
+        0.09
+      ],
+      "bytes": 36064
+    },
+    "toadstool-bolete": {
+      "file": "toadstool-bolete.glb",
+      "id": "toadstool-bolete",
+      "kind": "plant",
+      "triangles": 138,
+      "size": [
+        0.16,
+        0.18,
+        0.15
+      ],
+      "bytes": 25848
+    },
+    "cattails": {
+      "file": "cattails.glb",
+      "id": "cattails",
+      "kind": "plant",
+      "triangles": 284,
+      "size": [
+        0.19,
+        1.35,
+        0.35
+      ],
+      "bytes": 39660
+    },
+    "trout": {
+      "file": "trout.glb",
+      "id": "trout",
+      "kind": "animal",
+      "triangles": 399,
+      "size": [
+        0.85,
+        0.31,
+        0.12
+      ],
+      "bytes": 48324
+    },
+    "swallow": {
+      "file": "swallow.glb",
+      "id": "swallow",
+      "kind": "animal",
+      "triangles": 332,
+      "size": [
+        0.8,
+        0.11,
+        0.54
+      ],
+      "bytes": 42248
+    },
+    "butterfly": {
+      "file": "butterfly.glb",
+      "id": "butterfly",
+      "kind": "insect",
+      "triangles": 25,
+      "size": [
+        0.33,
+        0.01,
+        0.2
+      ],
+      "bytes": 44084
+    },
+    "dragonfly": {
+      "file": "dragonfly.glb",
+      "id": "dragonfly",
+      "kind": "insect",
+      "triangles": 148,
+      "size": [
+        0.36,
+        0.05,
+        0.32
+      ],
+      "bytes": 116920
+    },
+    "bumblebee": {
+      "file": "bumblebee.glb",
+      "id": "bumblebee",
+      "kind": "insect",
+      "triangles": 132,
+      "size": [
+        0.09,
+        0.04,
+        0.08
+      ],
+      "bytes": 157240
+    },
+    "snake": {
+      "file": "snake.glb",
+      "id": "snake",
+      "kind": "reptile",
+      "triangles": 896,
+      "size": [
+        1.15,
+        0.05,
+        0.07
+      ],
+      "bytes": 73480
+    },
+    "lizard": {
+      "file": "lizard.glb",
+      "id": "lizard",
+      "kind": "reptile",
+      "triangles": 368,
+      "size": [
+        0.16,
+        0.06,
+        0.47
+      ],
+      "bytes": 70028
+    }
+  },
+  "about": "Pocket Weather nature assets as GLB: shapes and surfaces baked from the in-game shaders (no wind, season or snow animation — for those use the code assets in src/shared/nature/). Units are metres, y up, standing on y = 0. Animals: polyfork, CC BY 4.0 — credit visibly. Everything else made in code for this repo."
+}

@@ -22,11 +22,11 @@ void main() {
   vec2 c = position.xy;
   float s = iData.y;
   vec2 r = mat2(cos(s), -sin(s), sin(s), cos(s)) * c;
-  vec4 mv = viewMatrix * vec4(iPos.xyz, 1.0);
+  vec4 mv = modelViewMatrix * vec4(iPos.xyz, 1.0);   // follows its parent (a cabin you move)
   mv.xy += r * iPos.w * 0.75;
   gl_Position = projectionMatrix * mv;
   vUv = c; vA = iData.x; vSeed = iData.z; vAge = iData.w;
-  vW = iPos.xyz; vH = iPos.y - uOrigin.y;
+  vW = (modelMatrix * vec4(iPos.xyz, 1.0)).xyz; vH = iPos.y - uOrigin.y;
 }`;
 
 const FRAG = /* glsl */ `

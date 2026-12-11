@@ -211,7 +211,7 @@ export function createLife(scene, shared, deps) {
         c *= 1.0 - step(0.82, wgNoise(vFO * 40.0)) * smoothstep(0.0, 0.3, yy) * 0.7;
         diffuseColor.rgb = c * 0.85;`);
   };
-  const fishMesh = new THREE.InstancedMesh(fishGeo, fishMat, FISH);
+  const fishMesh = new THREE.InstancedMesh(fishGeo, fishMat, FISH); fishMesh.name = 'trout';
   fishMesh.frustumCulled = false;
   group.add(fishMesh);
   const fish = Array.from({ length: FISH }, () => {
@@ -279,7 +279,7 @@ export function createLife(scene, shared, deps) {
   };
   const birdMesh = new THREE.InstancedMesh(birdGeo, birdMat, BIRDS);
   birdMesh.scale.setScalar(1);
-  birdMesh.frustumCulled = false;
+  birdMesh.frustumCulled = false; birdMesh.name = 'swallow';
   birdMesh.castShadow = true;
   group.add(birdMesh);
   const perches = [];
@@ -334,7 +334,7 @@ export function createLife(scene, shared, deps) {
         }`);
   };
   const bfMesh = new THREE.InstancedMesh(bfGeo, bfMat, BF);
-  bfMesh.frustumCulled = false;
+  bfMesh.frustumCulled = false; bfMesh.name = 'butterfly';
   // orange tips, cabbage whites, blues, brimstones, peacocks, red admirals
   const BF_COLS = [0xf2a33a, 0xf4f0e4, 0x5a8ee8, 0xe8d040, 0xb8323a, 0x30262a];
   for (let i = 0; i < BF; i++) bfMesh.setColorAt(i, new THREE.Color(BF_COLS[i % BF_COLS.length]));
@@ -446,7 +446,7 @@ export function createLife(scene, shared, deps) {
   const reeds = new THREE.InstancedMesh(reedGeo, reedMat, reedSpots.length);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3();
   reedSpots.forEach(([x, h, z], i) => { const sc = 0.7 + R() * 0.6; reeds.setMatrixAt(i, m4.compose(v3.set(x, h - 0.05, z), q.setFromEuler(new THREE.Euler(0, R() * 6, 0)), s3.set(sc, sc, sc))); });
-  reeds.castShadow = true;
+  reeds.castShadow = true; reeds.name = 'cattails';
   group.add(reeds);
 
   // ---------- behaviour ----------

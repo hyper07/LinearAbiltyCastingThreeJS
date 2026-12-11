@@ -180,7 +180,12 @@ function cabinMaterial(U) {
   return m;
 }
 
-export function createCabin(scene, shared) {
+/** The cabin with its lights and smoke, and the jetty with its rowboat.
+ * opts (all optional, default: Pocket Weather's island):
+ *   at: { x, z, rot, y }  where the cabin stands (y: ground height)
+ *   dock: { x, z, waterY, rot } | false  where the jetty stands, or no jetty */
+export function createCabin(scene, shared, opts = {}) {
+  const spot = { x: CABIN.x, z: CABIN.z, rot: CABIN.rot, ...(opts.at || {}) };
   const U = shared.uniforms;
   const R = rng(55);
   const parts = [];
@@ -321,9 +326,9 @@ export function createCabin(scene, shared) {
   geo.computeVertexNormals();
   const mat = cabinMaterial(U);
   const cabin = new THREE.Mesh(geo, mat);
-  const baseY = heightAt(CABIN.x, CABIN.z) + 0.05;
-  cabin.position.set(CABIN.x, baseY, CABIN.z);
-  cabin.rotation.y = CABIN.rot;
+  const baseY = (spot.y ?? heightAt(spot.x, spot.z)) + 0.05;
+  cabin.position.set(spot.x, baseY, spot.z);
+  cabin.rotation.y = spot.rot;
   cabin.castShadow = cabin.receiveShadow = true;
   scene.add(cabin);
 
@@ -379,23 +384,24 @@ export function createCabin(scene, shared) {
   const ropeGeo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 12 }, () => new THREE.Vector3()));
   const rope = new THREE.Line(ropeGeo, new THREE.LineBasicMaterial({ color: 0x6a5a40 }));
   dock.add(rope);
-  const shore = { x: LAKE.x - LAKE.rx * 0.82, z: LAKE.z - 2.6 };
-  dock.position.set(shore.x - 0.6, LAKE.y + 0.32, shore.z);
-  dock.rotation.y = -0.1;
+  const dk = opts.dock === false ? null : { x: LAKE.x - LAKE.rx * 0.82 - 0.6, z: LAKE.z - 2.6, waterY: LAKE.y, rot: -0.1, ...(opts.dock || {}) };
+  dock.position.set(dk ? dk.x : 0, (dk ? dk.waterY : 0) + 0.32, dk ? dk.z : 0);
+  dock.visible = !!dk;
+  dock.rotation.y = dk ? dk.rot : 0;
   scene.add(dock);
   // it floats: the gunwales ride 20 cm above the water, the keel just under it
   const boatHome = new THREE.Vector3(JL - 0.3, -0.12, 1.25);
   boat.position.copy(boatHome);
 
   // ---- chimney smoke: a simulated plume (smoke.js) ----
-  const top = new THREE.Vector3(-W / 2 - 0.32, chimH + 0.2, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), CABIN.rot).add(cabin.position);
+  const top = new THREE.Vector3(-W / 2 - 0.32, chimH + 0.2, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), spot.rot).add(cabin.position);
   const smoke = createSmoke(scene, shared, top);
 
   let t = 0, fireOn = 0.6;
   // smoothstep from edge a to edge b (either way round)
   const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   return {
-    cabin, dock, boat, smoke, hearth, lamp, chimneyTop: top,
+    cabin, dock, jetty, boat, smoke, hearth, lamp, chimneyTop: top, material: mat,
     update(dt, state, camera, airAt, temp = 12) {
       t += dt;
       // windows and lantern: lit from dusk, through the night, and in storms

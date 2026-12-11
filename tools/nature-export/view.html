@@ -1,0 +1,48 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>nature assets</title>
+<style>body{margin:0;background:#cfd8dc;overflow:hidden} #l{position:fixed;left:8px;top:6px;font:12px system-ui;color:#223}</style></head>
+<body><div id="l"></div>
+<script type="module">
+// A plain three.js scene: stock GLTFLoader, a sun and a sky light, ACES — no
+// custom shaders — to check the GLB assets look right as they are.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfd3e0);
+// the usual environment light most three.js scenes have
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = +(q.get('env') || 0.45);
+scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x5a4a38, 0.5));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.2); sun.position.set(8, 14, 6); sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 }); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005;
+scene.add(sun);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshStandardMaterial({ color: 0x6f7a4e, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.05, 400);
+const controls = new OrbitControls(camera, renderer.domElement);
+const cat = await (await fetch('/assets/nature/catalog.json')).json();
+const ids = (q.get('ids') || Object.keys(cat.assets).join(',')).split(',');
+const loader = new GLTFLoader(); const mixers = [];
+const cols = Math.ceil(Math.sqrt(ids.length)), gap = +(q.get('gap') || 5);
+let i = 0;
+for (const id of ids) {
+  const gl = await loader.loadAsync(`/assets/nature/${id}.glb`);
+  const o = gl.scene; o.traverse((m) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } });
+  const x = (i % cols - (cols - 1) / 2) * gap, z = (Math.floor(i / cols) - (Math.ceil(ids.length / cols) - 1) / 2) * gap;
+  o.position.set(x, 0, z); if (/rowboat|jetty/.test(id)) o.position.y = 0.3; scene.add(o);
+  if (gl.animations.length) { const mx = new THREE.AnimationMixer(o); mx.clipAction(gl.animations.find((a) => /idle/i.test(a.name)) || gl.animations[0]).play(); mixers.push(mx); }
+  i++;
+}
+const span = cols * gap;
+camera.position.set(+(q.get('cx') || span * 0.55), +(q.get('cy') || span * 0.42), +(q.get('cz') || span * 0.75));
+controls.target.set(0, +(q.get('ty') || 1), 0); controls.update();
+document.getElementById('l').textContent = ids.join(' · ');
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => { const dt = clock.getDelta(); mixers.forEach((m) => m.update(dt)); renderer.render(scene, camera); });
+window.viewReady = true;
+</script></body></html>
