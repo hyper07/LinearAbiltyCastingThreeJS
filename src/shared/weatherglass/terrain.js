@@ -21,26 +21,57 @@ vec3 wgBump(vec3 surfPos, vec3 surfNorm, float h, float scale) {
 }
 `;
 
-// shared rock colouring: used by the terrain and the boulders
+// shared rock: used by the terrain and the boulders. Beds of rock that dip a
+// little and vary in thickness, their partings broken (they fade in and out
+// along a face), vertical joints, a rough surface; colour that drifts warm and
+// cool over the mountain, water stains running down, crusts of lichen.
 export const ROCK_GLSL = /* glsl */ `
+vec3 wgBedDir() { return normalize(vec3(0.14, 1.0, 0.06)); }
+float wgBedCoord(vec3 P) { return dot(P, wgBedDir()) * 0.62 + wgFbm(vec3(P.xz * 0.07, 2.3)) * 3.0 + wgNoise(P * 0.35) * 0.6; }
+// the rock's relief (height along its normal), for world-space shading
+float wgRockH(vec3 P) {
+  float s = wgBedCoord(P);
+  float band = fract(s);
+  float body = smoothstep(0.0, 0.1, band) * (1.0 - smoothstep(0.86, 1.0, band));
+  float lines = smoothstep(0.35, 0.6, wgNoise(vec3(P.xz * 0.25, s * 0.5)));
+  float bed = mix(1.0, body, lines);
+  float j = abs(wgNoise(vec3(P.x * 0.55 + P.z * 0.35, P.y * 0.08, P.z * 0.55 - P.x * 0.2)) - 0.5);
+  float joint = smoothstep(0.035, 0.0, j) * smoothstep(0.4, 0.65, wgNoise(P * 0.4 + 5.0));
+  return bed * 0.55 + wgFbm(P * 1.6) * 0.6 + wgNoise(P * 5.5) * 0.22 - joint * 0.8;
+}
+// the normal N tilted by the relief, sampled a little way along the surface;
+// the step widens with distance so far rock stays smooth instead of sparkling
+vec3 wgRockNormal(vec3 P, vec3 N, float k) {
+  vec3 t1 = normalize(cross(N, abs(N.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+  vec3 t2 = cross(N, t1);
+  float e = max(0.05, length(fwidth(P)) * 1.2);
+  float h0 = wgRockH(P), h1 = wgRockH(P + t1 * e), h2 = wgRockH(P + t2 * e);
+  return normalize(N - k * ((h1 - h0) / e * t1 + (h2 - h0) / e * t2));
+}
 vec3 wgRock(vec3 P, out float bump) {
-  float strata = P.y * 1.05 + wgFbm(vec3(P.xz * 0.09, 1.7)) * 2.4;
-  float band = fract(strata), layer = floor(strata);
+  float s = wgBedCoord(P);
+  float band = fract(s), layer = floor(s);
   float fw = length(fwidth(P));
-  float n2 = wgNoise(P * 2.4);
-  float n3 = mix(0.5, wgNoise(P * 8.0), smoothstep(0.18, 0.06, fw));
-  float n4 = mix(0.5, wgNoise(P * 23.0), smoothstep(0.07, 0.02, fw));
-  vec3 a = vec3(0.13, 0.135, 0.145), b = vec3(0.29, 0.29, 0.3), warm = vec3(0.33, 0.27, 0.21);
-  vec3 c = mix(a, b, smoothstep(0.05, 0.85, band) * 0.55 + n2 * 0.45);
-  c = mix(c, warm, step(0.62, wgHash2(vec2(layer, 3.0))) * 0.4);
-  c *= 0.8 + n3 * 0.28 + n4 * 0.12;
-  float crack = smoothstep(0.05, 0.0, band) + smoothstep(0.96, 1.0, band) * 0.5;
-  c *= 1.0 - crack * 0.4;
-  // vertical rain streaks and fractures on the faces
-  float streak = smoothstep(0.62, 0.75, wgNoise(vec3(P.x * 1.6, P.y * 0.15, P.z * 1.6)));
-  c *= 1.0 - streak * 0.25;
-  c = mix(c, vec3(0.55, 0.55, 0.38), smoothstep(0.78, 0.86, wgNoise(P * 3.7)) * 0.45);
-  bump = band * 0.35 - crack * 0.6 + n3 * 0.35 + n4 * 0.12;
+  float big = wgFbm(vec3(P.xz * 0.045, 7.0));
+  float n2 = wgNoise(P * 2.2);
+  float fine = mix(0.5, wgNoise(P * 9.0), smoothstep(0.18, 0.06, fw));
+  vec3 dark = vec3(0.13, 0.135, 0.14), grey = vec3(0.29, 0.29, 0.3), warm = vec3(0.37, 0.31, 0.25), cool = vec3(0.23, 0.25, 0.28);
+  vec3 c = mix(dark, grey, 0.3 + 0.45 * n2 + 0.2 * band);
+  c = mix(c, warm, smoothstep(0.45, 0.75, big) * 0.45 + step(0.72, wgHash2(vec2(layer, 3.0))) * 0.18);
+  c = mix(c, cool, smoothstep(0.5, 0.25, big) * 0.3);
+  c *= 0.84 + fine * 0.26;
+  float body = smoothstep(0.0, 0.1, band) * (1.0 - smoothstep(0.86, 1.0, band));
+  float lines = smoothstep(0.35, 0.6, wgNoise(vec3(P.xz * 0.25, s * 0.5)));
+  c *= 1.0 - (1.0 - body) * lines * 0.38;
+  float j = abs(wgNoise(vec3(P.x * 0.55 + P.z * 0.35, P.y * 0.08, P.z * 0.55 - P.x * 0.2)) - 0.5);
+  float joint = smoothstep(0.035, 0.0, j) * smoothstep(0.4, 0.65, wgNoise(P * 0.4 + 5.0));
+  c *= 1.0 - joint * 0.5;
+  // water stains running down the faces
+  c *= 1.0 - smoothstep(0.6, 0.78, wgNoise(vec3(P.x * 1.3, P.y * 0.12, P.z * 1.3))) * 0.22;
+  // lichen in crusts, grey-green and ochre
+  float lc = smoothstep(0.72, 0.8, wgFbm(P * 1.2 + 4.0));
+  c = mix(c, mix(vec3(0.52, 0.54, 0.4), vec3(0.6, 0.48, 0.3), wgNoise(P * 0.8)), lc * 0.35 * (0.6 + 0.4 * fine));
+  bump = wgRockH(P) * 0.5;
   return c;
 }
 `;
@@ -225,7 +256,7 @@ function makeGroundMaterial(U) {
         uniform sampler2D uField; uniform vec4 uFieldBox;
         uniform vec3 uGrassA, uGrassB, uGrassDry;
         varying vec4 vMask; varying float vSide, vTop; varying vec3 vWPos; varying vec3 vWNrm;
-        float gBump; float gRough;
+        float gBump; float gRough; float gRockW;
         ${NOISE_GLSL}
         ${BUMP_GLSL}
         ${ROCK_GLSL}
@@ -261,7 +292,7 @@ function makeGroundMaterial(U) {
         float c1 = wgNoise(vec3(P.xz * 1.6, uTime * 0.55)), c2 = wgNoise(vec3(P.xz * 1.6 + 7.3, uTime * 0.55 + 3.0));
         float caus = pow(1.0 - abs(c1 - c2) * 2.0, 10.0);
         col += vec3(0.9, 1.0, 0.95) * caus * 0.32 * under * uSun * smoothstep(1.6, 0.1, depth);
-        float bumpH = mix(n3 * 0.25 + n4 * 0.1, rb, rockM) + pathM * n4 * 0.2;
+        float bumpH = mix(n3 * 0.25 + n4 * 0.1, 0.0, rockM) + pathM * n4 * 0.2;
         if (vSide > 0.5) {
           float sb; col = wgStrata(P, vTop - P.y, abs(Nw.x) > 0.5 ? P.z : P.x, sb);
           bumpH = sb;
@@ -287,12 +318,20 @@ function makeGroundMaterial(U) {
         }
         wet = max(wet, pud);
         gBump = bumpH * (1.0 - snowM * 0.8);
+        gRockW = rockM * (1.0 - vSide) * (1.0 - snowM * 0.85);
         gRough = mix(mix(0.95, 0.88, rockM), 0.32, wet * (0.6 + 0.4 * smoothstep(0.5, 0.8, n2)));
         gRough = mix(gRough, 0.6, snowM);
         diffuseColor.rgb = col;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        normal = wgBump(-vViewPosition, normal, gBump, 0.55);`);
+        normal = wgBump(-vViewPosition, normal, gBump, 0.55);
+        // the rock's relief, shaded in world space (smooth at any distance)
+        float rockW = gRockW;
+        if (rockW > 0.01) {
+          vec3 nWorld = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+          vec3 rn = wgRockNormal(vWPos, nWorld, 0.55);
+          normal = normalize(mix(normal, normalize((viewMatrix * vec4(rn, 0.0)).xyz), rockW));
+        }`);
   };
   return mat;
 }

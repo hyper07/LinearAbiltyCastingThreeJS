@@ -6,10 +6,63 @@
 
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+
+// A scene pass for one half of the scene: 'opaque' draws everything solid (and
+// casts the shadows, once a frame); 'transparent' draws water, clouds, rain,
+// mist and the like over it, depth-tested against the solid scene.
+class SplitRenderPass extends Pass {
+  constructor(scene, camera, which) {
+    super();
+    this.scene = scene; this.camera = camera; this.which = which;
+    this.needsSwap = false;
+    this.hidden = [];
+  }
+  render(renderer, writeBuffer, readBuffer) {
+    const wantT = this.which === 'transparent';
+    this.hidden.length = 0;
+    this.scene.traverseVisible((o) => {
+      if (!o.material || o === this.scene) return;
+      const t = Array.isArray(o.material) ? o.material.some((m) => m.transparent) : o.material.transparent;
+      if (t !== wantT) this.hidden.push(o);
+    });
+    for (const o of this.hidden) o.visible = false;
+    const ac = renderer.autoClear;
+    renderer.autoClear = false;
+    renderer.shadowMap.needsUpdate = !wantT;
+    renderer.setRenderTarget(this.renderToScreen ? null : readBuffer);
+    if (!wantT) renderer.clear();
+    renderer.render(this.scene, this.camera);
+    renderer.autoClear = ac;
+    for (const o of this.hidden) o.visible = true;
+  }
+}
+
+// Copy the AO'd picture back into the buffer that still holds the scene's depth,
+// without touching that depth, so the transparent pass can test against it.
+class CopyBackPass extends Pass {
+  constructor() {
+    super();
+    this.needsSwap = true;
+    this.quad = new FullScreenQuad(new THREE.ShaderMaterial({
+      uniforms: { tDiffuse: { value: null } }, depthTest: false, depthWrite: false,
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main() { gl_FragColor = texture2D(tDiffuse, vUv); }',
+    }));
+  }
+  render(renderer, writeBuffer, readBuffer) {
+    this.quad.material.uniforms.tDiffuse.value = readBuffer.texture;
+    const ac = renderer.autoClear;
+    renderer.autoClear = false;
+    renderer.setRenderTarget(writeBuffer);
+    this.quad.render(renderer);
+    renderer.autoClear = ac;
+  }
+}
 
 const TiltShift = {
   uniforms: {
@@ -111,8 +164,31 @@ export function createRender(canvas) {
   bakeSky();
 
   // --- post ---
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType, samples: 4 }));
-  composer.addPass(new RenderPass(scene, camera));
+  // both composer buffers carry a depth texture: the AO reads it, the transparent pass tests against it
+  const rt = new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType, samples: 4 });
+  rt.depthTexture = new THREE.DepthTexture(256, 256, THREE.FloatType);
+  const composer = new EffectComposer(renderer, rt);
+  renderer.shadowMap.autoUpdate = false;
+  composer.addPass(new SplitRenderPass(scene, camera, 'opaque'));
+  // ground-truth ambient occlusion from that depth (normals rebuilt from it, so
+  // alpha-cut leaves and grass shade right), at half resolution, denoised
+  const gtao = new GTAOPass(scene, camera, 256, 256);
+  gtao.setGBuffer(composer.readBuffer.depthTexture);
+  gtao.updateGtaoMaterial({ radius: 1.1, distanceExponent: 1.6, thickness: 1.6, scale: 1.15, samples: 16, distanceFallOff: 1.0 });
+  gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+  gtao.blendIntensity = 0.9;
+  const gtaoSetSize = gtao.setSize.bind(gtao);
+  gtao.setSize = (w, h) => gtaoSetSize(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2)));
+  const gtaoRender = gtao.render.bind(gtao);
+  gtao.render = (renderer_, write, read, ...rest) => {
+    // the scene was drawn into whichever buffer is "read" this frame
+    gtao.gtaoMaterial.uniforms.tDepth.value = read.depthTexture;
+    gtao.pdMaterial.uniforms.tDepth.value = read.depthTexture;
+    gtaoRender(renderer_, write, read, ...rest);
+  };
+  composer.addPass(gtao);
+  composer.addPass(new CopyBackPass());
+  composer.addPass(new SplitRenderPass(scene, camera, 'transparent'));
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.55, 0.88);
   composer.addPass(bloom);
   const tiltH = new ShaderPass(TiltShift); tiltH.uniforms.uDir.value.set(1, 0);
@@ -132,7 +208,7 @@ export function createRender(canvas) {
   }
 
   return {
-    renderer, scene, camera, composer, sun, hemi, room, roomMat, envMat, bakeSky, bloom, tiltH, tiltV, finish,
+    renderer, scene, camera, composer, sun, hemi, room, roomMat, envMat, bakeSky, bloom, tiltH, tiltV, finish, gtao,
     render(time) { finish.uniforms.uTime.value = time; composer.render(); },
     setSize,
     setTilt(focus, band, blur) {
