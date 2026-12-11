@@ -18,16 +18,18 @@ import { derived } from './cathedral.js';
 // - room: a quiet low rumble, so the silence between chords is a room's.
 // Browsers only start audio after a gesture, so start() is called from the
 // first click or key press. The context argument allows offline rendering.
-const LEVEL = .9, REVERB = 7, ORGAN = [0, 16.5, derived.z0 + 2.5];
+export const LEVEL = .9, REVERB = 7, ORGAN = [0, 16.5, derived.z0 + 2.5];
 const midi = note => 440 * 2 ** ((note - 69) / 12);
 // D Dorian, ending on the dominant that leads back to the start.
-const CHORDS = [
+export const CHORDS = [
   [38, 45, 50, 53, 57], [34, 41, 50, 53, 58], [41, 48, 53, 57, 60], [36, 43, 52, 55, 60], [43, 50, 55, 58, 62],
   [41, 45, 50, 57, 62], [33, 40, 48, 52, 57], [34, 41, 50, 53, 58], [43, 50, 53, 58, 62], [36, 43, 53, 55, 60],
   [36, 43, 52, 55, 60], [33, 40, 50, 52, 57], [33, 40, 49, 52, 57]
 ];
 
-export function createSoundscape() {
+// Options (src/shared/gothic): `organ` where the case stands, `chords` (MIDI
+// notes), `reverb` seconds, `level`; the defaults are Amiens's.
+export function createSoundscape({ organ: organAt = ORGAN, chords = CHORDS, reverb: reverbSeconds = REVERB, level = LEVEL } = {}) {
   let context = null, master, send, organ, principal, flute, enabled = true, chord = -1, voices = [];
   const airs = [], ears = { position: new Vector3(), forward: new Vector3(), up: new Vector3() };
 
@@ -36,14 +38,14 @@ export function createSoundscape() {
   // cut-off falls from 9 kHz to 700 Hz, after a few early reflections; the
   // two channels scaled to the same energy, or the church leans to a side.
   function impulse() {
-    const rate = context.sampleRate, length = Math.round(rate * REVERB * 1.1), buffer = context.createBuffer(2, length, rate);
+    const rate = context.sampleRate, length = Math.round(rate * reverbSeconds * 1.1), buffer = context.createBuffer(2, length, rate);
     for (let c = 0; c < 2; c++) {
       const data = buffer.getChannelData(c);
       let y = 0;
       for (let i = 0; i < length; i++) {
         const t = i / rate, cutoff = 700 + 8300 * Math.exp(-t / 1.2), a = 1 - Math.exp(-2 * Math.PI * cutoff / rate);
         y += a * ((Math.random() * 2 - 1) - y);
-        data[i] = y * 10 ** (-3 * t / REVERB) * Math.min(1, t / .025);
+        data[i] = y * 10 ** (-3 * t / reverbSeconds) * Math.min(1, t / .025);
       }
       for (let k = 0; k < 9; k++) {
         const at = Math.round(rate * (.012 + .07 * Math.random())), sign = Math.random() < .5 ? -1 : 1;
@@ -88,7 +90,7 @@ export function createSoundscape() {
     const tremulant = context.createOscillator(), depth = context.createGain();
     tremulant.frequency.value = 4.8; depth.gain.value = .035; tremulant.connect(depth).connect(organ.gain); tremulant.start();
     const gallery = panner(14, 1);
-    gallery.positionX.value = ORGAN[0]; gallery.positionY.value = ORGAN[1]; gallery.positionZ.value = ORGAN[2];
+    gallery.positionX.value = organAt[0]; gallery.positionY.value = organAt[1]; gallery.positionZ.value = organAt[2];
     organ.connect(gallery).connect(master);
     const wet = context.createGain(); wet.gain.value = .55; organ.connect(wet).connect(send);
     principal = wave([1, .42, .24, .13, .08, .05, .03, .02]);
@@ -151,7 +153,7 @@ export function createSoundscape() {
       if (!context) return;
       jump = cut;
       if (cut) for (const air of airs) air.lastAt = null;
-      master.gain.setTargetAtTime(enabled ? LEVEL : 0, at, .4);
+      master.gain.setTargetAtTime(enabled ? level : 0, at, .4);
       const listener = context.listener;
       camera.getWorldPosition(ears.position); camera.getWorldDirection(ears.forward); ears.up.set(0, 1, 0).applyQuaternion(camera.quaternion);
       if (listener.positionX) {
@@ -163,8 +165,8 @@ export function createSoundscape() {
         listener.setOrientation(ears.forward.x, ears.forward.y, ears.forward.z, ears.up.x, ears.up.y, ears.up.z);
       }
       // The chord: one every three half-swings.
-      const index = ((Math.floor(clock / (3 * halfSwing)) % CHORDS.length) + CHORDS.length) % CHORDS.length;
-      if (index !== chord) { release(voices, at); voices = sound(CHORDS[index], at); chord = index; }
+      const index = ((Math.floor(clock / (3 * halfSwing)) % chords.length) + chords.length) % chords.length;
+      if (index !== chord) { release(voices, at); voices = sound(chords[index], at); chord = index; }
       // The air: its speed from the last frame (2.5 m/s at the bottom of a 5 m swing).
       balls.forEach((ball, i) => {
         const air = airs[i]; if (!air) return;

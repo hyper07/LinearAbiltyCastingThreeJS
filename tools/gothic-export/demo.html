@@ -1,0 +1,51 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>gothic kit demo</title>
+<style>body{margin:0;background:#050505;overflow:hidden;font:12px system-ui;color:#cbbfa8} #l{position:fixed;left:10px;top:8px;pointer-events:none} canvas{display:block}</style></head>
+<body><div id="l">Gothic kit · a three-bay chapel with a Foucault pendulum · drag to look, WASD walk, R tour, click for the organ</div>
+<script type="module">
+// Built only from src/shared/gothic/index.js, on WebGL2: the chapel plan,
+// canvas stained glass, CPU vertex AO, the portable look, a mirror floor,
+// light shafts, a Foucault pendulum, a camera tour and the organ.
+// ?plan=basilica&bays=4 · ?preset=golden · ?seed=3&palette=royal · ?t=12 (tour time, frozen)
+import * as THREE from 'three';
+import { createCathedral, applyCathedralLook, createFoucaultPendulum, createLightShafts, createMirrorFloor, createCameraTour, cathedralWaypoints, createWalkViewer, createOrganSoundscape, PORTABLE_LOOKS } from '../../src/shared/gothic/index.js';
+const q = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 300);
+const t0 = performance.now();
+const church = createCathedral({ plan: q.get('plan') || 'chapel', bays: +(q.get('bays') || 3), seed: +(q.get('seed') || 0), palette: q.get('palette') || 'medieval', windowStyle: q.get('windows') || 'tracery', height: q.get('height') ? +q.get('height') : undefined, bake: q.get('bake') === '0' ? false : undefined });
+scene.add(church.group);
+const built = performance.now() - t0;
+const presetName = q.get('preset') || 'daylight';
+const look = applyCathedralLook(renderer, scene, { preset: presetName, bounds: church.bounds, sun: q.get('elev') ? { elevation: +q.get('elev'), azimuth: +(q.get('az') || 189) } : {} });
+const mirror = createMirrorFloor(renderer, { floor: church.meshes.floor, bounds: church.bounds, strength: .45 });
+scene.add(mirror.mirror);
+const shafts = createLightShafts(church.windows, look.toSun, { length: church.crown * 1.6, opacity: PORTABLE_LOOKS[presetName].shafts });
+scene.add(shafts.group);
+const anchor = church.anchors[Math.floor(church.anchors.length / 2)];
+const pendulum = createFoucaultPendulum({ anchor, radius: .35, height: .25, amplitude: 2.6, earth: 2000, clear: { halfWidth: 5, halfLength: 6 }, reflect: true });
+scene.add(pendulum.group);
+const tour = createCameraTour(cathedralWaypoints(church), { speed: 1.4 });
+const viewer = createWalkViewer(camera, renderer.domElement, { tour, plan: church, ceiling: church.crown - 2, pierHeight: church.crown });
+const sound = createOrganSoundscape({ organ: [0, 6, church.bounds.min.z + 2], reverb: 4.5 });
+addEventListener('pointerdown', () => sound.start(undefined, 1), { once: true });
+addEventListener('keydown', e => { if (e.code === 'KeyR') viewer.reset(); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+const fixed = q.has('t') ? +q.get('t') : null;
+let time = 0, frame = 0, last = performance.now();
+if (fixed !== null) viewer.update(fixed, true);
+function loop(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (fixed === null) { time += dt; viewer.update(dt); } else time = fixed;
+  pendulum.update(time);
+  if (frame++ % 4 === 0) pendulum.updateReflection(renderer, scene);
+  sound.update(camera, time, pendulum.period / 2, [pendulum.ball.position]);
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.gothicDemo = { renderer, scene, camera, church, look, pendulum, tour, viewer, built, triangles: renderer.info };
+</script></body></html>

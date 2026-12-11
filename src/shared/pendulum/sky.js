@@ -2,7 +2,6 @@ import { BufferGeometry, Color, CubeCamera, CubeRenderTarget, DirectionalLight, 
 import { Fn, abs, attribute, cos, cubeTexture, dot, float, instanceIndex, int, max, mix, positionWorld, select, sin, step, storage, texture, uniform, uniformArray, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { potpack } from 'three/addons/libs/potpack.module.js';
 import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
-import { kelvinToLinear } from './furnishings.js';
 
 // Daylight, in physical units: radiance in cd/m², illuminance in lux, for a
 // clear day at the sun's elevation (both vary with it).
@@ -23,31 +22,10 @@ import { kelvinToLinear } from './furnishings.js';
 // `elevation` and `azimuth` in degrees, the azimuth clockwise from north;
 // the nave runs west to east along +z, so north is +x. settings.daylight
 // and settings.sun scale the clear day (1: as it is).
-const SOLAR = 128000, SOLAR_KELVIN = 5778;
-// Effective wavelengths of the red, green and blue primaries (µm), and the
-// clear day's air: Ångström's turbidity β (aerosols), α, ozone (cm).
-const WAVELENGTHS = [.61, .55, .465], TURBIDITY = .06, ANGSTROM = 1.3, OZONE = .3, OZONE_ABSORPTION = [.12, .085, .01];
-// Krochmann and Seidl: diffuse illuminance on level ground from a clear sky.
-const skyIlluminance = elevation => (.8 + 15.5 * Math.sqrt(Math.max(0, Math.sin(elevation * Math.PI / 180)))) * 1000;
-
-// The sun's light at normal incidence (lux) and its colour (unit luminance),
-// at `elevation` degrees.
-export function sunlight(elevation, color = new Color()) {
-  const h = Math.max(0, elevation);
-  const airMass = 1 / (Math.sin(h * Math.PI / 180) + .50572 * (h + 6.07995) ** -1.6364);
-  kelvinToLinear(SOLAR_KELVIN, color);
-  const transmitted = WAVELENGTHS.map((l, i) => Math.exp(-(.008735 * l ** -4.08 + TURBIDITY * l ** -ANGSTROM + OZONE * OZONE_ABSORPTION[i]) * airMass));
-  color.setRGB(color.r * transmitted[0], color.g * transmitted[1], color.b * transmitted[2]);
-  const luminance = .2126 * color.r + .7152 * color.g + .0722 * color.b;
-  color.multiplyScalar(1 / luminance);
-  return { illuminance: elevation > 0 ? SOLAR * luminance : 0, color };
-}
-
-export function sunDirection(settings, target = new Vector3()) {
-  const elevation = settings.sunElevation * Math.PI / 180, azimuth = settings.sunAzimuth * Math.PI / 180;
-  // North +x, east +z.
-  return target.set(Math.cos(elevation) * Math.cos(azimuth), Math.sin(elevation), Math.cos(elevation) * Math.sin(azimuth));
-}
+// The daylight maths (SOLAR, the air, Krochmann and Seidl's sky, sunlight(),
+// sunDirection()) lives in src/shared/gothic/daylight.js; re-exported here.
+import { skyIlluminance, sunlight, sunDirection } from '../gothic/daylight.js';
+export { sunlight, sunDirection };
 
 // Directions spread evenly over the upper hemisphere, to measure the sky.
 const SKY_SAMPLES = 4096;
@@ -273,6 +251,7 @@ export function createSunTint(glass, pattern, size = 2048) {
       });
       return area > 0 ? light / area : 0;
     },
-    atlas
+    // The shapes (tag, rectangle and uv transform in the atlas), for export.
+    atlas, shapes
   };
 }

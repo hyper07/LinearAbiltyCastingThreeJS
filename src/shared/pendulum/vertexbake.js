@@ -614,6 +614,9 @@ export function createVertexBake(renderer, { scene, meshes, stage, settings, max
     // The record of each vertex, in its uv1, and its light.
     node: vertexStage(storage(lightAttribute, 'vec4', R).toReadOnly().element(uint(attribute('uv1', 'vec2').x)).xyz).mul(1 / BAKE_SCALE),
     start, step, stats,
+    // The light itself, a vec4 per record (times BAKE_SCALE), for reading
+    // back (src/shared/gothic, tools/gothic-export): records are in uv1.x.
+    lightAttribute,
     get state() { return state; },
     get progress() { return state === 'baking' ? done / jobs.length : state === 'done' ? 1 : 0; },
     // What the bake is doing, for the status line.

@@ -4,6 +4,7 @@ import { thinLine } from './materials.js';
 import { MeshBuilder, profile, linePath, circlePath, archPath } from './geometry.js';
 import { arch, circle, lancet } from './arch.js';
 import { derived, NAVE, M, PORTAL, PORTALS } from './cathedral.js';
+import { kelvinToLinear } from '../gothic/daylight.js';
 
 // The fittings of Notre-Dame d'Amiens, where they stand today:
 //   chairs      rush-seated chairs in rows either side of a central walk,
@@ -72,11 +73,11 @@ export function createFurnishings({ stone, brass, oak, oakPanels }) {
 }
 
 // The pulpit's pier: the north arcade (+x), two bays west of the crossing.
-const pulpitAt = { x: M, z: derived.boundary(NAVE.bays - 2) };
+export const pulpitAt = { x: M, z: derived.boundary(NAVE.bays - 2) };
 
 // Rows of rush-seated chairs facing east, 52 cm apart, rows 90 cm apart,
 // from the labyrinth's east edge to the crossing, a 2.6 m walk between.
-function chairs(b, avoid) {
+export function chairs(b, avoid) {
   const first = derived.centre(NAVE.pendulumBay) + 7.6, last = derived.z1 - 1.4;
   for (let z = first; z <= last; z += .9) for (const s of [-1, 1]) for (let k = 0; k < 9; k++) {
     const x = s * (1.55 + k * .52);
@@ -88,7 +89,7 @@ function chairs(b, avoid) {
 
 // A rush-seated chair (chaise paillée): legs 3 cm square, a 40 × 38 cm seat
 // at 45 cm, back posts to 92 cm with three rails, two side stretchers.
-function chair(b, x, z) {
+export function chair(b, x, z) {
   const w = .2, d = .19, f = EAST, front = z + d * f, back = z - d * f;
   const post = (px, pz, top) => b.oak.box(px - .016, 0, pz - .016, px + .016, top, pz + .016);
   post(x - w, front, .45); post(x + w, front, .45);
@@ -99,7 +100,7 @@ function chair(b, x, z) {
 }
 
 // Plain oak benches with backs, facing east, in the choir between the stalls.
-function choirBenches(b) {
+export function choirBenches(b) {
   for (let z = 2 * M + 2.6; z <= 4.6 * M; z += 1.05) for (const s of [-1, 1]) {
     const x0 = s * 1.1, x1 = s * 4.9, lo = Math.min(x0, x1), hi = Math.max(x0, x1);
     b.oak.box(lo, .42, z - .2, hi, .46, z + .2);
@@ -111,7 +112,7 @@ function choirBenches(b) {
 
 // A rough ellipsoid with a few slow bumps: clouds, drapery, sculpture seen
 // from a distance.
-function blob(builder, [cx, cy, cz], [rx, ry, rz], seed = 0, nu = 14, nv = 9) {
+export function blob(builder, [cx, cy, cz], [rx, ry, rz], seed = 0, nu = 14, nv = 9) {
   const bump = (t, p) => 1 + .1 * Math.sin(3 * t + seed * 1.7) * Math.sin(2 * p + seed) + .05 * Math.sin(7 * t + seed * 3.1);
   builder.surface((u, v) => {
     const t = u * Math.PI * 2, p = v * Math.PI, k = bump(t, p);
@@ -122,10 +123,10 @@ function blob(builder, [cx, cy, cz], [rx, ry, rz], seed = 0, nu = 14, nv = 9) {
 // A standing or kneeling figure `h` tall: robe, shoulders, head, and wings
 // for angels.
 // Gilded, like the rest of the Baroque work.
-function figure(builder, x, y, z, h, { wings = false, kneel = false, facing = [0, 0, 1], seed = 0 } = {}) {
+export function figure(builder, x, y, z, h, { wings = false, kneel = false, facing = [0, 0, 1], seed = 0 } = {}) {
   builder.painted(1, () => statue(builder, x, y, z, h, { wings, kneel, facing, seed }));
 }
-function statue(builder, x, y, z, h, { wings, kneel, facing, seed }) {
+export function statue(builder, x, y, z, h, { wings, kneel, facing, seed }) {
   const robe = kneel ? .55 : .78;
   blob(builder, [x, y + h * robe / 2, z], [h * .19, h * robe / 2, h * .15], seed, 10, 7);
   blob(builder, [x, y + h * (robe + .08), z], [h * .14, h * .1, h * .12], seed + 1, 8, 5);
@@ -137,7 +138,7 @@ function statue(builder, x, y, z, h, { wings, kneel, facing, seed }) {
 }
 
 // The pulpit against the pier at `at`, facing into the nave (−x).
-function pulpit(b, at) {
+export function pulpit(b, at) {
   const x = at.x - 2.0, z = at.z, top = 2.55;
   b.gilt.painted(1, () => {
     b.gilt.lathe([[.5, 0], [.5, .18], [.36, .3], [.24, .5], [.2, 1.9], [.38, 2.2], [.62, 2.42], [.66, top]], x, z, 24);
@@ -199,7 +200,7 @@ function pulpit(b, at) {
 // A Baroque altar against the western crossing pier on side `s`, facing the
 // nave: two steps, the table, a retable with twisted columns either side of
 // a niche and its statue, a gilt crest; an iron stand of votive candles.
-function pierAltar(b, s, candles) {
+export function pierAltar(b, s, candles) {
   const x = s * M, back = -1.4, front = -2.25;
   b.gilt.box(x - 1.6, 0, front - .9, x + 1.6, .15, back);
   b.gilt.box(x - 1.45, .15, front - .45, x + 1.45, .3, back);
@@ -234,7 +235,7 @@ function pierAltar(b, s, candles) {
 
 // The choir gate between the eastern crossing piers: iron bars on rails,
 // a gilt crest rising in the middle.
-function choirGate(b) {
+export function choirGate(b) {
   const z = 2 * M - .2, half = M - 1.4, top = 4.6;
   b.iron.box(-half, 0, z - .06, half, .18, z + .06);
   for (const y of [1.2, top - .35, top]) b.iron.box(-half, y - .05, z - .04, half, y, z + .04);
@@ -252,9 +253,9 @@ function choirGate(b) {
 
 // Sculpture, in a frame: `o` the foot, `up`, `right` and `fwd` (towards the
 // viewer) unit vectors; local (x right, y up, z forward).
-const frameAt = (o, up, right, fwd) => (x, y, z) => [0, 1, 2].map(i => o[i] + right[i] * x + up[i] * y + fwd[i] * z);
+export const frameAt = (o, up, right, fwd) => (x, y, z) => [0, 1, 2].map(i => o[i] + right[i] * x + up[i] * y + fwd[i] * z);
 // An ellipsoid with slow bumps, in a frame (blob(), turned).
-function lump(builder, F, [cx, cy, cz], [rx, ry, rz], seed = 0, nu = 10, nv = 6) {
+export function lump(builder, F, [cx, cy, cz], [rx, ry, rz], seed = 0, nu = 10, nv = 6) {
   const bump = (t, p) => 1 + .08 * Math.sin(3 * t + seed * 1.7) * Math.sin(2 * p + seed) + .04 * Math.sin(7 * t + seed * 3.1);
   const centre = F(cx, cy, cz);
   builder.surface((u, v) => {
@@ -268,7 +269,7 @@ function lump(builder, F, [cx, cy, cz], [rx, ry, rz], seed = 0, nu = 10, nv = 6)
 // chest, the head under a veil, the feet showing at the hem, and a gilt
 // halo behind the head. `paint`: 4 carved stone, 1 gilt. Small figures
 // take fewer segments.
-function carvedFigure(builder, F, h, seed, { seated = false, halo = true, paint = 4, wings = false } = {}) {
+export function carvedFigure(builder, F, h, seed, { seated = false, halo = true, paint = 4, wings = false } = {}) {
   const shoulder = h * (seated ? .56 : .8), fine = h > .8, nu = fine ? 36 : 18, nv = fine ? 10 : 5;
   const at = (x, y, z) => F(x, y, z), o = F(0, 0, 0), upv = F(0, 1, 0).map((v, i) => v - o[i]);
   const outward = q => { const d = q.map((v, i) => v - o[i]), k = d[0] * upv[0] + d[1] * upv[1] + d[2] * upv[2]; return d.map((v, i) => v - upv[i] * k); };
@@ -310,7 +311,7 @@ function carvedFigure(builder, F, h, seed, { seated = false, halo = true, paint 
 // back against the wall `back` behind: a slab, a gable to the front, a
 // pinnacle crocketed with leaves, and a turret at each front corner. And a
 // leafy corbel under the feet.
-function canopy(builder, F, h, back) {
+export function canopy(builder, F, h, back) {
   const top = h * 1.07, w = h * .2, front = h * .2;
   const box = (x0, y0, z0, x1, y1, z1) => { const p = F(x0, y0, z0), q = F(x1, y1, z1); builder.box(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.min(p[2], q[2]), Math.max(p[0], q[0]), Math.max(p[1], q[1]), Math.max(p[2], q[2])); };
   const o = F(0, 0, 0), dir = p => [p[0] - o[0], p[1] - o[1], p[2] - o[2]], right = dir(F(1, 0, 0)), up = dir(F(0, 1, 0)), fwd = dir(F(0, 0, 1));
@@ -334,7 +335,7 @@ function canopy(builder, F, h, back) {
 // figures between new rolls under a leafy hood; and in the painted tympanum
 // Christ in majesty in the gilt ring, two saints in the side arches and
 // the twelve apostles along the lintel, gilt.
-function portalSculpture(b) {
+export function portalSculpture(b) {
   const { half, spring, rise, lintel, depth, trumeau } = PORTAL, inner = -NAVE.outerWall / 2, plane = inner + depth;
   const g = b.gilt, roll = profile([[.08, -.05], ...Array.from({ length: 9 }, (_, i) => { const t = i / 8 * Math.PI * 1.5; return [Math.cos(t) * .08, Math.sin(t) * .08]; }), [.05, -.08]]);
   const hood = profile([[.12, -.05], [.12, .03], [.09, .08], [.03, .1], [-.04, .1], [-.04, -.05]].map(([x, y]) => [x * 1.4, y * 1.4]));
@@ -414,7 +415,7 @@ function portalSculpture(b) {
 // scrolls that curl over the boards between (the ironwork of the portal of
 // Saint Anne in Paris), studs down both edges, and a ring in a bronze
 // lion's mask at the meeting stiles.
-function portalDoors(b) {
+export function portalDoors(b) {
   const { half, lintel, depth, trumeau } = PORTAL, plane = -NAVE.outerWall / 2 + depth;
   const ledges = [.4, 1.95, 3.55, 5.15], bar = profile([[-.016, 0], [-.016, .006], [-.01, .018], [.01, .018], [.016, .006], [.016, 0]]), ring = profile(Array.from({ length: 9 }, (_, i) => { const t = i / 8 * Math.PI * 2; return [Math.cos(t) * .011, Math.sin(t) * .011]; }));
   for (const { O, U, W } of PORTALS) {
@@ -483,7 +484,7 @@ function portalDoors(b) {
 }
 
 // The high altar and the Gloire at the entrance to the apse.
-function sanctuary(b, candles) {
+export function sanctuary(b, candles) {
   const zA = derived.choirEnd - 1.4, zG = derived.choirEnd - .2;
   for (let k = 0; k < 3; k++) b.gilt.box(-4 + k * .5, k * .18, zA - 2.6 + k * .5, 4 - k * .5, (k + 1) * .18, derived.choirEnd + 1.2);
   const floor = .54;
@@ -552,13 +553,13 @@ function sanctuary(b, candles) {
 }
 
 // A brass candlestick `h` tall at (x, y, z) with its candle.
-function candlestick(b, x, y, z, h, candles) {
+export function candlestick(b, x, y, z, h, candles) {
   b.metal.lathe([[.08, y], [.08, y + .03], [.035, y + .08], [.02, y + h * .45], [.04, y + h * .5], [.018, y + h * .9], [.045, y + h * .95], [.03, y + h]], x, z, 10);
   candles.push([x, y + h, z, .3, .022]);
 }
 
 // A candle of wax with its flame.
-function candle(b, x, y, z, height, radius) {
+export function candle(b, x, y, z, height, radius) {
   b.wax.lathe([[radius, y], [radius, y + height], [radius * .6, y + height + .005], [0, y + height + .008]], x, z, 8);
   const f = y + height + .012;
   b.flame.lathe([[0, f], [.006, f + .006], [.009, f + .016], [.007, f + .028], [0, f + .042]], x, z, 6);
@@ -566,7 +567,7 @@ function candle(b, x, y, z, height, radius) {
 
 // A crystal chandelier hanging at height y: a glass stem, two tiers of
 // arms ending in candle bulbs, drops of cut glass; on a red cord to the vault.
-function chandelier(b, x, y, z) {
+export function chandelier(b, x, y, z) {
   b.crystal.lathe([[0, y - .45], [.05, y - .35], [.09, y - .1], [.06, y + .1], [.1, y + .35], [.05, y + .6], [.07, y + .9], [.03, y + 1.2], [0, y + 1.25]], x, z, 12);
   for (const [n, r, ay, drop] of [[8, .55, y + .05, .22], [6, .32, y + .55, .16]]) {
     for (let k = 0; k < n; k++) {
@@ -586,7 +587,7 @@ function chandelier(b, x, y, z) {
 }
 
 // The great organ on its gallery across the west end of the nave.
-function organ(b) {
+export function organ(b) {
   const wall = derived.z0 + NAVE.outerWall / 2, front = wall + 3.2, half = M - .75, floor = 11.2;
   // The gallery: a stone floor on brackets, a pierced balustrade.
   b.gilt.box(-half, floor - .6, wall, half, floor, front);
@@ -663,31 +664,31 @@ function organ(b) {
   }
 }
 
-function createIron() {
+export function createIron() {
   const material = new MeshStandardNodeMaterial({ color: new Color().setRGB(.025, .025, .028), metalness: .85, roughness: .45 });
   material.name = 'Wrought iron';
   return material;
 }
 
-function createRush() {
+export function createRush() {
   const material = new MeshStandardNodeMaterial({ color: new Color().setRGB(.42, .31, .15), roughness: .9 });
   material.name = 'Rush seats';
   return material;
 }
 
-function createTin() {
+export function createTin() {
   const material = new MeshStandardNodeMaterial({ color: new Color().setRGB(.72, .72, .7), metalness: 1, roughness: .22 });
   material.name = 'Organ pipes';
   return material;
 }
 
-function createCrystal() {
+export function createCrystal() {
   const material = new MeshStandardNodeMaterial({ color: new Color().setRGB(.9, .92, .95), metalness: 0, roughness: .04 });
   material.name = 'Crystal';
   return material;
 }
 
-function createCord() {
+export function createCord() {
   const material = new MeshStandardNodeMaterial({ color: new Color().setRGB(.35, .02, .03), roughness: .8 });
   material.name = 'Red cord';
   // Thinner than a pixel from the floor: drawn as a thin line, round the
@@ -696,7 +697,7 @@ function createCord() {
   return thinLine(material, { radius: tag.w, axis: vec3(tag.x, positionLocal.y, tag.z), dull: .8 });
 }
 
-function createWax() {
+export function createWax() {
   const material = new MeshStandardNodeMaterial({ color: new Color().setRGB(.78, .72, .58), roughness: .5 });
   material.name = 'Wax';
   return material;
@@ -704,7 +705,7 @@ function createWax() {
 
 // Flames and candle bulbs: a warm glow, bright enough to bloom (about
 // 3,000 cd/m²).
-function createFlame() {
+export function createFlame() {
   const material = new MeshBasicNodeMaterial();
   material.name = 'Flames';
   const warm = kelvinToLinear(1900);
@@ -712,17 +713,5 @@ function createFlame() {
   return material;
 }
 
-// Black-body colour (Kang et al. 2002 fit of the Planckian locus to CIE xy),
-// converted to linear sRGB and normalised to unit luminance.
-export function kelvinToLinear(kelvin, target = new Color()) {
-  const T = Math.max(1667, Math.min(25000, kelvin)), t = 1e3 / T, t2 = t * t, t3 = t2 * t;
-  const x = T <= 4000 ? -.2661239 * t3 - .234358 * t2 + .8776956 * t + .17991 : -3.0258469 * t3 + 2.1070379 * t2 + .2226347 * t + .24039;
-  const x2 = x * x, x3 = x2 * x;
-  const y = T <= 2222 ? -1.1063814 * x3 - 1.3481102 * x2 + 2.18555832 * x - .20219683
-    : T <= 4000 ? -.9549476 * x3 - 1.37418593 * x2 + 2.09137015 * x - .16748867
-    : 3.081758 * x3 - 5.8733867 * x2 + 3.75112997 * x - .37001483;
-  const X = x / y, Z = (1 - x - y) / y;
-  const r = 3.2404542 * X - 1.5371385 - .4985314 * Z, g = -.969266 * X + 1.8760108 + .041556 * Z, b = .0556434 * X - .2040259 + 1.0572252 * Z;
-  const luminance = .2126 * r + .7152 * g + .0722 * b;
-  return target.setRGB(Math.max(0, r) / luminance, Math.max(0, g) / luminance, Math.max(0, b) / luminance);
-}
+// Black-body colour (src/shared/gothic/daylight.js), re-exported here.
+export { kelvinToLinear };

@@ -49,46 +49,58 @@ const TOUR = [
   [[3.5, 8, -38], [0, 1.5, BOB]],           // down again to the west
   [[1, 3, -45], [0, 4, -18]]
 ];
-const tourPath = new CatmullRomCurve3(TOUR.map(([at]) => new Vector3(...at)), true, 'centripetal');
-const tourLook = new CatmullRomCurve3(TOUR.map(([, look]) => new Vector3(...look)), true, 'centripetal');
-tourPath.arcLengthDivisions = 4000;
-export const TOUR_PERIOD = tourPath.getLength() / TOUR_SPEED;
+// A tour from its stops ([[position], [look]] pairs), walked at `speed` m/s:
+// its length in seconds, the pose at a time, and the time it passes nearest
+// a point. Amiens's below; src/shared/gothic builds others with it.
+export function createTourPath(stops, { speed = TOUR_SPEED, lookWindow = LOOK_WINDOW, lookTaps = LOOK_TAPS, lookSigma = LOOK_SIGMA } = {}) {
+  const tourPath = new CatmullRomCurve3(stops.map(([at]) => new Vector3(...at)), true, 'centripetal');
+  const tourLook = new CatmullRomCurve3(stops.map(([, look]) => new Vector3(...look)), true, 'centripetal');
+  tourPath.arcLengthDivisions = 4000;
+  const period = tourPath.getLength() / speed;
+  // Where the tour is at time t: at a steady pace along the path. The view
+  // is the direction to the look, averaged over the seconds either side
+  // (Gaussian weights): turning from one thing to the next, the camera starts
+  // and stops its turn gently instead of swinging round between stops.
+  const lookWeights = Array.from({ length: lookTaps }, (_, i) => { const d = (i / (lookTaps - 1) * 2 - 1) * lookWindow; return [d, Math.exp(-.5 * (d / lookSigma) ** 2)]; });
+  const _at = new Vector3(), _look = new Vector3(), _view = new Vector3();
+  const alongAt = t => tourPath.getUtoTmapping(MathUtils.euclideanModulo(t / period, 1));
+  function pose(t, target = { position: new Vector3(), look: new Vector3() }) {
+    tourPath.getPoint(alongAt(t), target.position);
+    _view.set(0, 0, 0);
+    for (const [d, w] of lookWeights) {
+      const along = alongAt(t + d);
+      tourPath.getPoint(along, _at);
+      tourLook.getPoint(along, _look);
+      _view.addScaledVector(_look.sub(_at).normalize(), w);
+    }
+    target.look.copy(target.position).addScaledVector(_view.normalize(), 10);
+    return target;
+  }
+  // The time at which the tour passes nearest `point`.
+  function nearestTime(point, steps = 2000) {
+    const p = new Vector3();
+    let best = 0, distance = Infinity;
+    for (let i = 0; i < steps; i++) {
+      const d = tourPath.getPointAt(i / steps, p).distanceToSquared(point);
+      if (d < distance) { distance = d; best = i / steps; }
+    }
+    return best * period;
+  }
+  return { path: tourPath, look: tourLook, period, pose, nearestTime };
+}
 
-// Where the tour is at time t: at a steady pace along the path. The view
-// is the direction to the look, averaged over the seconds either side
-// (Gaussian weights): turning from one thing to the next, the camera starts
-// and stops its turn gently instead of swinging round between stops.
 const LOOK_WINDOW = 4, LOOK_TAPS = 17, LOOK_SIGMA = 1.6;
-const lookWeights = Array.from({ length: LOOK_TAPS }, (_, i) => { const d = (i / (LOOK_TAPS - 1) * 2 - 1) * LOOK_WINDOW; return [d, Math.exp(-.5 * (d / LOOK_SIGMA) ** 2)]; });
-const _at = new Vector3(), _look = new Vector3(), _view = new Vector3();
-const alongAt = t => tourPath.getUtoTmapping(MathUtils.euclideanModulo(t / TOUR_PERIOD, 1));
-export function tourPose(t, target = { position: new Vector3(), look: new Vector3() }) {
-  tourPath.getPoint(alongAt(t), target.position);
-  _view.set(0, 0, 0);
-  for (const [d, w] of lookWeights) {
-    const along = alongAt(t + d);
-    tourPath.getPoint(along, _at);
-    tourLook.getPoint(along, _look);
-    _view.addScaledVector(_look.sub(_at).normalize(), w);
-  }
-  target.look.copy(target.position).addScaledVector(_view.normalize(), 10);
-  return target;
-}
-
-// The time at which the tour passes nearest `point`.
-function nearestTourTime(point, steps = 2000) {
-  const p = new Vector3();
-  let best = 0, distance = Infinity;
-  for (let i = 0; i < steps; i++) {
-    const d = tourPath.getPointAt(i / steps, p).distanceToSquared(point);
-    if (d < distance) { distance = d; best = i / steps; }
-  }
-  return best * TOUR_PERIOD;
-}
+const AMIENS_TOUR = createTourPath(TOUR);
+export const TOUR_PERIOD = AMIENS_TOUR.period;
+export const tourPose = AMIENS_TOUR.pose;
+const nearestTourTime = AMIENS_TOUR.nearestTime;
 
 // `tourRate`: tour seconds a second (main.js plays it a little off its pace
 // so that it loops with the pendulums).
-export function createViewer(camera, canvas, { plan = { walkable: [], piers: [] }, tour = true, tourRate = 1 } = {}) {
+// `path`: another tour (createTourPath); `ceiling` the highest the camera
+// goes and `pierHeight` how high the piers stop it, for other buildings.
+export function createViewer(camera, canvas, { plan = { walkable: [], piers: [] }, tour = true, tourRate = 1, path = AMIENS_TOUR, ceiling = derived.crown - 3, pierHeight = NAVE.arcadeSpring + 1 } = {}) {
+  const { pose: tourPose, period: TOUR_PERIOD, nearestTime: nearestTourTime } = path;
   const pose = tourPose(0);
   const position = pose.position.clone();
   const tourFov = camera.fov;
@@ -136,12 +148,12 @@ export function createViewer(camera, canvas, { plan = { walkable: [], piers: [] 
     : circle ? Math.hypot(x - circle[0], z - circle[1]) <= circle[2]
     : z >= ring[1] && Math.hypot(x - ring[0], z - ring[1]) <= ring[2]);
   function collide(p) {
-    p.y = MathUtils.clamp(p.y, .5, derived.crown - 3);
+    p.y = MathUtils.clamp(p.y, .5, ceiling);
     if (!plan.walkable.length) return;
     if (!onFloor(p.x, p.z)) { p.x = safe.x; p.z = safe.z; }
     for (const [x, z, r] of plan.piers) {
       const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), min = r + .5;
-      if (d < min && p.y < NAVE.arcadeSpring + 1) { p.x = x + dx / (d || 1) * min; p.z = z + dz / (d || 1) * min; }
+      if (d < min && p.y < pierHeight) { p.x = x + dx / (d || 1) * min; p.z = z + dz / (d || 1) * min; }
     }
     if (onFloor(p.x, p.z)) safe.copy(p);
   }

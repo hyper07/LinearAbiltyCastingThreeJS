@@ -1,0 +1,1092 @@
+{
+  "assets": {
+    "cathedral": {
+      "file": "cathedral.glb",
+      "kind": "building",
+      "light": "radiosity",
+      "about": "Notre-Dame d'Amiens as Pendulum Lab builds it: nave, transepts, choir, apse, ambulatory and chapels, the floor with its labyrinth and brass meridian, all the stained glass and the choir stalls. Interior model (the outside is plain wall backs). Floor y = 0, nave along +z (west at z ≈ −51), the crossing at z 0–14.6.",
+      "bytes": 16804092,
+      "triangles": 750051,
+      "vertices": 601235,
+      "materials": [
+        "Limestone",
+        "Gilding",
+        "Carved foliage",
+        "Ultramarine",
+        "Marble paving",
+        "Oak",
+        "Stained glass"
+      ],
+      "bounds": {
+        "min": [
+          -29.95,
+          0,
+          -51.85
+        ],
+        "max": [
+          29.95,
+          43.8,
+          69.04
+        ]
+      },
+      "seconds": 2.9,
+      "referenceLux": 3218
+    },
+    "cathedral-furnishings": {
+      "file": "cathedral-furnishings.glb",
+      "kind": "furnishings",
+      "light": "radiosity",
+      "about": "Every fitting of Pendulum Lab in place (same coordinates as cathedral.glb): rush chairs, choir benches, pulpit, two pier altars, choir gate, high altar and Gloire, organ, portal doors and sculpture, chandeliers, candles.",
+      "bytes": 6819804,
+      "triangles": 337328,
+      "vertices": 321781,
+      "materials": [
+        "Limestone",
+        "Gilding",
+        "Carved foliage",
+        "Sculpture",
+        "Oak",
+        "Brass",
+        "Wrought iron",
+        "Rush",
+        "Wax",
+        "Flames",
+        "Organ pipes",
+        "Crystal",
+        "Red cord"
+      ],
+      "bounds": {
+        "min": [
+          -28.87,
+          -0.11,
+          -50.77
+        ],
+        "max": [
+          28.87,
+          39.8,
+          45
+        ]
+      },
+      "seconds": 0.1,
+      "referenceLux": 3218
+    },
+    "chapel": {
+      "file": "chapel.glb",
+      "kind": "building",
+      "light": "ao",
+      "about": "A three-bay vaulted chapel with a five-sided apse and a rose front (gothic kit plan \"chapel\"): Sainte-Chapelle's scheme at 19.3 m. 14.6 m wide, 29 m long.",
+      "bytes": 2696440,
+      "triangles": 124552,
+      "vertices": 86503,
+      "materials": [
+        "Limestone",
+        "Gilding",
+        "Carved foliage",
+        "Marble",
+        "Oak",
+        "Stained glass"
+      ],
+      "bounds": {
+        "min": [
+          -8.05,
+          0,
+          -15.17
+        ],
+        "max": [
+          8.05,
+          20.8,
+          15.17
+        ]
+      },
+      "seconds": 8
+    },
+    "nave-bay": {
+      "file": "nave-bay.glb",
+      "kind": "module",
+      "light": "ao",
+      "about": "A repeatable bay of an Amiens nave with aisles, 7.3 m along z: both three-storey elevations, the high vault, both aisle vaults, both aisle walls with windows, the piers at its west edge, the floor. Repeat every 7.3 m along z (origin at the bay's west edge centre, y = 0 the floor).",
+      "bytes": 1472908,
+      "triangles": 64644,
+      "vertices": 45378,
+      "materials": [
+        "Limestone",
+        "Gilding",
+        "Carved foliage",
+        "Marble",
+        "Stained glass"
+      ],
+      "bounds": {
+        "min": [
+          -15.35,
+          0,
+          -1.24
+        ],
+        "max": [
+          15.35,
+          42.41,
+          7.51
+        ]
+      },
+      "seconds": 4
+    },
+    "elevation-bay": {
+      "file": "elevation-bay.glb",
+      "kind": "module",
+      "light": "ao",
+      "about": "One bay of the three-storey main-vessel wall (arcade, foliage frieze, triforium, four-light clerestory) between two pier axes 7.3 m apart, along x; the vessel side faces −z.",
+      "bytes": 272208,
+      "triangles": 8027,
+      "vertices": 6183,
+      "materials": [
+        "Limestone",
+        "Carved foliage",
+        "Stained glass"
+      ],
+      "bounds": {
+        "min": [
+          -3.65,
+          0,
+          -0.95
+        ],
+        "max": [
+          3.65,
+          41.6,
+          2.25
+        ]
+      },
+      "seconds": 0.4
+    },
+    "aisle-window-wall": {
+      "file": "aisle-window-wall.glb",
+      "kind": "module",
+      "light": "ao",
+      "about": "An aisle wall 7.3 m long along x, outside at +z: a two-light window with an oculus, string course, the blind trefoiled dado arcade and its stone bench.",
+      "bytes": 237268,
+      "triangles": 7819,
+      "vertices": 6008,
+      "materials": [
+        "Limestone",
+        "Carved foliage",
+        "Stained glass"
+      ],
+      "bounds": {
+        "min": [
+          -3.65,
+          0,
+          -1.19
+        ],
+        "max": [
+          3.65,
+          21.2,
+          0.75
+        ]
+      },
+      "seconds": 0.5
+    },
+    "lancet-window-wall": {
+      "file": "lancet-window-wall.glb",
+      "kind": "module",
+      "light": "ao",
+      "about": "A chapel wall 7.3 m long with one tall plain lancet (3.8–16.8 m), outside at +z.",
+      "bytes": 258784,
+      "triangles": 7615,
+      "vertices": 5784,
+      "materials": [
+        "Limestone",
+        "Carved foliage",
+        "Stained glass"
+      ],
+      "bounds": {
+        "min": [
+          -3.65,
+          0,
+          -1.19
+        ],
+        "max": [
+          3.65,
+          20.8,
+          0.75
+        ]
+      },
+      "seconds": 0.5
+    },
+    "rose-front": {
+      "file": "rose-front.glb",
+      "kind": "module",
+      "light": "ao",
+      "about": "Amiens's west front from inside, 14.6 m wide and 43.8 m high: the rose (5.4 m radius) over five lancets, the portal with its rolls and tympanum, outside at +z.",
+      "bytes": 415260,
+      "triangles": 13723,
+      "vertices": 10190,
+      "materials": [
+        "Limestone",
+        "Gilding",
+        "Ultramarine",
+        "Carved foliage",
+        "Stained glass"
+      ],
+      "bounds": {
+        "min": [
+          -7.3,
+          0,
+          -0.93
+        ],
+        "max": [
+          7.3,
+          43.8,
+          0.75
+        ]
+      },
+      "seconds": 0.6
+    },
+    "rose-window": {
+      "file": "rose-window.glb",
+      "kind": "piece",
+      "light": "ao",
+      "about": "The rose tracery (rings, sixteen spokes, rosettes) and its glass, 11 m across, centred at y = 31.5 m in the x–y plane.",
+      "bytes": 154176,
+      "triangles": 2560,
+      "vertices": 2634,
+      "materials": [
+        "Limestone",
+        "Stained glass"
+      ],
+      "bounds": {
+        "min": [
+          -5.64,
+          25.86,
+          -0.17
+        ],
+        "max": [
+          5.64,
+          37.14,
+          0.17
+        ]
+      },
+      "seconds": 0.1
+    },
+    "tracery-four-light": {
+      "file": "tracery-four-light.glb",
+      "kind": "piece",
+      "light": "ao",
+      "about": "Amiens's clerestory tracery and glass (four lights in two pairs under oculi, a large oculus), 5.5 m wide, sill 26 m, in the x–y plane.",
+      "bytes": 117640,
+      "triangles": 1675,
+      "vertices": 1598,
+      "materials": [
+        "Limestone",
+        "Stained glass"
+      ],
+      "bounds": {
+        "min": [
+          -2.87,
+          26,
+          -0.25
+        ],
+        "max": [
+          2.87,
+          39.7,
+          0.17
+        ]
+      },
+      "seconds": 0.1
+    },
+    "vault-quadripartite": {
+      "file": "vault-quadripartite.glb",
+      "kind": "piece",
+      "light": "ao",
+      "about": "A nave vault bay 14.6 × 7.3 m (webs, diagonal, transverse and wall ribs, gilt boss), springing at 30 m, crown 42.3 m.",
+      "bytes": 96500,
+      "triangles": 4160,
+      "vertices": 2581,
+      "materials": [
+        "Limestone",
+        "Gilding"
+      ],
+      "bounds": {
+        "min": [
+          -7.48,
+          30,
+          -3.86
+        ],
+        "max": [
+          7.48,
+          42.41,
+          3.86
+        ]
+      },
+      "seconds": 0.3
+    },
+    "vault-star": {
+      "file": "vault-star.glb",
+      "kind": "piece",
+      "light": "ao",
+      "about": "The crossing's star vault 14.6 × 14.6 m: quadripartite with tiercerons, liernes and small gilt bosses, springing at 30 m.",
+      "bytes": 195940,
+      "triangles": 8532,
+      "vertices": 6241,
+      "materials": [
+        "Limestone",
+        "Gilding"
+      ],
+      "bounds": {
+        "min": [
+          -7.51,
+          29.99,
+          -7.51
+        ],
+        "max": [
+          7.51,
+          42.42,
+          7.51
+        ]
+      },
+      "seconds": 0.8
+    },
+    "vault-aisle": {
+      "file": "vault-aisle.glb",
+      "kind": "piece",
+      "light": "ao",
+      "about": "An aisle vault 7.3 × 7.3 m springing at 14 m, crown 19.7 m.",
+      "bytes": 56856,
+      "triangles": 1848,
+      "vertices": 1293,
+      "materials": [
+        "Limestone",
+        "Gilding"
+      ],
+      "bounds": {
+        "min": [
+          -3.86,
+          14,
+          -3.86
+        ],
+        "max": [
+          3.86,
+          19.82,
+          3.86
+        ]
+      },
+      "seconds": 0.2
+    },
+    "pier-cantonne": {
+      "file": "pier-cantonne.glb",
+      "kind": "piece",
+      "light": "ao",
+      "about": "Amiens's pilier cantonné: a 1.38 m drum with four colonnettes, the one towards the vessel (−x) rising to the vault springing at 30 m; attic bases on an octagonal plinth, crocket capitals at 14 m.",
+      "bytes": 184252,
+      "triangles": 8736,
+      "vertices": 5598,
+      "materials": [
+        "Limestone",
+        "Carved foliage"
+      ],
+      "bounds": {
+        "min": [
+          -1.24,
+          0,
+          -1.24
+        ],
+        "max": [
+          1.24,
+          30,
+          1.24
+        ]
+      },
+      "seconds": 0.5
+    },
+    "pier-aisle": {
+      "file": "pier-aisle.glb",
+      "kind": "piece",
+      "light": "ao",
+      "about": "The lighter pier between double aisles, to 14 m.",
+      "bytes": 104300,
+      "triangles": 4456,
+      "vertices": 2884,
+      "materials": [
+        "Limestone",
+        "Carved foliage"
+      ],
+      "bounds": {
+        "min": [
+          -1.02,
+          0,
+          -0.89
+        ],
+        "max": [
+          1.02,
+          14,
+          0.89
+        ]
+      },
+      "seconds": 0.3
+    },
+    "pier-crossing": {
+      "file": "pier-crossing.glb",
+      "kind": "piece",
+      "light": "ao",
+      "about": "A crossing pier: eight shafts round a 2 m drum, the major four rising to 30 m.",
+      "bytes": 355932,
+      "triangles": 19008,
+      "vertices": 11100,
+      "materials": [
+        "Limestone",
+        "Carved foliage"
+      ],
+      "bounds": {
+        "min": [
+          -1.62,
+          0,
+          -1.62
+        ],
+        "max": [
+          1.62,
+          30,
+          1.62
+        ]
+      },
+      "seconds": 0.8
+    },
+    "respond": {
+      "file": "respond.glb",
+      "kind": "piece",
+      "light": "ao",
+      "about": "A respond against a wall (the wall plane z = 0, facing +z): half drum and three shafts to 14 m.",
+      "bytes": 106392,
+      "triangles": 4732,
+      "vertices": 2905,
+      "materials": [
+        "Limestone",
+        "Carved foliage"
+      ],
+      "bounds": {
+        "min": [
+          -0.8,
+          0,
+          -0.58
+        ],
+        "max": [
+          0.8,
+          14,
+          0.85
+        ]
+      },
+      "seconds": 0.3
+    },
+    "archway": {
+      "file": "archway.glb",
+      "kind": "piece",
+      "light": "ao",
+      "about": "A pointed archway in a wall 0.8 m thick: 4 m span, springing at 3 m, rolls and a hood on both faces.",
+      "bytes": 66344,
+      "triangles": 2480,
+      "vertices": 1648,
+      "materials": [
+        "Limestone"
+      ],
+      "bounds": {
+        "min": [
+          -3,
+          0,
+          -0.5
+        ],
+        "max": [
+          3,
+          7,
+          0.5
+        ]
+      },
+      "seconds": 0.2
+    },
+    "chair": {
+      "file": "chair.glb",
+      "kind": "furnishing",
+      "light": "ao",
+      "about": "A rush-seated chair (chaise paillée), seat at 45 cm, back 92 cm.",
+      "bytes": 7888,
+      "triangles": 152,
+      "vertices": 264,
+      "materials": [
+        "Oak",
+        "Rush"
+      ],
+      "bounds": {
+        "min": [
+          -0.22,
+          0,
+          -0.21
+        ],
+        "max": [
+          0.22,
+          0.92,
+          0.21
+        ]
+      },
+      "seconds": 0
+    },
+    "choir-bench": {
+      "file": "choir-bench.glb",
+      "kind": "furnishing",
+      "light": "ao",
+      "about": "A plain oak bench with a back, 3.8 m long.",
+      "bytes": 15948,
+      "triangles": 716,
+      "vertices": 540,
+      "materials": [
+        "Oak"
+      ],
+      "bounds": {
+        "min": [
+          -1.9,
+          0,
+          -0.26
+        ],
+        "max": [
+          1.9,
+          0.95,
+          0.26
+        ]
+      },
+      "seconds": 0
+    },
+    "pulpit": {
+      "file": "pulpit.glb",
+      "kind": "furnishing",
+      "light": "ao",
+      "about": "The gilded Baroque pulpit (Dupuis, 1773): three Virtues bear the tub, oak back panel with a gilt glory, sounding board with an angel, a stair.",
+      "bytes": 184400,
+      "triangles": 9092,
+      "vertices": 7851,
+      "materials": [
+        "Gilding",
+        "Oak"
+      ],
+      "bounds": {
+        "min": [
+          -1.45,
+          0,
+          -2.93
+        ],
+        "max": [
+          1.45,
+          10.92,
+          2.93
+        ]
+      },
+      "seconds": 0.5
+    },
+    "pier-altar": {
+      "file": "pier-altar.glb",
+      "kind": "furnishing",
+      "light": "ao",
+      "about": "A Baroque pier altar: steps, table, retable with twisted columns, a statue in a niche, gilt crest, candlesticks and an iron stand of votive candles.",
+      "bytes": 131652,
+      "triangles": 6804,
+      "vertices": 5449,
+      "materials": [
+        "Limestone",
+        "Gilding",
+        "Brass",
+        "Wrought iron",
+        "Wax",
+        "Flames"
+      ],
+      "bounds": {
+        "min": [
+          -2.25,
+          0,
+          -0.88
+        ],
+        "max": [
+          2.25,
+          6.6,
+          0.88
+        ]
+      },
+      "seconds": 0.2
+    },
+    "high-altar": {
+      "file": "high-altar.glb",
+      "kind": "furnishing",
+      "light": "ao",
+      "about": "The high altar on three steps with six candlesticks, and behind it the Gloire (1768): gilded clouds with cherubs rising to a sunburst, two kneeling angels.",
+      "bytes": 999616,
+      "triangles": 61418,
+      "vertices": 39107,
+      "materials": [
+        "Limestone",
+        "Gilding",
+        "Brass",
+        "Wax",
+        "Flames"
+      ],
+      "bounds": {
+        "min": [
+          -4,
+          0,
+          -2.6
+        ],
+        "max": [
+          4,
+          10.06,
+          2.6
+        ]
+      },
+      "seconds": 5
+    },
+    "organ": {
+      "file": "organ.glb",
+      "kind": "furnishing",
+      "light": "ao",
+      "about": "The great organ: a Flamboyant oak case with gilt tracery, three towers and two flats of tin pipes, on a stone gallery with a pierced balustrade (14 m wide, the gallery at 11.2 m).",
+      "bytes": 2149092,
+      "triangles": 135278,
+      "vertices": 83187,
+      "materials": [
+        "Limestone",
+        "Gilding",
+        "Oak",
+        "Wrought iron",
+        "Organ pipes"
+      ],
+      "bounds": {
+        "min": [
+          -6.55,
+          9.6,
+          -1.6
+        ],
+        "max": [
+          6.55,
+          28.33,
+          1.6
+        ]
+      },
+      "seconds": 5.1
+    },
+    "chandelier": {
+      "file": "chandelier.glb",
+      "kind": "furnishing",
+      "light": "ao",
+      "about": "A crystal chandelier: two tiers of arms with candle bulbs and cut-glass drops (hang it from your own cord: the lab's runs to the vault).",
+      "bytes": 46356,
+      "triangles": 1568,
+      "vertices": 2117,
+      "materials": [
+        "Brass",
+        "Wax",
+        "Flames",
+        "Crystal"
+      ],
+      "bounds": {
+        "min": [
+          -0.55,
+          0,
+          -0.55
+        ],
+        "max": [
+          0.55,
+          1.7,
+          0.55
+        ]
+      },
+      "seconds": 0.1
+    },
+    "candlestick": {
+      "file": "candlestick.glb",
+      "kind": "furnishing",
+      "light": "ao",
+      "about": "A brass altar candlestick 62 cm high with its candle and flame.",
+      "bytes": 8568,
+      "triangles": 216,
+      "vertices": 231,
+      "materials": [
+        "Brass",
+        "Wax",
+        "Flames"
+      ],
+      "bounds": {
+        "min": [
+          -0.08,
+          0,
+          -0.08
+        ],
+        "max": [
+          0.08,
+          0.97,
+          0.08
+        ]
+      },
+      "seconds": 0
+    },
+    "choir-gate": {
+      "file": "choir-gate.glb",
+      "kind": "furnishing",
+      "light": "ao",
+      "about": "The wrought-iron choir gate, 11.8 m wide and 4.6 m high, with a gilt crest.",
+      "bytes": 528928,
+      "triangles": 30716,
+      "vertices": 21363,
+      "materials": [
+        "Gilding",
+        "Wrought iron"
+      ],
+      "bounds": {
+        "min": [
+          -5.95,
+          0,
+          -0.07
+        ],
+        "max": [
+          5.95,
+          7.04,
+          0.07
+        ]
+      },
+      "seconds": 0.6
+    },
+    "portal-doors": {
+      "file": "portal-doors.glb",
+      "kind": "furnishing",
+      "light": "ao",
+      "about": "One portal's oak doors (two pairs either side of the trumeau) with scrolled wrought-iron straps, studs and lion-mask rings.",
+      "bytes": 554996,
+      "triangles": 26400,
+      "vertices": 24532,
+      "materials": [
+        "Oak",
+        "Brass",
+        "Wrought iron"
+      ],
+      "bounds": {
+        "min": [
+          -2.62,
+          0,
+          -0.11
+        ],
+        "max": [
+          2.62,
+          5.6,
+          0.11
+        ]
+      },
+      "seconds": 2.3
+    },
+    "portal-sculpture": {
+      "file": "portal-sculpture.glb",
+      "kind": "furnishing",
+      "light": "ao",
+      "about": "The west portal's sculpture: jamb figures under canopies, the trumeau figure, archivolt figures, Christ in majesty and the apostles in the tympanum.",
+      "bytes": 789760,
+      "triangles": 45892,
+      "vertices": 31899,
+      "materials": [
+        "Gilding",
+        "Carved foliage",
+        "Sculpture"
+      ],
+      "bounds": {
+        "min": [
+          -4.83,
+          0,
+          -0.46
+        ],
+        "max": [
+          4.83,
+          12.18,
+          0.46
+        ]
+      },
+      "seconds": 2.8
+    },
+    "pendulum": {
+      "file": "pendulum.glb",
+      "kind": "pendulum",
+      "light": "none",
+      "about": "A Foucault pendulum: brass anchor plate at the origin, a 12 m steel wire, chrome chuck and a 0.4 m chrome ball, under a \"Pivot\" node with a looping \"Swing\" clip of the exact large-swing solution (2.5 m half swing). Scale \"Pivot\" to change the length (the period goes with √length).",
+      "bytes": 158428,
+      "triangles": 6256,
+      "vertices": 3547,
+      "materials": [
+        "Brass",
+        "Steel wire",
+        "Chrome"
+      ],
+      "bounds": {
+        "min": [
+          -0.4,
+          -12.4,
+          -0.4
+        ],
+        "max": [
+          0.4,
+          0.05,
+          0.4
+        ]
+      },
+      "seconds": 0,
+      "period": 6.9684,
+      "length": 12,
+      "radius": 0.4,
+      "amplitude": 2.5,
+      "clips": [
+        "Swing"
+      ]
+    }
+  },
+  "textures": {
+    "textures/glass-lab-aisle.png": {
+      "kind": "stained-glass",
+      "palette": "lab",
+      "tag": [
+        2.1,
+        13.6,
+        3.6,
+        6.8
+      ],
+      "metres": [
+        4.2,
+        10.4
+      ],
+      "pixels": [
+        207,
+        512
+      ]
+    },
+    "textures/glass-lab-nave-clerestory.png": {
+      "kind": "stained-glass",
+      "palette": "lab",
+      "tag": [
+        2.75,
+        34,
+        5.6,
+        26
+      ],
+      "metres": [
+        5.5,
+        13.61
+      ],
+      "pixels": [
+        207,
+        512
+      ]
+    },
+    "textures/glass-lab-west-rose.png": {
+      "kind": "stained-glass",
+      "palette": "lab",
+      "tag": [
+        5.4,
+        31.5,
+        0,
+        -1
+      ],
+      "metres": [
+        10.8,
+        10.8
+      ],
+      "pixels": [
+        512,
+        512
+      ]
+    },
+    "textures/glass-lab-west-lancet.png": {
+      "kind": "stained-glass",
+      "palette": "lab",
+      "tag": [
+        0.7,
+        24.4,
+        1.3,
+        21.6
+      ],
+      "metres": [
+        1.4,
+        4.1
+      ],
+      "pixels": [
+        140,
+        410
+      ]
+    },
+    "textures/glass-lab-transept-lancet.png": {
+      "kind": "stained-glass",
+      "palette": "lab",
+      "tag": [
+        0.8,
+        22,
+        1.9,
+        13.4
+      ],
+      "metres": [
+        1.6,
+        10.5
+      ],
+      "pixels": [
+        78,
+        512
+      ]
+    },
+    "textures/glass-lab-apse-clerestory.png": {
+      "kind": "stained-glass",
+      "palette": "lab",
+      "tag": [
+        1.05,
+        35.2,
+        3.2,
+        26
+      ],
+      "metres": [
+        2.1,
+        12.41
+      ],
+      "pixels": [
+        87,
+        512
+      ]
+    },
+    "textures/glass-medieval-aisle.png": {
+      "kind": "stained-glass",
+      "palette": "medieval",
+      "tag": [
+        2.1,
+        13.6,
+        3.6,
+        6.8
+      ],
+      "metres": [
+        4.2,
+        10.4
+      ],
+      "pixels": [
+        207,
+        512
+      ]
+    },
+    "textures/glass-medieval-nave-clerestory.png": {
+      "kind": "stained-glass",
+      "palette": "medieval",
+      "tag": [
+        2.75,
+        34,
+        5.6,
+        26
+      ],
+      "metres": [
+        5.5,
+        13.61
+      ],
+      "pixels": [
+        207,
+        512
+      ]
+    },
+    "textures/glass-medieval-west-rose.png": {
+      "kind": "stained-glass",
+      "palette": "medieval",
+      "tag": [
+        5.4,
+        31.5,
+        0,
+        -1
+      ],
+      "metres": [
+        10.8,
+        10.8
+      ],
+      "pixels": [
+        512,
+        512
+      ]
+    },
+    "textures/glass-medieval-west-lancet.png": {
+      "kind": "stained-glass",
+      "palette": "medieval",
+      "tag": [
+        0.7,
+        24.4,
+        1.3,
+        21.6
+      ],
+      "metres": [
+        1.4,
+        4.1
+      ],
+      "pixels": [
+        140,
+        410
+      ]
+    },
+    "textures/glass-medieval-transept-lancet.png": {
+      "kind": "stained-glass",
+      "palette": "medieval",
+      "tag": [
+        0.8,
+        22,
+        1.9,
+        13.4
+      ],
+      "metres": [
+        1.6,
+        10.5
+      ],
+      "pixels": [
+        78,
+        512
+      ]
+    },
+    "textures/glass-medieval-apse-clerestory.png": {
+      "kind": "stained-glass",
+      "palette": "medieval",
+      "tag": [
+        1.05,
+        35.2,
+        3.2,
+        26
+      ],
+      "metres": [
+        2.1,
+        12.41
+      ],
+      "pixels": [
+        87,
+        512
+      ]
+    },
+    "textures/floor-amiens.jpg": {
+      "kind": "floor",
+      "about": "The lab's marble paving, labyrinth and brass meridian, top down: u = (x − minX)/sizeX, v = (z − minZ)/sizeZ (v down the image) over the floor bounds",
+      "bounds": {
+        "min": [
+          -29.200000762939453,
+          0,
+          -51.099998474121094
+        ],
+        "max": [
+          29.200000762939453,
+          0,
+          68.3451919555664
+        ]
+      }
+    },
+    "textures/ashlar.jpg": {
+      "kind": "tile",
+      "about": "2.1 m square of running-bond ashlar (five 42 cm courses), tileable, around 1: multiply the stone albedo"
+    },
+    "textures/marble.jpg": {
+      "kind": "tile",
+      "about": "1.018 m tile of 72 cm diagonal Carrara/Nero slabs, tileable"
+    },
+    "textures/ultramarine-stars.jpg": {
+      "kind": "tile",
+      "about": "ultramarine with gilt stars, tileable"
+    }
+  },
+  "about": "Pendulum Lab (codevember-2026/18 \"Pendulum\" by mrdoob, MIT) as ready GLB files: the Amiens cathedral and its fittings with the lab's ray-traced radiosity bake, and the gothic kit's pieces with CPU ambient occlusion. The light is in COLOR_0 (a factor: baked irradiance ÷ light.referenceLux; exterior faces 0.45), the albedo in the materials (MeshStandard / MeshPhysical, no custom shaders). Geometry is quantised (KHR_mesh_quantization), 16-bit indices. Metres, y up, floors at y = 0. Code version: src/shared/gothic/. Guide: knowledge/gothic-kit.md.",
+  "look": {
+    "ambient": 3.7,
+    "toneMapping": "AgX",
+    "exposure": 1,
+    "note": "AmbientLight(look.ambient) alone gives the lab's exposure (EV100 9.5) for the radiosity-baked files: ambient = referenceLux × 1/(1.2·2^9.5). The AO-baked pieces read well at 1.5–3 with a sun."
+  },
+  "light": {
+    "referenceLux": 3218
+  }
+}

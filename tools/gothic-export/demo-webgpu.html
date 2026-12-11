@@ -1,0 +1,45 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>gothic kit · WebGPU lab look</title>
+<style>body{margin:0;background:#000;overflow:hidden;font:12px system-ui;color:#cbbfa8} #l{position:fixed;left:10px;top:8px} canvas{display:block;width:100vw;height:100vh}</style></head>
+<body><div id="l">Gothic kit · tsl.js: a chapel from the kit in Pendulum Lab's own light (radiosity bake, tinted sun, probe, mirror, GTAO, AgX grade) · <span id="s"></span></div>
+<canvas></canvas>
+<script type="module">
+// Only the gothic kit's API: kit geometry (index.js) + the lab's WebGPU look (tsl.js). ?t= tour time · ?plan=basilica&bays=3
+import { Mesh, PerspectiveCamera, Scene, Color } from 'three/webgpu';
+import { buildPlan, createCameraTour, cathedralWaypoints } from '../../src/shared/gothic/index.js';
+import { createLabRenderer, createLabMaterials, createLabFloor, applyCathedralLook, createPendulum, createSettings, createSky } from '../../src/shared/gothic/tsl.js';
+const q = new URLSearchParams(location.search), status = document.querySelector('#s');
+const canvas = document.querySelector('canvas');
+const renderer = await createLabRenderer(canvas);
+renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight);
+const scene = new Scene(); scene.background = new Color(0);
+const camera = new PerspectiveCamera(50, innerWidth / innerHeight, .1, 300);
+const parts = buildPlan({ plan: q.get('plan') || 'chapel', bays: +(q.get('bays') || 3) });
+const settings = Object.assign(createSettings(), { radius: .4, height: .3, amplitude: 2.5, sunElevation: +(q.get('elev') || 30), sunAzimuth: +(q.get('az') || 230), sunShadowSize: 4096, ev100: +(q.get('ev') || 11), grisaille: +(q.get('grisaille') ?? .35) });
+const sky = createSky(renderer, settings);
+const anchor = parts.anchors[Math.floor(parts.anchors.length / 2)];
+const reflection = createLabFloor(scene);
+const mats = createLabMaterials({ sky, anchor, reflection });
+const add = (g, m, name) => { const mesh = new Mesh(g, m); mesh.name = name; scene.add(mesh); return mesh; };
+const stone = add(parts.stone, mats.stone, 'Stone'), floor = add(parts.floor, mats.floor, 'Floor'), glass = add(parts.glass, mats.glass, 'Glass');
+const baked = [stone, floor];
+if (parts.oak) baked.push(add(parts.oak, mats.panels, 'Oak'));
+const pendulum = createPendulum(anchor, settings, { clear: { halfWidth: 5, halfLength: 6 } });
+scene.add(pendulum.group);
+const t0 = performance.now();
+const look = await applyCathedralLook(renderer, scene, camera, { settings, sky, baked, glass, materials: mats, bounds: parts.bounds, hide: [pendulum.group], onBaked: ({ seconds }) => { status.textContent = `baked in ${seconds.toFixed(1)} s`; window.gothicLab.baked = true; } });
+const tour = createCameraTour(cathedralWaypoints(parts), { speed: 1.4 });
+const fixed = q.has('t') ? +q.get('t') : null;
+let time = 0, last = performance.now();
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  time = fixed ?? time + dt;
+  tour.apply(camera, time); pendulum.update(time);
+  if (look.bake.state === 'baking') status.textContent = `baking ${Math.floor(look.bake.progress * 100)}%`;
+  look.render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+if (q.get('view') === 'light') { const { bakedLightMaterial } = await import('../../src/shared/gothic/tsl.js'); for (const m of baked) m.material = bakedLightMaterial(look.bake); }
+window.gothicLab = { renderer, scene, camera, look, parts, baked: false };
+</script></body></html>

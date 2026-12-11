@@ -13,81 +13,18 @@ export const CROSSING_CLEAR = { halfWidth: 4 * M - 1.5, halfLength: 5.8 };
 // ahead of the nave's (main.js).
 export const CROSSING_SWING = { azimuth: 0, clear: CROSSING_CLEAR, delay: 2.8 };
 
-export const GRAVITY = 9.81;
-// Paris, where Foucault first showed the Earth turning (Panthéon, 1851).
-export const LATITUDE = 48.85 * Math.PI / 180;
-export const SIDEREAL_DAY = 86164.1;
+// The pure maths (the exact swing, the precession, the loop) lives in
+// src/shared/gothic/physics.js, for reuse and for node; re-exported here.
+import { GRAVITY, LATITUDE, SIDEREAL_DAY, ellipticK, jacobiSn, pendulumState, loopTimingFor, reach } from '../gothic/physics.js';
+export { GRAVITY, LATITUDE, SIDEREAL_DAY, ellipticK, jacobiSn, pendulumState, reach };
 
-// Complete elliptic integral of the first kind K(k), by the arithmetic-
-// geometric mean.
-export function ellipticK(k) {
-  let a = 1, b = Math.sqrt(1 - k * k);
-  for (let i = 0; i < 12 && Math.abs(a - b) > 1e-15; i++) [a, b] = [(a + b) / 2, Math.sqrt(a * b)];
-  return Math.PI / (2 * a);
-}
-
-// Jacobi elliptic sn(u, k) by descending Landen / AGM (Abramowitz & Stegun
-// 16.4).
-export function jacobiSn(u, k) {
-  if (k < 1e-9) return Math.sin(u);
-  const a = [1], c = [k];
-  let b = Math.sqrt(1 - k * k), n = 0;
-  while (Math.abs(c[n]) > 1e-14 && n < 12) {
-    a.push((a[n] + b) / 2); c.push((a[n] - b) / 2); b = Math.sqrt(a[n] * b); n++;
-  }
-  let phi = 2 ** n * a[n] * u;
-  for (let i = n; i > 0; i--) phi = (phi + Math.asin(c[i] / a[i] * Math.sin(phi))) / 2;
-  return Math.sin(phi);
-}
-
-// The bob can swing far (about 35° for an 18 m half-swing on a 31 m wire), so
-// the swing is the exact solution of the pendulum equation θ'' = −(g/L)
-// sin θ rather than the small-angle cosine: with k = sin(θ₀/2),
-//   sin(θ/2) = k sn(K(k) − ω₀t, k),  period T = 4K(k)/ω₀,  ω₀ = √(g/L),
-// starting at the far end of the swing. The swing plane can also turn as a
-// Foucault pendulum's does, clockwise seen from above at 2π sin φ per
-// sidereal day; `earth` speeds that up (2000 by default: a full turn in
-// about a minute).
-export function pendulumState(t, { length, amplitude, earth = 0, azimuth = Math.PI / 2 }) {
-  const theta0 = Math.asin(Math.min(.98, amplitude / length));
-  const k = Math.sin(theta0 / 2), omega = Math.sqrt(GRAVITY / length), K = ellipticK(k);
-  const theta = 2 * Math.asin(Math.max(-1, Math.min(1, k * jacobiSn(K - omega * t, k))));
-  const precession = -2 * Math.PI * Math.sin(LATITUDE) / SIDEREAL_DAY * earth;
-  return { theta, theta0, plane: azimuth + precession * t, period: 4 * K / omega };
-}
-
-// The tour (`period` seconds round) and both pendulums as one loop: the
-// camera comes round to its start, and so must the pendulums, swing and
-// plane. A pendulum is where it began after n half-swings with its plane
-// turned through m half-turns if n + m is even (each half flips the bob's
-// side). So the loop lasts n half-swings, the count nearest the tour's
-// length, the earth's spin is nudged until the plane turns through m
-// half-turns in it, and the tour plays a little faster or slower to fit.
-// Both pendulums hang at the same height, so they share the swing. Each
-// swing must be whole at the loop point, or its period there would differ:
-// the crossing's is cut short along the choir, but at the loop point it
-// swings along the transepts.
+// The tour (`period` seconds round) and both pendulums as one loop
+// (physics.js, loopTimingFor). Both pendulums hang at the same height, so
+// they share the swing. Each swing must be whole at the loop point, or its
+// period there would differ: the crossing's is cut short along the choir,
+// but at the loop point it swings along the transepts.
 export function loopTiming(period, { radius, height, amplitude, earth }) {
-  const length = pendulumAnchor()[1] - height - radius, half = pendulumState(0, { length, amplitude }).period / 2;
-  const halfTurnRate = 2 * Math.sin(LATITUDE) / SIDEREAL_DAY; // half-turns a second per unit of earth
-  let best = null;
-  for (let n = Math.max(1, Math.floor(period / half) - 3); n <= Math.ceil(period / half) + 3; n++) {
-    const duration = n * half, turns = earth * halfTurnRate * duration;
-    for (const m of [Math.floor(turns), Math.ceil(turns)]) {
-      if (m < 1 || (n + m) % 2) continue;
-      const spin = m / (halfTurnRate * duration);
-      const cost = Math.abs(Math.log(period / duration)) + Math.abs(Math.log(spin / earth));
-      if (!best || cost < best.cost) best = { halfSwings: n, halfTurns: m, duration, earth: spin, tourSpeed: period / duration, cost };
-    }
-  }
-  return best;
-}
-
-// Farthest the bob can swing in a plane at angle `plane` from the x axis
-// without reaching the piers (clear half-width) or the end walls.
-export function reach(plane, halfWidth, halfLength) {
-  const c = Math.abs(Math.cos(plane)), s = Math.abs(Math.sin(plane));
-  return Math.min(c > 1e-6 ? halfWidth / c : Infinity, s > 1e-6 ? halfLength / s : Infinity);
+  return loopTimingFor(period, { length: pendulumAnchor()[1] - height - radius, amplitude, earth });
 }
 
 export function bobPosition(anchor, length, theta, plane, target = new Vector3()) {

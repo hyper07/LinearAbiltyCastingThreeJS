@@ -52,7 +52,8 @@
     "voice:gen": "node scripts/voice-gen.mjs",
     "voice:remote": "node scripts/voice-remote.mjs",
     "circuitlab:test": "node scripts/circuitlab.mjs test",
-    "nature:export": "node scripts/nature-export.mjs"
+    "nature:export": "node scripts/nature-export.mjs",
+    "gothic:export": "node scripts/gothic-export.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.5.12",

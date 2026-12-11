@@ -94,6 +94,13 @@ taught, worth remembering:
   `renderer.domElement`); otherwise it draws into a detached canvas and the
   page shows its background — the scene renders, the screenshot is black.
 
+Its parts are catalogued for reuse in the `gothic-kit` skill
+(`knowledge/gothic-kit.md`, `src/shared/gothic/`). On r185 the lab's vertex
+bake never reaches its materials (`main.js` returns the raw node from
+`setupLightMap`; wrap it in `IrradianceNode` — `gothic/tsl.js` does), so the
+lab's interior is sun + probe + GTAO only. Kept as is so the page looks as
+before; see the guide's known issues.
+
 `window.pendulumLab` exposes renderer/scene/camera for probes; `?webgl=1`
 forces the WebGL2 backend. Unit tests for the pure maths:
 `tests/unit/pendulum.test.mjs`.

@@ -106,14 +106,14 @@ const ribProfiles = [
   mirrored([[-.12, -.17], [.05, -.17], [.17, -.1], [.26, -.12], [.33, -.07], [.39, -.04], [.42, 0]]),
   mirrored([[-.12, -.17], [.05, -.17], [.22, -.11], [.36, -.06], [.42, 0]])
 ];
-const ribProfile = y => ribProfiles[2 * tolerance(y) < .05 ? 0 : 1];
-const tierceronProfile = profile([[-.08, -.1], [.1, -.1], [.2, -.07], [.26, 0], [.2, .07], [.1, .1], [-.08, .1]]);
+export const ribProfile = y => ribProfiles[2 * tolerance(y) < .05 ? 0 : 1];
+export const tierceronProfile = profile([[-.08, -.1], [.1, -.1], [.2, -.07], [.26, 0], [.2, .07], [.1, .1], [-.08, .1]]);
 // Arch mouldings: x runs away from the opening across the wall face, y out
 // of the face towards the viewer; the stone is x > 0, y < 0. A roll is cut on
 // the arris, three quarters proud; a hood (label) stands off the face.
 // The roll's quarter-less circle in as many segments as its height allows.
 const rolls = new Map();
-const rollProfile = y => {
+export const rollProfile = y => {
   const r = .1, n = arcSegments(r, Math.PI * 1.5, y, 10, 3);
   if (!rolls.has(n)) {
     const pts = [[r, -.05]];
@@ -123,34 +123,34 @@ const rollProfile = y => {
   }
   return rolls.get(n);
 };
-const hoodProfile = profile([[.12, -.05], [.12, .03], [.09, .08], [.03, .1], [-.04, .1], [-.04, -.05]]);
-const stringCourse = profile([[-.05, -.16], [.07, -.16], [.16, -.1], [.18, -.04], [.12, .02], [.12, .07], [.04, .14], [-.05, .14]]);
+export const hoodProfile = profile([[.12, -.05], [.12, .03], [.09, .08], [.03, .1], [-.04, .1], [-.04, -.05]]);
+export const stringCourse = profile([[-.05, -.16], [.07, -.16], [.16, -.1], [.18, -.04], [.12, .02], [.12, .07], [.04, .14], [-.05, .14]]);
 // The foliage frieze: a deep band, carved (the stone material reads paint 3
 // as leaves), between a roll below and a cornice above.
-const friezeProfile = profile([[-.05, -.42], [.08, -.42], [.14, -.36], [.12, -.3], [.24, -.26], [.3, -.14], [.3, .08], [.24, .2], [.3, .26], [.3, .32], [.18, .36], [-.05, .36]]);
+export const friezeProfile = profile([[-.05, -.42], [.08, -.42], [.14, -.36], [.12, -.3], [.24, -.26], [.3, -.14], [.3, .08], [.24, .2], [.3, .26], [.3, .32], [.18, .36], [-.05, .36]]);
 // A tracery bar: its face to the room (−y: every wall's W points away from
 // the room it faces) chamfered 4 cm, plain where the chamfers are too small
 // to see; its sides; no back, which looks out of the building (or at the
 // wall it is set against) and is never seen. It still casts its shadow.
-const barProfile = (w, y) => profile(2 * tolerance(y) < .04
+export const barProfile = (w, y) => profile(2 * tolerance(y) < .04
   ? [[-w, .17], [-w, -.13], [-w * .55, -.17], [w * .55, -.17], [w, -.13], [w, .17]]
   : [[-w, .17], [-w, -.17], [w, -.17], [w, .17]]);
 
 // How far an attic base stands out from its shaft: half the radius of a
 // colonnette, never more than 12 cm (a pier's drum is not a colonnette
 // grown large).
-const baseReach = r => Math.min(r * .5, .12);
+export const baseReach = r => Math.min(r * .5, .12);
 // The attic base, 32 cm high: a lower torus, a fillet, the hollow scotia,
 // a fillet and a smaller upper torus, then the shaft. Each point is how far
 // out it stands, in parts of the reach, and its height.
-const ATTIC = [[.9, 0], [1, .035], [.9, .09], [.68, .11], [.48, .135], [.47, .165], [.6, .19], [.6, .21], [.56, .235], [.36, .26], [.12, .28], [0, .32]];
+export const ATTIC = [[.9, 0], [1, .035], [.9, .09], [.68, .11], [.48, .135], [.47, .165], [.6, .19], [.6, .21], [.56, .235], [.36, .26], [.12, .28], [0, .32]];
 
 // A colonnette or pier drum with an attic base and a crocket capital (its
 // bell carved with leaves: paint 3).
 // `seg` is the count up close; the base, shaft and capital each take what
 // their height needs (a capital 30 m up a third of it). A shaft against a
 // wall turns only through the angles a0 to a1 that stand clear of it.
-function shaft(b, cx, cz, r, y0, y1, { base = true, capital = true, seg = 20, a0 = 0, a1 = Math.PI * 2 } = {}) {
+export function shaft(b, cx, cz, r, y0, y1, { base = true, capital = true, seg = 20, a0 = 0, a1 = Math.PI * 2 } = {}) {
   const part = (a1 - a0) / (Math.PI * 2);
   const round = (radius, y) => Math.max(3, Math.ceil(arcSegments(radius, Math.PI * 2, y, seg, 6) * part));
   b.lathe([[r, y0 + (base ? .32 : 0)], [r, y1 - (capital ? .55 : 0)]], cx, cz, round(r, y0), a0, a1);
@@ -163,7 +163,7 @@ function shaft(b, cx, cz, r, y0, y1, { base = true, capital = true, seg = 20, a0
   }
 }
 
-function octagon(cx, cz, r) {
+export function octagon(cx, cz, r) {
   const pts = [];
   for (let i = 0; i < 8; i++) { const t = (i + .5) / 8 * Math.PI * 2; pts.push([cx + Math.cos(t) * r, cz + Math.sin(t) * r]); }
   return pts;
@@ -171,7 +171,7 @@ function octagon(cx, cz, r) {
 
 // The convex hull of points in plan, counter-clockwise (Andrew's monotone
 // chain).
-function hull(points) {
+export function hull(points) {
   const pts = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   const half = list => {
@@ -187,7 +187,7 @@ function hull(points) {
 // stand at y1: a plinth from y0 to y1 round them all (an octagon 2 cm clear
 // of each base, and the hull of those), on a socle 10 cm broader from the
 // floor to y0.
-function footing(b, bases, y0, y1) {
+export function footing(b, bases, y0, y1) {
   const round = clear => hull(bases.flatMap(([x, z, r]) => octagon(x, z, (r + clear) / Math.cos(Math.PI / 8))));
   b.prism(round(.12), 0, y0);
   b.prism(round(.02), y0, y1);
@@ -202,7 +202,7 @@ const lerp2 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 // A vertical frame on the floor plan: origin O (x, z), U along the wall, W
 // across it (towards the aisle or the outside); at(a, y, w) is the point a
 // along, y up and w across.
-function frame(O, U, W) {
+export function frame(O, U, W) {
   return { O, U, W, U3: [U[0], 0, U[1]], W3: [W[0], 0, W[1]], at: (a, y, w = 0) => [O[0] + U[0] * a + W[0] * w, y, O[1] + U[1] * a + W[1] * w] };
 }
 
@@ -210,7 +210,7 @@ function frame(O, U, W) {
 // the main vessel (null for an aisle pier), `along` the arcade. The
 // colonnette towards the vessel rises to the vault, with a shaft either side
 // from the arcade capitals for the diagonal ribs.
-function pierCantonne(b, x, z, towards, along, { core = NAVE.pier, small = NAVE.colonnette, top = NAVE.arcadeSpring, vault = NAVE.vaultSpring } = {}) {
+export function pierCantonne(b, x, z, towards, along, { core = NAVE.pier, small = NAVE.colonnette, top = NAVE.arcadeSpring, vault = NAVE.vaultSpring } = {}) {
   const d = core + small * .35, dirs = [along, [-along[0], -along[1]]];
   if (towards) dirs.push(towards, [-towards[0], -towards[1]]);
   footing(b, [[x, z, core + baseReach(core)], ...dirs.map(dir => [x + dir[0] * d, z + dir[1] * d, small + baseReach(small)])], .45, .6);
@@ -226,7 +226,7 @@ function pierCantonne(b, x, z, towards, along, { core = NAVE.pier, small = NAVE.
 
 // A crossing pier: a bundle round a big drum, four main shafts rising to the
 // vault.
-function crossingPier(b, x, z) {
+export function crossingPier(b, x, z) {
   const r = 1.0;
   const shafts = Array.from({ length: 8 }, (_, k) => {
     const t = k / 8 * Math.PI * 2, major = k % 2 === 0, rr = major ? .26 : .15, d = r + (major ? .06 : -.02);
@@ -242,7 +242,7 @@ function crossingPier(b, x, z) {
 // The drum stands `face` metres along `dir` from (x, z), on the face of the
 // wall, and only the `arc` either side of `dir` that clears the masonry is
 // built; the plinth carries the shafts' bases.
-function respond(b, x, z, dir, top, { face = .1, arc = Math.PI } = {}) {
+export function respond(b, x, z, dir, top, { face = .1, arc = Math.PI } = {}) {
   const perp = [-dir[1], dir[0]], cx = x + dir[0] * face, cz = z + dir[1] * face, t = Math.atan2(dir[1], dir[0]);
   b.prism([[-.8, -.05], [.8, -.05], [.7, .75], [-.7, .75]].map(([p, d]) => [cx + perp[0] * p + dir[0] * d, cz + perp[1] * p + dir[1] * d]), 0, .45);
   shaft(b, cx, cz, .42, .45, top, { seg: 20, a0: t - arc, a1: t + arc });
@@ -264,7 +264,7 @@ function respond(b, x, z, dir, top, { face = .1, arc = Math.PI } = {}) {
 // Webs have no silhouette (the ribs cover their edges and seams, 17 cm
 // either side), so they may sag four times the tolerance, up to 8 cm;
 // `fine` keeps them close to the surface, for the star's ribs that lie on it.
-function vault(b, { corners, boss, ys, crown, sides, noRib = [], fine = false }) {
+export function vault(b, { corners, boss, ys, crown, sides, noRib = [], fine = false }) {
   const n = corners.length, rise = crown - ys;
   const d = corners.map(c => Math.hypot(c[0] - boss[0], c[1] - boss[1]));
   const diag = d.map(dk => arch(dk, rise));
@@ -306,7 +306,7 @@ function vault(b, { corners, boss, ys, crown, sides, noRib = [], fine = false })
 }
 
 // A rib lying on a vault web S(u, v), along a path in (u, v).
-function surfaceRib(b, S, path, n = 16) {
+export function surfaceRib(b, S, path, n = 16) {
   const e = 1e-3, points = [];
   for (let i = 0; i <= n; i++) {
     const [u, v] = path(i / n), p = S(u, v);
@@ -325,20 +325,20 @@ function surfaceRib(b, S, path, n = 16) {
 // the stained-glass layout (materials.js); a rose tagged with its radius
 // and centre. Each window is listed with its frame (`glass.windows`), for
 // the sun to find where its light crossed the glass (sky.js).
-function glazing(glass, F, ac, w, halfWidth, sill, spring, rise, max = 22) {
+export function glazing(glass, F, ac, w, halfWidth, sill, spring, rise, max = 22) {
   pane(glass, F.at(ac, 0, w), F, [halfWidth, spring, rise, sill], () => opening(0, halfWidth, sill, spring, rise, max));
 }
-function glazeRose(glass, F, w, r, cy) {
+export function glazeRose(glass, F, w, r, cy) {
   pane(glass, F.at(0, 0, w), F, [r, cy, 0, -1], () => circle(0, cy, r, roseSegments(r, cy)));
 }
-function pane(glass, origin, F, tag, outline) {
+export function pane(glass, origin, F, tag, outline) {
   (glass.windows ??= []).push({ origin, u: F.U3, w: F.W3, tag, first: glass.count });
   glass.tag = tag;
   glass.polygon(outline(), [], origin, F.U3, [0, 1, 0], F.W3);
 }
 // The glass, each vertex with the index of its window (`window`) and the
 // windows in its userData.
-function glassGeometry(glass) {
+export function glassGeometry(glass) {
   const geometry = glass.geometry(), windows = glass.windows ?? [], index = new Float32Array(glass.count);
   windows.forEach((window, i) => index.fill(i, window.first, windows[i + 1]?.first ?? index.length));
   geometry.setAttribute('window', new Float32BufferAttribute(index, 1));
@@ -348,29 +348,29 @@ function glassGeometry(glass) {
 // A lancet's outline with as many segments per half of its head, and a
 // rose with as many round, as their height needs: the same for the hole in
 // the wall and the glass in it.
-const opening = (cx, halfWidth, sill, spring, rise, max) => { const a = arch(halfWidth, rise); return lancet(cx, halfWidth, sill, spring, rise, arcSegments(a.rho, a.angle, spring, max, 3)); };
-const roseSegments = (r, cy) => arcSegments(r, Math.PI * 2, cy - r, 96, 24);
+export const opening = (cx, halfWidth, sill, spring, rise, max) => { const a = arch(halfWidth, rise); return lancet(cx, halfWidth, sill, spring, rise, arcSegments(a.rho, a.angle, spring, max, 3)); };
+export const roseSegments = (r, cy) => arcSegments(r, Math.PI * 2, cy - r, 96, 24);
 
 // A moulding round arch `a` springing at ys, centred at `ac` along the
 // frame, on the face at `w`, standing out towards `toViewer`.
 // `prof` may be a function of the height (rollProfile).
-function mould(b, a, F, ac, ys, w, toViewer, prof, offset = 0, n = 14) {
+export function mould(b, a, F, ac, ys, w, toViewer, prof, offset = 0, n = 14) {
   const curve = a.offset(offset), path = archPath(curve, F.at(ac, ys, w), F.U3, arcSegments(curve.rho, curve.angle, ys, n, 3));
   for (const f of path) { f.N = scale(f.N, -1); f.B = toViewer; }
   b.sweep(path, typeof prof === 'function' ? prof(ys) : prof);
 }
 // Tracery bars in the plane of a wall.
 // `n` is the count up close (per half for an arch, round for a ring).
-const bar = (b, F, path, width) => b.sweep(path.map(f => ({ ...f, B: F.W3 })), barProfile(width, Math.min(...path.map(f => f.p[1]))));
-const archBar = (b, F, a, ac, ys, w, width, n = 12) => bar(b, F, archPath(a, F.at(ac, ys, w), F.U3, arcSegments(a.rho, a.angle, ys, n, 2)), width);
-const lineBar = (b, F, a, y0, y1, w, width) => b.sweep(linePath(F.at(a, y0, w), F.at(a, y1, w), F.U3, F.W3), barProfile(width, y0));
+export const bar = (b, F, path, width) => b.sweep(path.map(f => ({ ...f, B: F.W3 })), barProfile(width, Math.min(...path.map(f => f.p[1]))));
+export const archBar = (b, F, a, ac, ys, w, width, n = 12) => bar(b, F, archPath(a, F.at(ac, ys, w), F.U3, arcSegments(a.rho, a.angle, ys, n, 2)), width);
+export const lineBar = (b, F, a, y0, y1, w, width) => b.sweep(linePath(F.at(a, y0, w), F.at(a, y1, w), F.U3, F.W3), barProfile(width, y0));
 // Rings and trefoils keep more than their distance needs (16 and 24): zoomed
 // in on a rose, fewer read as polygons.
-const ringBar = (b, F, ac, cy, w, r, width, n = 32) => bar(b, F, circlePath(F.at(ac, cy, w), F.U3, [0, 1, 0], r, arcSegments(r, Math.PI * 2, cy - r, n, Math.min(n, 16))), width);
+export const ringBar = (b, F, ac, cy, w, r, width, n = 32) => bar(b, F, circlePath(F.at(ac, cy, w), F.U3, [0, 1, 0], r, arcSegments(r, Math.PI * 2, cy - r, n, Math.min(n, 16))), width);
 // Three lobes, each curving on about 0.28 of the radius, round a length of
 // about 6.6 r: chords of 6.6 r / m sag 19.4 r / m². A multiple of three
 // segments keeps the lobes alike.
-function trefoilBar(b, F, ac, cy, w, r, width) {
+export function trefoilBar(b, F, ac, cy, w, r, width) {
   const m = 3 * Math.ceil(Math.min(48, Math.max(24, Math.sqrt(19.4 * r / tolerance(cy - r)))) / 3), pts = [];
   for (let i = 0; i <= m; i++) {
     const t = i / m * Math.PI * 2, rr = r * (.72 + .28 * Math.cos(3 * (t - Math.PI / 2)));
@@ -380,7 +380,7 @@ function trefoilBar(b, F, ac, cy, w, r, width) {
 }
 
 // Rose tracery: rings, spokes and rosettes.
-function rose(b, F, cy, w, r) {
+export function rose(b, F, cy, w, r) {
   ringBar(b, F, 0, cy, w, r * .98, .1, 72);
   ringBar(b, F, 0, cy, w, r * .58, .07, 48);
   ringBar(b, F, 0, cy, w, r * .22, .08, 40);
@@ -397,7 +397,7 @@ function rose(b, F, cy, w, r) {
 // frieze, triforium, clerestory; mouldings, tracery, glass, and the passage
 // behind the triforium. Full bays (7.3 m) get the Amiens design; the narrow
 // bays of the apse one triforium unit and a two-light window.
-function elevation(b, glass, F, L, { glazedTriforium = false } = {}) {
+export function elevation(b, glass, F, L, { glazedTriforium = false } = {}) {
   const n = NAVE, hb = L / 2, wide = L > 5;
   const top = n.vaultSpring + 11.6;
   const arcade = arch(hb - (wide ? n.pier + .17 : .62), wide ? n.arcadeRise : 3.8);
@@ -470,7 +470,7 @@ function elevation(b, glass, F, L, { glazedTriforium = false } = {}) {
 // An outer wall of an aisle or a chapel between two supports, W pointing
 // outside: a window over a string course, and in the aisles the blind
 // trefoiled arcade of the dado under it, a stone bench at its foot.
-function outerWall(b, glass, F, L, { height, sill, spring, rise, half, dado = true, lights = 2 }) {
+export function outerWall(b, glass, F, L, { height, sill, spring, rise, half, dado = true, lights = 2 }) {
   const n = NAVE, hb = L / 2, inner = -n.outerWall / 2, toRoom = scale(F.W3, -1);
   b.slab([[-hb, 0], [hb, 0], [hb, height], [-hb, height]], [opening(0, half, sill, spring, rise, 18)], F.at(0, 0), F.U3, [0, 1, 0], F.W3, n.outerWall, ['front', 'outline']);
   mould(b, arch(half, rise), F, 0, spring, inner, toRoom, rollProfile, 0, 18);
@@ -499,7 +499,7 @@ function outerWall(b, glass, F, L, { height, sill, spring, rise, half, dado = tr
 // in rows and columns two metres across (gridPolygon; the bake splits them
 // no further), not the long slivers ear clipping cut it into, which the
 // bake shaded in diagonal streaks.
-function facade(b, glass, F, L, { roseY, roseR, lancets }) {
+export function facade(b, glass, F, L, { roseY, roseR, lancets }) {
   const n = NAVE, hb = L / 2, top = derived.crown + 1.5, inner = -n.outerWall / 2, toRoom = scale(F.W3, -1);
   const { half, spring, rise, lintel, depth, trumeau } = PORTAL;
   const holes = [circle(0, roseY, roseR, roseSegments(roseR, roseY)), ...lancets.xs.map(x => opening(x, lancets.half, lancets.sill, lancets.spring, lancets.rise, 12)), lancet(0, half, 0, spring, rise, 18)];
@@ -546,7 +546,7 @@ export const LABYRINTH = { radius: 6.05 }; // 12.1 m across the flats of the oct
 
 // Choir stalls along both sides of the choir: two tiers of oak seats, tall
 // backs under a cornice, carved ends.
-function stalls(planks, panels) {
+export function stalls(planks, panels) {
   const z0 = 2 * M + 1.2, z1 = 6 * M - 1.5;
   for (const s of [-1, 1]) {
     for (const [tier, x, y] of [[0, s * (M - 2.1), 0], [1, s * (M - 1.35), .35]]) {
