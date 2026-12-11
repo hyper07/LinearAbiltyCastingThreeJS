@@ -195,6 +195,16 @@ export const ENGINE_GAMES = [
     howTo: 'WASD or the arrows to walk, Shift to run, Space to jump; drag to turn the camera, the wheel to zoom. The album button (top right) shows the postcards you have found. M turns the sound on or off, H hides the text, R starts again. The browser\'s Back button returns here.',
     genre: 'travel',
     card: { genre: 'travel', genreName: 'Walk & find', cover: 'summer-afternoon', badge: 'NEW', calm: true }
+  },
+  {
+    id: 'official:pendulum-lab',
+    title: 'Pendulum Lab',
+    summary: 'Two chrome Foucault pendulums swinging through a sunlit Gothic cathedral, built stone by stone in code after Notre-Dame d\'Amiens: stained glass, a mirror-bright floor and light that bounces around the nave. It tours the building by itself until you take over and walk. Ported from mrdoob\'s Codevember 2026 "Pendulum" (MIT).',
+    engine: 'page',
+    page: '/pendulum-lab.html',
+    howTo: 'It tours the cathedral by itself. Drag to look around, WASD or the arrows to walk, Shift to go faster, E to rise and Q to sink. Space pauses the pendulums, R goes back to the tour, M turns the sound on or off, H hides the text. Best on a computer with a good graphics card. The browser\'s Back button returns here.',
+    genre: 'travel',
+    card: { genre: 'travel', genreName: 'Interactive scene', cover: 'pendulum-lab', badge: 'NEW', calm: true }
   }
 ];
 const MAX_LEVELS = 12;
