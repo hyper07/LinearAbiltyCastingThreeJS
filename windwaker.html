@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#a8d4ea" />
+<title>Wind Waker — an ocean fan game</title>
+<!-- This platform's answer to wind-waker-threejs.com (Robin Payot's fan
+     recreation of The Wind Waker's ocean): sail a skiff between palm isles
+     on a banded cel-shaded sea, in the site's two modes — Explore the Ocean
+     or the timed Rupee's Game. The compass turns with the helm. WebGL2
+     renderer with a custom sea shader; code: src/shared/windwaker/. -->
+<style>
+  :root { --bg: #a8d4ea; --ink: #22384a; --muted: #5f7a8a; --line: rgba(34, 56, 74, 0.16); --panel: rgba(250, 252, 252, 0.9); --rupee: #48c878; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; overflow: hidden; }
+  canvas { display: block; touch-action: none; }
+  header { position: fixed; top: 14px; left: 16px; letter-spacing: 0.14em; font-size: 12px; color: var(--muted); text-transform: uppercase; z-index: 3; }
+  header b { color: var(--ink); font-weight: 700; font-family: 'Nunito Variable', system-ui, sans-serif; letter-spacing: 0.02em; font-size: 15px; text-transform: none; }
+  #badge { position: fixed; top: 14px; right: 16px; font-size: 11px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; letter-spacing: 0.08em; z-index: 3; }
+  #compass { position: fixed; top: 44px; right: 16px; width: 76px; height: 76px; z-index: 3; background: var(--panel); border: 1px solid var(--line); border-radius: 50%; box-shadow: 0 4px 14px rgba(34, 56, 74, 0.12); }
+  #compass svg { width: 100%; height: 100%; }
+  #rupees { position: fixed; top: 132px; right: 16px; font: 700 14px/1 'Nunito Variable', system-ui, sans-serif; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 9px 14px; z-index: 3; }
+  #rupees::before { content: ''; display: inline-block; width: 9px; height: 13px; margin-right: 7px; background: var(--rupee); clip-path: polygon(50% 0, 100% 30%, 100% 70%, 50% 100%, 0 70%, 0 30%); }
+  #timer { position: fixed; top: 172px; right: 16px; font: 700 14px/1 'Nunito Variable', system-ui, sans-serif; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 9px 14px; z-index: 3; }
+  #hint { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 16px; color: var(--muted); font-size: 12px; white-space: nowrap; backdrop-filter: blur(6px); z-index: 3; }
+  #hint b { color: var(--ink); font-weight: 600; }
+  #mode { position: fixed; inset: 0; display: grid; place-items: center; background: linear-gradient(#a8d4ea, #e8f2f4); z-index: 5; transition: opacity 0.8s, visibility 0.8s; }
+  #mode.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+  #mode .panel { text-align: center; }
+  #mode h1 { margin: 0 0 4px; font: 800 34px/1.1 'Nunito Variable', system-ui, sans-serif; }
+  #mode p { margin: 0 0 22px; color: var(--muted); font-size: 13px; }
+  #mode .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  #mode button { font: 700 13px/1 'Nunito Variable', system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 15px 26px; cursor: pointer; }
+  #mode button:hover { border-color: var(--rupee); }
+  #end { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(232, 242, 244, 0.55); backdrop-filter: blur(6px); z-index: 4; opacity: 0; pointer-events: none; transition: opacity 0.8s; }
+  #end.show { opacity: 1; pointer-events: auto; }
+  #end .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 28px 36px; text-align: center; }
+  #end h2 { margin: 0 0 8px; font: 800 26px/1.2 'Nunito Variable', system-ui, sans-serif; }
+  #end p { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+  #again { font: 700 12px/1 'Nunito Variable', system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 11px 24px; cursor: pointer; }
+  #status { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 6; transition: opacity 0.6s; pointer-events: none; }
+  #status.done { opacity: 0; }
+  #status .text { color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; font-size: 12px; }
+  body.bare header, body.bare #hint, body.bare #rupees, body.bare #timer, body.bare #compass { opacity: 0; transition: opacity 0.3s; }
+</style>
+</head>
+<body>
+<main><canvas tabindex="0" aria-label="A skiff sails a cel-shaded ocean between palm isles. W or up arrow to sail, S to reverse, A D to steer, C for the close camera, drag to look around, M for sound, H to hide the controls, R back to the start."></canvas></main>
+<header><b>Wind Waker</b> / an ocean fan game · after Robin Payot</header>
+<div id="badge">starting…</div>
+<div id="compass" aria-label="Compass">
+  <svg id="compass-rotor" viewBox="0 0 76 76">
+    <g font-family="system-ui, sans-serif" font-size="10" font-weight="700" fill="#5f7a8a" text-anchor="middle">
+      <text x="38" y="14">N</text><text x="38" y="70">S</text><text x="8" y="42">W</text><text x="68" y="42">E</text>
+    </g>
+    <path d="M38 20 L43 40 L38 36 L33 40 Z" fill="#d86868" />
+    <path d="M38 56 L43 38 L38 42 L33 38 Z" fill="#8aa8b8" />
+    <circle cx="38" cy="38" r="3" fill="#22384a" />
+  </svg>
+  <svg viewBox="0 0 76 76" style="position:absolute;inset:0;pointer-events:none">
+    <g font-family="system-ui, sans-serif" font-size="9" font-weight="700" fill="#22384a" text-anchor="middle" opacity="0.55">
+      <text x="38" y="12">N</text>
+    </g>
+  </svg>
+</div>
+<div id="rupees">0 / 0</div>
+<div id="timer">60 s</div>
+<p id="hint"><b>W/↑</b> sail · <b>S/↓</b> reverse · <b>A D</b> steer · <b>C</b> close cam · <b>drag</b> look · <b>M</b> sound · <b>H</b> hide · <b>R</b> reset</p>
+<div id="mode">
+  <div class="panel">
+    <h1>Wind Waker JS</h1>
+    <p>The ocean from The Legend of Zelda: The Wind Waker — explore, or race the clock for rupees.</p>
+    <div class="btns">
+      <button id="mode-explore" type="button">Explore the Ocean</button>
+      <button id="mode-game" type="button">Rupee's Game</button>
+    </div>
+  </div>
+</div>
+<div id="end"><div class="panel"><h2>Time!</h2><p>You collected <b id="end-score">0 rupees</b>.</p><button id="again" type="button">Sail again</button></div></div>
+<div id="status" role="status"><span class="text">Raising the ocean…</span></div>
+<script type="module">
+  import { startWindwaker } from '/src/shared/windwaker/game.js';
+  startWindwaker().catch((error) => {
+    console.error(error);
+    document.querySelector('#status .text').textContent = `Unable to start: ${error.message}`;
+  });
+</script>
+</body>
+</html>
