@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#e64e1e" />
+<title>Claybound — a clay platformer</title>
+<!-- This platform's answer to claybound-56949.web.app (playclaybound.com,
+     "Knead your own path"): a side-view platformer of modelling clay — run
+     and jump the canyon mesas, ride the rope swing over the chasm, hold E by
+     a mound to knead the clay into a ramp, gather beads and secret flowers to
+     the goal flag. Every mesh is procedural clay (one mottled, fingerprint-
+     dented texture on rounded boxes and hand-rolled blobs); code:
+     src/shared/claybound/. -->
+<style>
+  :root {
+    --bg: #a8cbe8; --ink: #4a2c17; --muted: #7a5a40; --line: rgba(74, 44, 23, 0.18);
+    --panel: rgba(252, 244, 228, 0.94); --orange: #e8542a; --orange-deep: #c93f18;
+    --cream: #f4e3c2; --gold: #f2b23a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; overflow: hidden; }
+  canvas { display: block; touch-action: none; outline: none; }
+  header { position: fixed; top: 14px; left: 16px; letter-spacing: 0.14em; font-size: 12px; color: var(--muted); text-transform: uppercase; z-index: 3; }
+  header b { color: var(--ink); font-weight: 700; font-family: 'Nunito Variable', system-ui, sans-serif; letter-spacing: 0.02em; font-size: 15px; text-transform: none; }
+  #badge { position: fixed; top: 14px; right: 16px; font-size: 11px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; letter-spacing: 0.08em; z-index: 3; }
+  #hint { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 16px; color: var(--muted); font-size: 12px; white-space: nowrap; backdrop-filter: blur(6px); z-index: 3; }
+  #hint b { color: var(--ink); font-weight: 600; }
+  #hud { position: fixed; top: 44px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 3; transition: opacity 0.4s; }
+  #hud.hidden { opacity: 0; pointer-events: none; }
+  #hearts { display: flex; gap: 7px; }
+  #hearts i { width: 26px; height: 24px; background: radial-gradient(circle at 34% 30%, #f4703c, #d84a1e 68%); border-radius: 46% 54% 52% 48% / 58% 56% 44% 42%; box-shadow: inset 0 -3px 5px rgba(120, 40, 10, 0.4), 0 2px 4px rgba(74, 44, 23, 0.25); transition: transform 0.25s, opacity 0.25s; }
+  #hearts i.off { transform: scale(0.7); opacity: 0.28; }
+  .hud-right { display: flex; align-items: center; gap: 14px; }
+  #beads { display: flex; align-items: center; gap: 7px; font: 800 15px/1 'Nunito Variable', system-ui, sans-serif; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; }
+  #beads::before { content: ''; width: 15px; height: 15px; border-radius: 50%; border: 4px solid var(--gold); background: transparent; box-shadow: 0 1px 3px rgba(74, 44, 23, 0.3); }
+  #flower-slots { display: flex; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; }
+  #flower-slots i { width: 13px; height: 13px; border-radius: 50%; background: rgba(74, 44, 23, 0.14); transition: background 0.3s; }
+  #flower-slots i.on { background: radial-gradient(circle at 36% 32%, #f8a8cc, #e868a8 70%); }
+  #pause { font: 700 12px/1 'Nunito Variable', system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 9px 15px; cursor: pointer; }
+  #hintcard { position: fixed; top: 108px; right: 16px; width: 300px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px 15px; z-index: 3; box-shadow: 0 8px 22px rgba(74, 44, 23, 0.16); transition: opacity 0.4s, transform 0.4s; }
+  #hintcard.hidden { opacity: 0; transform: translateY(-8px); pointer-events: none; }
+  #hintcard h2 { margin: 0 24px 6px 0; font: 800 20px/1.15 'Nunito Variable', system-ui, sans-serif; color: var(--orange-deep); }
+  #hintcard p { margin: 0; font-size: 12.5px; color: var(--muted); }
+  #dismiss-hintcard { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; border: none; border-radius: 50%; background: rgba(74, 44, 23, 0.1); color: var(--ink); font: 700 12px/1 system-ui; cursor: pointer; }
+  #title { position: fixed; inset: 0; display: grid; place-items: center; z-index: 5; transition: opacity 0.7s, visibility 0.7s; }
+  #title.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+  #title .plate { text-align: center; }
+  #title .logo { display: inline-block; background: var(--cream); border-radius: 60px 64px 58px 66px / 70px 62px 72px 60px; padding: 26px 44px 22px; box-shadow: inset 0 -6px 14px rgba(150, 110, 60, 0.25), 0 10px 26px rgba(74, 44, 23, 0.22); position: relative; }
+  #title .logo h1 { margin: 0; font: 900 54px/1 'Nunito Variable', system-ui, sans-serif; color: var(--orange); letter-spacing: -0.01em; text-shadow: 0 3px 0 rgba(150, 60, 20, 0.28); }
+  #title .logo .demo { position: absolute; right: -14px; bottom: -12px; background: var(--orange); color: #fff6e8; font: 800 11px/1 'Nunito Variable', system-ui, sans-serif; letter-spacing: 0.16em; border-radius: 999px; padding: 6px 12px; transform: rotate(6deg); box-shadow: 0 3px 8px rgba(120, 40, 10, 0.35); }
+  #title .tag { margin: 14px 0 26px; font: 700 13px/1 'Nunito Variable', system-ui, sans-serif; letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted); }
+  #title button { display: flex; align-items: center; gap: 12px; margin: 0 auto; min-width: 250px; justify-content: center; font: 800 17px/1 'Nunito Variable', system-ui, sans-serif; color: #fff6e8; background: linear-gradient(#f06a34, #d84a1e); border: none; border-radius: 999px; padding: 17px 30px; cursor: pointer; box-shadow: inset 0 -4px 8px rgba(120, 40, 10, 0.4), 0 8px 20px rgba(74, 44, 23, 0.28); }
+  #title button:hover { filter: brightness(1.06); }
+  #end { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(252, 244, 228, 0.5); backdrop-filter: blur(6px); z-index: 4; opacity: 0; pointer-events: none; transition: opacity 0.7s; }
+  #end.show { opacity: 1; pointer-events: auto; }
+  #end .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 30px 40px; text-align: center; }
+  #end h2 { margin: 0 0 8px; font: 900 28px/1.2 'Nunito Variable', system-ui, sans-serif; color: var(--orange-deep); }
+  #end p { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
+  #end-stats { font: 700 13px/1.4 'Nunito Variable', system-ui, sans-serif; color: var(--ink); }
+  #again { margin-top: 16px; font: 700 12px/1 'Nunito Variable', system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 12px 26px; cursor: pointer; }
+  #status { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 6; transition: opacity 0.6s; pointer-events: none; }
+  #status.done { opacity: 0; }
+  #status .text { color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; font-size: 12px; }
+  body.bare header, body.bare #hint, body.bare #hud, body.bare #hintcard { opacity: 0; transition: opacity 0.3s; }
+</style>
+</head>
+<body>
+<main><canvas tabindex="0" aria-label="A side-view clay platformer. A and D or the arrow keys to move, Space to jump and hold to jump higher, E to knead a ramp, M for sound, H to hide the controls, R to restart."></canvas></main>
+<header><b>Claybound</b> / a clay platformer · after playclaybound.com</header>
+<div id="badge">warming up the clay…</div>
+<div id="hud" class="hidden">
+  <div id="hearts" aria-label="Health"><i></i><i></i><i></i></div>
+  <div class="hud-right">
+    <div id="beads"><span id="bead-count">0</span></div>
+    <div id="flower-slots" aria-label="Secret flowers"><i></i><i></i><i></i></div>
+    <button id="pause">Pause</button>
+  </div>
+</div>
+<div id="hintcard" class="hidden">
+  <button id="dismiss-hintcard" aria-label="Dismiss">✕</button>
+  <h2 id="hintcard-title"></h2>
+  <p id="hintcard-body"></p>
+</div>
+<section id="title">
+  <div class="plate">
+    <div class="logo"><h1>Claybound</h1><span class="demo">DEMO</span></div>
+    <p class="tag">Knead your own path.</p>
+    <button id="play">▶&nbsp; Play</button>
+  </div>
+</section>
+<section id="end">
+  <div class="panel">
+    <h2>Kneaded!</h2>
+    <p>You found your own path across the canyon.</p>
+    <p id="end-stats"></p>
+    <button id="again">Knead it again</button>
+  </div>
+</section>
+<div id="hint"><b>A D</b> move · <b>Space</b> jump (hold = higher) · <b>E</b> knead · <b>M</b> sound · <b>H</b> hide · <b>R</b> restart</div>
+<div id="status" role="status"><span class="text">Warming up the clay…</span></div>
+<script type="module">
+  import { startClaybound } from '/src/shared/claybound/game.js';
+  try {
+    window.claybound = startClaybound(document.querySelector('canvas'));
+  } catch (error) {
+    document.querySelector('#status .text').textContent = `Unable to start: ${error.message}`;
+    throw error;
+  }
+</script>
+</body>
+</html>
