@@ -968,19 +968,19 @@
       "path": "src/shared/claycanyon/game.js"
     },
     {
-      "id": "own.weatherglass",
-      "kind": "module",
-      "title": "Pocket Weather (weatherglass.html): a living landscape in an open brass frame — rebuilt from a Claude artifact",
-      "summary": "/weatherglass.html + src/shared/weatherglass/: the platform's rebuild of claude.ai/artifact/3bhygX763cPdpcHQYmfrPk (\"Weatherglass\"), a 1.5 MB self-contained artifact copied verbatim once and then rebuilt platform-style as six modules. A miniature voxel island — mountains, waterfall, river, lake, blossom trees, pines — sealed in a brass-and-glass box on a wooden base; hand tool grabs and flings clouds, holds still to squeeze rain, shakes for lightning, drags the sun; wind sweeps the land, cloud condenses, fog brushes mist into the valley, wipe clears the condensation off the glass; a clock, a weather dial (temperature, condition, season) and a five-tool dock; the seasons turn. terrain.js: terraced heightfield island (mountain massif, river cut, lake bowl, strata skirt) with seasonal repaint from the artifact's palette tables; glasshouse.js: the open brass frame and wooden base — the glass came out; sky.js: draggable sun with flare, grabbable clouds that squeeze rain and strike lightning, wind gusts, valley mist; animals.js: two bears patrolling between cave, river and lake plus three hopping rabbits; audio.js: wind bed, rain hiss, thunder, river burble, season chime; ui.js: clock, weather dial, five-tool dock with the artifact's copy; game.js: orbit camera, tools, turning clock and seasons. Registered in vite.config.js as `weatherglass`.",
-      "tags": [
-        "threejs",
-        "webgl2",
-        "toy",
-        "weather",
-        "artifact-copy",
-        "procedural"
-      ],
-      "path": "weatherglass.html"
+          "id": "own.weatherglass",
+          "kind": "module",
+          "title": "Pocket Weather: a weather diorama in a glass case — clouds you grab, squeeze and shake, seasons, climate field, animals",
+          "summary": "src/shared/weatherglass/ + /weatherglass.html. world.js: the map (heightAt, waterAt, rivers as Catmull-Rom splines, lake cut at the front). terrain.js: 0.2-unit heightfield + cut sides; one onBeforeCompile ground shader (strata rock wgRock, grass/moss/dirt/sand, caustics, voronoi pebble strata wgStrata, derivative bump wgBump, snow/wet/puddles read from the climate field). water.js: ShaderMaterial lake/pond/pool/river/stream (Fresnel sky, depth texture, flow foam, rain rings under showers, ripples, ice) + waterfall sheets, mist, the lake's front cross-section. vegetation.js: instanced grass tufts with travelling-gust wind (WIND_GLSL), flowers, pines from needle bough cards + cores, broadleaf/blossom/birch crowns of leaf cards with spherical normals + leafy cores, seasonal leaf colour/amount, boulders. case.js: brass frame, glass panes with per-pane condensation canvases (wipe), plinth, nameplate, gauge. sky.js: sun/moon (phase) on one arc, stars, aurora, rainbow, light rig by time. climate.js: seasons table, temperature with lapse rate, humidity, wind, wet/snow/fog field texture, ice, condensation. clouds.js: puff clouds (grab spring, fling, squeeze→rain, shake→charge→branched lightning, merge, storm towers), GPU rain/snow streaks + curtains. fog.js: mist billboards from the field. life.js: polyfork rigged animals with wander/shelter/flee, fish, birds, butterflies, fireflies, leaves/petals, lily pads, reeds. render.js: ACES, PMREM sky, MSAA composer, bloom, tilt-shift, grain.",
+          "tags": [
+                "threejs",
+                "webgl2",
+                "toy",
+                "weather",
+                "artifact-copy",
+                "procedural"
+          ],
+          "path": "src/shared/weatherglass/game.js"
     }
   ]
 }

@@ -1,239 +1,257 @@
-// The sky inside the glass: a draggable sun with a flare, the cloud family
-// (fluffy clay-soft blobs the hand tool grabs and flings, holds still to
-// squeeze rain, shakes for lightning), wind gusts that sweep the land, and
-// mist sprites the fog brush leaves in the valley. Clouds drift, damp and
-// wrap inside the box; rain is a recycled instanced streak pool under each
-// raining cloud.
+// The sky in the case, driven by the clock: a sun with a limb-darkened disc,
+// corona and glare, and a moon with maria, craters and its phase, both riding
+// one arc across the case (drag either to turn the time); stars that come out
+// and twinkle at night; an aurora on clear frozen nights; a rainbow when the
+// sun is low behind a shower. It also sets the light of the whole scene —
+// colour and strength of the key light, the sky fill, the baked sky
+// reflection and the exposure — from golden hour to blue moonlight.
 
 import * as THREE from 'three';
+import { NOISE_GLSL, rng } from './noise.js';
+import { CASE } from './case.js';
 
+const ARC = { cx: 0, cy: 8, cz: -10, r: 31, tilt: 0.42 };
 
-
-function blobGeometry(r, seed) {
-  const geo = new THREE.IcosahedronGeometry(r, 2);
-  const pos = geo.attributes.position;
-  const v = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i);
-    const n = Math.sin(v.x * 2.3 + seed) * Math.cos(v.y * 3.1 + seed * 2) * Math.sin(v.z * 2.7 + seed * 3);
-    v.multiplyScalar(1 + n * 0.16);
-    pos.setXYZ(i, v.x, v.y, v.z);
-  }
-  geo.computeVertexNormals();
-  return geo;
+/** Where the sun (or, with +0.5 day, the moon) sits for a time of day 0..1. */
+export function bodyAt(t, out = new THREE.Vector3()) {
+  const a = (t - 0.25) * Math.PI * 2; // 0 at sunrise, π/2 at noon
+  return out.set(ARC.cx - Math.cos(a) * ARC.r * 1.05, ARC.cy + Math.sin(a) * ARC.r * 0.95, ARC.cz + Math.sin(a) * ARC.r * ARC.tilt * 0.5);
+}
+/** The inverse: time of day for a point dragged near the arc. */
+export function timeFromPoint(x, y, night) {
+  const a = Math.atan2((y - ARC.cy) / 0.95, -(x - ARC.cx) / 1.05);
+  let t = a / (Math.PI * 2) + 0.25 + (night ? 0.5 : 0);
+  return ((t % 1) + 1) % 1;
 }
 
-export function createSky(scene, BOX = { w: 39, h: 25, d: 39 }) {
+const smooth = THREE.MathUtils.smoothstep;
+const lerpC = (a, b, t) => a.clone().lerp(b, t);
+
+export function createSky(scene, R, shared) {
+  const U = shared.uniforms;
   const group = new THREE.Group();
   scene.add(group);
 
-  // --- sun and its flare ---
-  const sun = new THREE.Mesh(new THREE.SphereGeometry(0.9, 20, 16), new THREE.MeshBasicMaterial({ color: 0xffe9a8 }));
-  const flareCv = document.createElement('canvas');
-  flareCv.width = flareCv.height = 128;
-  const fg = flareCv.getContext('2d');
-  const grad = fg.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grad.addColorStop(0, 'rgba(255,236,180,0.9)');
-  grad.addColorStop(0.35, 'rgba(255,214,140,0.35)');
-  grad.addColorStop(1, 'rgba(255,214,140,0)');
-  fg.fillStyle = grad; fg.fillRect(0, 0, 128, 128);
-  const flareTex = new THREE.CanvasTexture(flareCv);
-  const flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: flareTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  flare.scale.setScalar(13);
-  sun.add(flare);
+  // ---- sun: a disc that faces the camera, plus glow ----
+  const sunMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uTime: U.time, uCol: { value: new THREE.Color(1, 0.92, 0.75) }, uVis: { value: 1 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); mv.xy += position.xy; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: /* glsl */ `uniform float uTime, uVis; uniform vec3 uCol; varying vec2 vUv; ${NOISE_GLSL}
+      void main() {
+        float r = length(vUv);
+        float disc = smoothstep(0.205, 0.195, r);
+        float limb = sqrt(max(0.0, 1.0 - (r / 0.2) * (r / 0.2)));
+        float gran = 0.92 + wgNoise(vec3(vUv * 60.0, uTime * 0.3)) * 0.1;
+        vec3 c = uCol * disc * (0.55 + 0.45 * limb) * gran * 9.0;
+        float ang = atan(vUv.y, vUv.x);
+        float rays = pow(abs(cos(ang * 6.0 + uTime * 0.05)), 40.0) * 0.6 + pow(abs(cos(ang * 4.0 - 0.4)), 60.0) * 0.4;
+        c += uCol * (exp(-r * 7.0) * 1.6 + exp(-r * 2.6) * 0.35 + rays * exp(-r * 4.5) * 0.9);
+        gl_FragColor = vec4(c * uVis * smoothstep(1.0, 0.7, r), 1.0);
+      }`,
+  });
+  const sun = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), sunMat);
+  sun.renderOrder = 1;
+  sun.frustumCulled = false;
   group.add(sun);
+  // an invisible ball to grab it by
+  const sunGrab = new THREE.Mesh(new THREE.SphereGeometry(2.4, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
+  sun.add(sunGrab);
 
-  // --- clouds ---
-  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xf7f4ee, roughness: 1, metalness: 0, emissive: 0xa9a49a, emissiveIntensity: 0.4 });
-  const rainMat = new THREE.MeshBasicMaterial({ color: 0xbfe0ee, transparent: true, opacity: 0.65 });
-  const rainGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.7, 4);
-  const clouds = [];
-  let seed = 5;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // ---- moon: lit by the sun's direction for its phase ----
+  const moonMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uPhase: { value: 0.35 }, uVis: { value: 0 }, uHumid: U.humidity },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); mv.xy += position.xy; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: /* glsl */ `uniform float uPhase, uVis, uHumid; varying vec2 vUv; ${NOISE_GLSL}
+      ${'' /* voronoi craters */}
+      float crater(vec2 p) {
+        vec2 n = floor(p), f = fract(p); float best = 0.0;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+          vec2 g = vec2(float(i), float(j));
+          vec2 o = vec2(wgHash2(n + g), wgHash2(n + g + 5.1));
+          float r = 0.15 + wgHash2(n + g + 9.3) * 0.25;
+          float d = length(g + o - f);
+          best += smoothstep(r, r * 0.7, d) * 0.5 - smoothstep(r * 1.15, r, d) * smoothstep(r * 0.9, r * 1.1, d) * 0.4;
+        }
+        return best;
+      }
+      void main() {
+        float r = length(vUv) / 0.42;
+        vec3 halo = vec3(0.75, 0.82, 1.0) * (exp(-max(0.0, r - 1.0) * 3.0) * 0.28 + exp(-max(0.0, r - 1.0) * 0.9) * 0.12 * (0.5 + uHumid));
+        if (r > 1.0) { gl_FragColor = vec4(halo * uVis, (halo.b) * uVis); return; }
+        vec3 n = vec3(vUv / 0.42, sqrt(1.0 - r * r));
+        vec2 sp = n.xy * 3.0;
+        float maria = smoothstep(0.45, 0.6, wgFbm2(sp * 0.9 + 3.0));
+        float cr = crater(sp * 2.6) + crater(sp * 6.0 + 2.0) * 0.5;
+        vec3 alb = mix(vec3(0.82, 0.8, 0.76), vec3(0.5, 0.5, 0.52), maria * 0.7) * (0.9 + cr * 0.25);
+        // phase: the sun's light comes in from the side
+        float ph = uPhase * 6.2831853;
+        vec3 L = normalize(vec3(sin(ph), 0.0, -cos(ph)));
+        float lit = smoothstep(-0.05, 0.12, dot(n, L));
+        vec3 c = alb * (lit * 1.6 + 0.045);   // a whisper of earthshine on the dark side
+        gl_FragColor = vec4((c + halo * 0.4) * uVis, uVis);
+      }`,
+  });
+  const moon = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), moonMat);
+  moon.renderOrder = 1;
+  moon.frustumCulled = false;
+  group.add(moon);
+  const moonGrab = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
+  moon.add(moonGrab);
 
-  function makeCloud(x, y, z, scale = 1) {
-    const g = new THREE.Group();
-    const n = 3 + Math.floor(rnd() * 3);
-    for (let k = 0; k < n; k++) {
-      const b = new THREE.Mesh(blobGeometry(1 + rnd() * 0.8, k * 3 + scale * 7), cloudMat.clone());
-      b.position.set(k * 1.5 - n * 0.75 + rnd() * 0.4, rnd() * 0.5, rnd() * 0.8 - 0.4);
-      b.scale.y = 0.72;
-      g.add(b);
-    }
-    g.position.set(x, y, z);
-    g.scale.setScalar(scale);
-    const rain = new THREE.InstancedMesh(rainGeo, rainMat, 90);
-    const drops = [];
-    for (let i = 0; i < 90; i++) drops.push({ t: rnd(), ox: (rnd() - 0.5) * 3.4, oz: (rnd() - 0.5) * 2.2, sp: 0.8 + rnd() * 0.5 });
-    rain.visible = false;
-    g.add(rain);
-    group.add(g);
-    const c = {
-      group: g, rain, drops, scale,
-      vel: new THREE.Vector3((rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 0.5),
-      wet: 0, raining: 0, grabbed: false, still: 0, grow: false,
-    };
-    clouds.push(c);
-    return c;
+  // ---- stars: points in the upper case that twinkle ----
+  const SR = rng(31);
+  const N = 900;
+  const sp = new Float32Array(N * 3), ss = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    sp.set([(SR() * 2 - 1) * (CASE.X - 1), 18 + SR() * (CASE.TOP - 19), -CASE.Z + 0.6 + SR() * SR() * CASE.Z * 1.2], i * 3);
+    ss[i] = SR();
   }
-  makeCloud(-6, 12.5, -2, 1.15);
-  makeCloud(4, 13.5, 2, 0.95);
-  makeCloud(9, 12, -5, 0.8);
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  starGeo.setAttribute('aSeed', new THREE.BufferAttribute(ss, 1));
+  const starMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uTime: U.time, uNight: U.night, uCloud: U.cloudCover, uPR: { value: R.renderer.getPixelRatio() } },
+    vertexShader: `attribute float aSeed; uniform float uTime, uPR; varying float vB;
+      void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+        float tw = 0.6 + 0.4 * sin(uTime * (1.5 + aSeed * 3.0) + aSeed * 40.0);
+        vB = (0.35 + pow(aSeed, 6.0) * 3.0) * tw;
+        gl_PointSize = (1.2 + pow(aSeed, 8.0) * 4.0) * uPR * (110.0 / -mv.z); }`,
+    fragmentShader: `uniform float uNight, uCloud; varying float vB;
+      void main() { vec2 q = gl_PointCoord - 0.5; float d = length(q);
+        float a = smoothstep(0.5, 0.15, d) * 0.9 + (smoothstep(0.05, 0.0, abs(q.x)) + smoothstep(0.05, 0.0, abs(q.y))) * smoothstep(0.5, 0.1, d) * 0.35;
+        gl_FragColor = vec4(vec3(1.0, 0.97, 0.9) * vB * a * uNight * (1.0 - uCloud * 0.7), 1.0); }`,
+  });
+  const stars = new THREE.Points(starGeo, starMat);
+  stars.frustumCulled = false;
+  group.add(stars);
 
-  // --- wind gusts: instanced streaks swept across the land ---
-  const gustMat = new THREE.MeshBasicMaterial({ color: 0xe8f0f2, transparent: true, opacity: 0.4, depthWrite: false });
-  const gusts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 4), gustMat, 60);
-  gusts.visible = false;
-  group.add(gusts);
-  const gustState = { t: 1, dir: new THREE.Vector3(1, 0, 0) };
-
-  // --- valley mist sprites ---
-  const mistCv = document.createElement('canvas');
-  mistCv.width = mistCv.height = 64;
-  const mg = mistCv.getContext('2d');
-  const mgrad = mg.createRadialGradient(32, 32, 0, 32, 32, 32);
-  mgrad.addColorStop(0, 'rgba(238,244,244,0.55)');
-  mgrad.addColorStop(1, 'rgba(238,244,244,0)');
-  mg.fillStyle = mgrad; mg.fillRect(0, 0, 64, 64);
-  const mistTex = new THREE.CanvasTexture(mistCv);
-  const mists = [];
-  for (let i = 0; i < 26; i++) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, transparent: true, depthWrite: false, opacity: 0 }));
-    s.scale.setScalar(5 + rnd() * 4);
-    s.position.set((rnd() - 0.5) * 30, 2 + rnd() * 3, (rnd() - 0.5) * 30);
-    s.userData.life = 0;
-    group.add(s);
-    mists.push(s);
+  // ---- aurora: three folding curtains under the lid ----
+  const auroraMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uTime: U.time, uAmt: U.aurora },
+    vertexShader: `uniform float uTime; varying vec2 vUv; varying float vK;
+      void main() { vUv = uv; vec3 p = position; p.z += sin(p.x * 0.18 + uTime * 0.25) * 2.2 + sin(p.x * 0.05 - uTime * 0.1) * 3.0; vK = p.z;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+    fragmentShader: /* glsl */ `uniform float uTime, uAmt; varying vec2 vUv; varying float vK; ${NOISE_GLSL}
+      void main() {
+        float rays = wgNoise2(vec2(vUv.x * 60.0 + vK * 0.3, uTime * 0.25)) * 0.6 + wgNoise2(vec2(vUv.x * 160.0, uTime * 0.6)) * 0.4;
+        float base = smoothstep(0.0, 0.15, vUv.y) * smoothstep(1.0, 0.35, vUv.y);
+        float hang = smoothstep(0.2, 0.8, wgNoise2(vec2(vUv.x * 4.0 - uTime * 0.05, 1.0)));
+        vec3 c = mix(vec3(0.15, 1.0, 0.55), vec3(0.65, 0.3, 1.0), smoothstep(0.45, 0.95, vUv.y));
+        gl_FragColor = vec4(c * rays * base * hang * uAmt * 1.4, 1.0);
+      }`,
+  });
+  const aurora = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(CASE.X * 1.7, 7, 120, 1), auroraMat);
+    m.position.set((i - 1) * 3, CASE.TOP - 6 - i * 0.8, -CASE.Z * 0.55 + i * 3.5);
+    aurora.add(m);
   }
+  group.add(aurora);
 
-  // --- lightning ---
-  const boltMat = new THREE.LineBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: 0 });
-  const boltGeo = new THREE.BufferGeometry();
-  boltGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(24), 3));
-  const bolt = new THREE.LineSegments(boltGeo, boltMat);
-  group.add(bolt);
-  let flash = 0;
+  // ---- rainbow: an arc that faces the camera, opposite the sun ----
+  const bowMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uAmt: U.rainbow },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv * 2.0 - vec2(1.0, 0.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uAmt; varying vec2 vUv;
+      vec3 spectrum(float t) { return clamp(vec3(abs(t * 6.0 - 3.0) - 1.0, 2.0 - abs(t * 6.0 - 2.0), 2.0 - abs(t * 6.0 - 4.0)), 0.0, 1.0); }
+      void main() {
+        float r = length(vUv);
+        float p = (r - 0.78) / 0.08;           // primary bow, red outside
+        float s = (r - 0.97) / 0.06;           // secondary bow, reversed and fainter
+        vec3 c = vec3(0.0);
+        if (p > 0.0 && p < 1.0) c += spectrum(1.0 - p) * sin(p * 3.14159) * 0.9;
+        if (s > 0.0 && s < 1.0) c += spectrum(s) * sin(s * 3.14159) * 0.35;
+        c += vec3(0.08) * smoothstep(0.78, 0.6, r) * step(0.0, vUv.y); // brighter inside the bow
+        c *= smoothstep(0.0, 0.25, vUv.y);
+        gl_FragColor = vec4(c * uAmt * 0.55, 1.0);
+      }`,
+  });
+  const rainbow = new THREE.Mesh(new THREE.PlaneGeometry(56, 28), bowMat);
+  rainbow.position.set(0, 2, -6);
+  rainbow.frustumCulled = false;
+  group.add(rainbow);
 
-  const dummy = new THREE.Object3D();
+  // ---- the light rig, per time of day ----
+  const C = {
+    noonSun: new THREE.Color(1.0, 0.96, 0.88), goldSun: new THREE.Color(1.0, 0.62, 0.32), moon: new THREE.Color(0.55, 0.65, 0.95),
+    dayTop: new THREE.Color(0.36, 0.56, 0.8), dayHor: new THREE.Color(0.78, 0.84, 0.86),
+    goldTop: new THREE.Color(0.42, 0.42, 0.6), goldHor: new THREE.Color(1.0, 0.66, 0.42),
+    nightTop: new THREE.Color(0.02, 0.03, 0.07), nightHor: new THREE.Color(0.06, 0.08, 0.14),
+    stormTop: new THREE.Color(0.22, 0.24, 0.27), stormHor: new THREE.Color(0.38, 0.4, 0.42),
+  };
+  const tmp = new THREE.Vector3(), sunPos = new THREE.Vector3(), moonPos = new THREE.Vector3();
+  let bakeTimer = 0, lastBake = -1;
 
   return {
-    group, clouds, sun, mists,
-    get flash() { return flash; },
-    get raining() { return clouds.filter((c) => c.raining > 0.3).length; },
-    get storm() { return clouds.filter((c) => c.wet > 0.85).length; },
-    sunAt(elev, azim, radius = 16) {
-      sun.position.set(Math.cos(azim) * radius * Math.cos(elev), Math.max(0.6, Math.sin(elev) * radius), Math.sin(azim) * radius * Math.cos(elev) * 0.4 - 4);
-      return sun.position;
-    },
-    condenseAt(x, y, z) {
-      if (clouds.length >= 8) {
-        const old = clouds.shift();
-        old.group.parent.remove(old.group);
+    group, sun, moon, sunGrab, moonGrab, stars, aurora, rainbow,
+    sunPos, moonPos,
+    update(dt, state, camera) {
+      const t = state.time;
+      bodyAt(t, sunPos);
+      bodyAt((t + 0.5) % 1, moonPos);
+      sun.position.copy(sunPos);
+      moon.position.copy(moonPos);
+      const elev = Math.sin((t - 0.25) * Math.PI * 2);          // -1..1
+      const day = smooth(elev, -0.08, 0.25);
+      const gold = smooth(elev, -0.05, 0.08) * (1 - smooth(elev, 0.12, 0.42));
+      const moonUp = smooth(-elev, -0.05, 0.2);
+      const storm = state.storm, cover = state.cloudCover;
+      sunMat.uniforms.uVis.value = smooth(elev, -0.12, 0.02);
+      moonMat.uniforms.uVis.value = smooth(-elev, -0.12, 0.05);
+      moonMat.uniforms.uPhase.value = state.moonPhase;
+      U.night.value = 1 - smooth(elev, -0.25, 0.02);
+      U.sunAmount.value = THREE.MathUtils.clamp(day * (1 - cover * 0.45 - storm * 0.35) + moonUp * 0.12, 0.05, 1);
+
+      // key light: the sun by day, the moon by night
+      const L = R.sun;
+      if (elev > -0.04) {
+        L.position.copy(sunPos).sub(tmp.set(0, 0, 0)).normalize().multiplyScalar(110);
+        L.color.copy(lerpC(C.noonSun, C.goldSun, gold));
+        L.intensity = (0.4 + 3.4 * Math.sqrt(Math.max(0, elev + 0.04))) * (1 - cover * 0.55) * (1 - storm * 0.5);
+      } else {
+        L.position.copy(moonPos).normalize().multiplyScalar(110);
+        L.color.copy(C.moon);
+        L.intensity = 1.25 * moonUp * (1 - cover * 0.6) * (0.55 + 0.45 * Math.abs(Math.cos(state.moonPhase * Math.PI * 2)));
       }
-      const c = makeCloud(x, y, z, 0.7 + rnd() * 0.5);
-      c.group.scale.setScalar(0.01);
-      c.grow = true;
-      return c;
-    },
-    gust(dirX, dirZ) {
-      gustState.t = 0;
-      gustState.dir.set(dirX, 0, dirZ).normalize();
-      gusts.visible = true;
-      for (const c of clouds) c.vel.addScaledVector(gustState.dir, 1.6);
-    },
-    clearMistAt(x, z, r = 7) {
-      for (const s of mists) {
-        if (s.userData.life > 0 && Math.hypot(s.position.x - x, s.position.z - z) < r) s.userData.life = 0;
+      L.intensity += state.flash * 2.5;
+      shared.uniforms.sunDir.value.copy(L.position).normalize();
+      shared.uniforms.sunCol.value.copy(L.color);
+
+      // sky colours: reflection in water, fill light, the baked sky light
+      const top = lerpC(C.nightTop, lerpC(C.dayTop, C.goldTop, gold), day).lerp(C.stormTop, storm * 0.7 * day);
+      const hor = lerpC(C.nightHor, lerpC(C.dayHor, C.goldHor, gold), day).lerp(C.stormHor, storm * 0.7 * day);
+      U.skyTop.value.copy(top); U.skyHorizon.value.copy(hor);
+      R.hemi.color.copy(top).lerp(hor, 0.4);
+      R.hemi.groundColor.setRGB(0.25, 0.2, 0.15).multiplyScalar(0.3 + day * 0.7);
+      R.hemi.intensity = 0.12 + day * 0.14 + U.night.value * 0.22;
+      R.envMat.uniforms.uTop.value.copy(top);
+      R.envMat.uniforms.uHorizon.value.copy(hor);
+      R.envMat.uniforms.uSunDir.value.copy(shared.uniforms.sunDir.value);
+      R.envMat.uniforms.uSunCol.value.copy(L.color).multiplyScalar(elev > 0 ? 1 : 0.2);
+      bakeTimer += dt;
+      const key = Math.round(t * 200) + Math.round(storm * 10) * 1000;
+      if (bakeTimer > 0.4 && key !== lastBake) { R.bakeSky(); bakeTimer = 0; lastBake = key; }
+      R.scene.environmentIntensity = 0.12 + day * 0.28;
+      // exposure opens up at night and at golden hour, like the eye does
+      R.renderer.toneMappingExposure = 0.95 + U.night.value * 0.55 + gold * 0.15;
+      R.bloom.strength = 0.3 + U.night.value * 0.25 + state.flash * 0.3;
+
+      // the aurora and the rainbow
+      U.aurora.value += ((state.auroraOn ? 1 : 0) - U.aurora.value) * Math.min(1, dt * 0.4);
+      aurora.visible = U.aurora.value > 0.01;
+      U.rainbow.value += ((state.rainbowOn ? 1 : 0) - U.rainbow.value) * Math.min(1, dt * 0.5);
+      rainbow.visible = U.rainbow.value > 0.01;
+      if (rainbow.visible) {
+        // stand opposite the sun, facing the camera
+        rainbow.position.set(-sunPos.x * 0.35, 1.5, -CASE.Z * 0.4);
+        rainbow.quaternion.copy(camera.quaternion);
       }
-    },
-    mistAt(x, z) {
-      const s = mists.find((m) => m.userData.life <= 0);
-      if (!s) return;
-      s.userData.life = 14;
-      s.position.set(x + (rnd() - 0.5) * 3, 0.8 + rnd() * 1.8, z + (rnd() - 0.5) * 3);
-    },
-    strike(from) {
-      const p = boltGeo.attributes.position;
-      let x = from.x, y = from.y, z = from.z;
-      for (let i = 0; i < 8; i++) {
-        const nx = x + (rnd() - 0.5) * 1.6, ny = y - (from.y - 0.4) / 8, nz = z + (rnd() - 0.5) * 1.2;
-        p.setXYZ(i * 2, x, y, z); p.setXYZ(i * 2 + 1, nx, ny, nz);
-        x = nx; y = ny; z = nz;
-      }
-      p.needsUpdate = true;
-      boltMat.opacity = 1;
-      flash = 1;
-    },
-    update(dt, time, windDir) {
-      flash = Math.max(0, flash - dt * 3);
-      boltMat.opacity = Math.max(0, boltMat.opacity - dt * 4);
-      for (const c of clouds) {
-        if (c.grow) {
-          const s = c.group.scale.x + dt * 1.4;
-          c.group.scale.setScalar(Math.min(c.scale, s));
-          if (s >= c.scale) c.grow = false;
-        }
-        if (!c.grabbed) {
-          c.vel.x += (windDir.x * 0.12 - c.vel.x * 0.25) * dt;
-          c.vel.z += (windDir.z * 0.12 - c.vel.z * 0.25) * dt;
-          c.group.position.addScaledVector(c.vel, dt);
-          c.group.position.y += Math.sin(time * 0.6 + c.scale * 9) * 0.002;
-          const lim = BOX.w / 2 - 3;
-          if (c.group.position.x > lim) c.group.position.x = -lim;
-          if (c.group.position.x < -lim) c.group.position.x = lim;
-          const limz = BOX.d / 2 - 3;
-          if (c.group.position.z > limz) c.group.position.z = -limz;
-          if (c.group.position.z < -limz) c.group.position.z = limz;
-          c.group.position.y = THREE.MathUtils.clamp(c.group.position.y, 9, BOX.h - 1.5);
-        }
-        // squeeze: held still, the cloud darkens and rains
-        c.raining = THREE.MathUtils.clamp(c.raining + (c.wet > 0.35 ? dt * 0.8 : -dt * 0.5), 0, 1);
-        for (const b of c.group.children) {
-          if (b.isMesh) b.material.color.setRGB(0.97 - c.raining * 0.35, 0.96 - c.raining * 0.32, 0.93 - c.raining * 0.26);
-        }
-        if (c.raining > 0.05) {
-          c.rain.visible = true;
-          const gy = c.group.position.y - 0.6;
-          for (let i = 0; i < 90; i++) {
-            const d = c.drops[i];
-            d.t += dt * d.sp * 1.6;
-            if (d.t > 1) d.t -= 1;
-            dummy.position.set(c.group.position.x + d.ox * c.scale, gy - d.t * (gy - 0.4), c.group.position.z + d.oz * c.scale);
-            dummy.scale.set(1, 1 + d.t, 1);
-            dummy.updateMatrix();
-            c.rain.setMatrixAt(i, dummy.matrix);
-          }
-          c.rain.instanceMatrix.needsUpdate = true;
-        } else c.rain.visible = false;
-      }
-      // gust streaks
-      if (gustState.t < 1) {
-        gustState.t = Math.min(1, gustState.t + dt * 0.8);
-        for (let i = 0; i < 60; i++) {
-          const a = (i / 60) * 6.28;
-          const along = gustState.t * 30 - (i % 12) * 1.4;
-          dummy.position.set(
-            gustState.dir.x * (along - 15) + Math.cos(a) * 2.2,
-            1.5 + (i % 7) * 0.5,
-            gustState.dir.z * (along - 15) + Math.sin(a) * 2.2
-          );
-          dummy.rotation.set(0, 0, Math.atan2(gustState.dir.x, gustState.dir.z) + 1.57);
-          dummy.scale.setScalar(0.7 + (i % 5) * 0.2);
-          dummy.updateMatrix();
-          gusts.setMatrixAt(i, dummy.matrix);
-        }
-        gusts.instanceMatrix.needsUpdate = true;
-        gustMat.opacity = 0.4 * (1 - gustState.t);
-        if (gustState.t >= 1) gusts.visible = false;
-      }
-      // mist fades
-      for (const s of mists) {
-        if (s.userData.life > 0) {
-          s.userData.life -= dt;
-          s.material.opacity = Math.min(0.5, s.userData.life * 0.12);
-          s.position.x += dt * 0.2;
-        } else s.material.opacity = 0;
-      }
+      return { elev, day, gold, moonUp };
     },
   };
 }

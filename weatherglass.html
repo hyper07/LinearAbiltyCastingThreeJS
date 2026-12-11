@@ -3,102 +3,137 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#171310" />
+<meta name="theme-color" content="#0c0a09" />
 <title>Pocket Weather — a little island and its sky</title>
-<!-- This platform's rebuild of a Claude artifact (claude.ai/artifact/3bhygX763cPdpcHQYmfrPk,
-     "Weatherglass"): a miniature living landscape sealed in a brass-and-glass
-     terrarium — grab and fling clouds, hold still to squeeze rain, shake for
-     lightning, drag the sun, sweep wind across the land, condense new clouds,
-     brush mist into the valley, wipe the condensation off the glass, and let
-     the clock and the seasons turn. Rebuilt as src/shared/weatherglass/
-     (terrain / glasshouse / sky / audio / ui / game); the verbatim copy of the
-     artifact lives on in git history. -->
+<!-- Pocket Weather: a miniature living landscape in a glass case. Grab and
+     fling clouds, hold one still to wring out rain, shake it for a storm,
+     drag the sun or the moon to turn the hour, sweep wind across the land,
+     condense new clouds, brush mist into the valleys, wipe the glass, and
+     turn the seasons. Code: src/shared/weatherglass/. -->
 <style>
   :root {
-    --room: #171310; --ink: #f4efe6; --ink-dim: rgba(244, 239, 230, 0.62);
-    --glass: rgba(22, 24, 26, 0.55); --edge: rgba(255, 255, 255, 0.14);
-    --accent: #ffd98a;
+    --ink: #f3ede2; --ink-2: rgba(243, 237, 226, 0.7); --ink-3: rgba(243, 237, 226, 0.42);
+    --panel: rgba(20, 18, 16, 0.5); --edge: rgba(255, 240, 210, 0.13); --brass: #e3bf7a; --brass-2: rgba(227, 191, 122, 0.22);
+    --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+    --sans: ui-sans-serif, -apple-system, 'Segoe UI', Roboto, sans-serif;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--room); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; overflow: hidden; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0a09; color: var(--ink); font: 13px/1.4 var(--sans); -webkit-user-select: none; user-select: none; }
   canvas { display: block; touch-action: none; outline: none; }
-  #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 2; background: radial-gradient(ellipse at 50% 42%, transparent 46%, rgba(10, 8, 6, 0.55) 100%); }
-  header { position: fixed; top: 14px; left: 16px; letter-spacing: 0.14em; font-size: 11px; color: var(--ink-dim); text-transform: uppercase; z-index: 3; }
-  header b { color: var(--ink); font-weight: 700; font-family: 'Nunito Variable', system-ui, sans-serif; letter-spacing: 0.02em; font-size: 16px; text-transform: none; }
-  #badge { position: fixed; top: 14px; right: 16px; font-size: 11px; color: var(--ink-dim); background: var(--glass); border: 1px solid var(--edge); border-radius: 999px; padding: 5px 12px; letter-spacing: 0.08em; z-index: 3; backdrop-filter: blur(6px); }
-  #icons { position: fixed; top: 48px; right: 16px; display: flex; gap: 8px; z-index: 3; }
-  #icons button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); cursor: pointer; font-size: 14px; backdrop-filter: blur(6px); }
-  #icons button.off { opacity: 0.4; }
-  #clock { position: fixed; left: 16px; bottom: 16px; z-index: 3; background: var(--glass); border: 1px solid var(--edge); border-radius: 16px; padding: 10px 16px; backdrop-filter: blur(8px); display: flex; align-items: center; gap: 12px; }
-  #clock-time { font: 800 20px/1 'Nunito Variable', system-ui, sans-serif; letter-spacing: 0.04em; }
-  #clock svg { width: 74px; height: 26px; }
-  #dial { position: fixed; right: 16px; bottom: 16px; z-index: 3; background: var(--glass); border: 1px solid var(--edge); border-radius: 16px; padding: 10px 16px; backdrop-filter: blur(8px); text-align: right; }
-  #dial-temp { font: 800 20px/1 'Nunito Variable', system-ui, sans-serif; color: var(--accent); }
-  #dial-cond { font-size: 11px; color: var(--ink-dim); }
-  #dial-season { font: 700 11px/1 'Nunito Variable', system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); margin-top: 4px; }
-  #dial-dots { display: flex; gap: 5px; justify-content: flex-end; margin-top: 5px; }
-  #dial-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(244, 239, 230, 0.22); }
-  #dial-dots i.on { background: var(--accent); }
-  #dock { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 6px; z-index: 3; background: var(--glass); border: 1px solid var(--edge); border-radius: 999px; padding: 6px; backdrop-filter: blur(8px); }
-  #dock .tool { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 62px; border: none; border-radius: 999px; background: transparent; color: var(--ink-dim); cursor: pointer; padding: 7px 10px; }
-  #dock .tool .tool-label { font: 700 12px/1 'Nunito Variable', system-ui, sans-serif; }
-  #dock .tool .tool-key { font-size: 9px; opacity: 0.6; }
-  #dock .tool.on { background: rgba(255, 217, 138, 0.16); color: var(--accent); }
-  #hint-pill { position: fixed; left: 50%; bottom: 78px; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 10px; background: var(--glass); border: 1px solid var(--edge); border-radius: 999px; padding: 8px 16px; backdrop-filter: blur(8px); font-size: 12px; color: var(--ink); white-space: nowrap; transition: opacity 0.4s; }
-  #hint-pill.hidden { opacity: 0; }
-  #hint-pill.flash { animation: pulse 0.5s; }
-  @keyframes pulse { 50% { border-color: var(--accent); } }
-  #hint-dots { display: flex; gap: 4px; }
-  #hint-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(244, 239, 230, 0.25); }
-  #intro { position: fixed; inset: 0; display: grid; place-items: center; z-index: 6; background: radial-gradient(ellipse at 50% 45%, #241d16, #0d0b09 75%); transition: opacity 0.9s, visibility 0.9s; }
-  #intro.gone { opacity: 0; visibility: hidden; pointer-events: none; }
-  #intro .panel { text-align: center; }
-  #intro h1 { margin: 0 0 6px; font: 900 40px/1.1 'Nunito Variable', system-ui, sans-serif; color: var(--accent); letter-spacing: 0.01em; }
-  #intro p { margin: 0; color: var(--ink-dim); font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase; }
-  #status { position: fixed; inset: 0; display: grid; place-items: center; background: var(--room); z-index: 7; transition: opacity 0.6s; pointer-events: none; }
+  .panel { background: var(--panel); border: 1px solid var(--edge); border-radius: 18px; backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+  button { font: inherit; color: inherit; }
+  header { position: fixed; top: 16px; left: 20px; z-index: 3; }
+  header b { font: 400 22px/1 var(--serif); letter-spacing: 0.06em; }
+  header span { display: block; margin-top: 4px; font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-3); }
+  #readout { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 3; padding: 8px 16px; display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+  #readout b { color: var(--ink); font-weight: 600; }
+  #readout .sep { width: 1px; height: 14px; background: var(--edge); }
+  #actions { position: fixed; top: 14px; right: 16px; z-index: 3; display: flex; gap: 6px; padding: 5px; }
+  #actions button { height: 32px; min-width: 32px; padding: 0 11px; border-radius: 999px; border: 0; background: transparent; cursor: pointer; color: var(--ink-2); font-size: 12px; }
+  #actions button:hover { background: rgba(255, 255, 255, 0.07); color: var(--ink); }
+  #actions button.off { opacity: 0.45; }
+  #badge { position: fixed; bottom: 4px; right: 10px; z-index: 3; font-size: 10px; color: var(--ink-3); letter-spacing: 0.06em; }
+  /* time */
+  #time { position: fixed; left: 16px; bottom: 16px; z-index: 3; padding: 12px 16px 10px; width: 232px; }
+  #time .row { display: flex; align-items: center; gap: 10px; }
+  #play { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--edge); background: rgba(255, 255, 255, 0.05); cursor: pointer; display: grid; place-items: center; }
+  #clock { font: 400 26px/1 var(--serif); letter-spacing: 0.03em; }
+  #phase { margin-left: auto; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3); }
+  #arc { width: 100%; height: 46px; margin-top: 6px; cursor: pointer; touch-action: none; }
+  /* climate */
+  #climate { position: fixed; right: 16px; bottom: 16px; z-index: 3; padding: 12px 14px; display: flex; gap: 12px; align-items: center; }
+  #thermo { width: 18px; height: 96px; border-radius: 9px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--edge); position: relative; cursor: ns-resize; touch-action: none; }
+  #thermo i { position: absolute; left: 4px; right: 4px; bottom: 4px; border-radius: 5px; background: linear-gradient(#ff8a6a, #e2553a); }
+  #thermo em { position: absolute; left: -3px; right: -3px; height: 2px; background: var(--brass); }
+  #temps { min-width: 92px; }
+  #temp { font: 400 30px/1 var(--serif); }
+  #cond { font-size: 11px; color: var(--ink-2); margin-top: 3px; max-width: 120px; }
+  #season { width: 104px; height: 104px; cursor: grab; touch-action: none; }
+  #season text { font: 400 13px var(--serif); fill: var(--ink); }
+  #season .glyph { font-size: 13px; cursor: pointer; fill: var(--ink-2); }
+  /* dock */
+  #dock { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 3; display: flex; gap: 4px; padding: 6px; border-radius: 999px; }
+  #dock button { width: 58px; height: 52px; border-radius: 26px; border: 1px solid transparent; background: transparent; cursor: pointer; color: var(--ink-2); display: grid; place-items: center; gap: 2px; padding: 6px 0 5px; }
+  #dock button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  #dock button small { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75; }
+  #dock button.on { color: var(--brass); background: var(--brass-2); border-color: rgba(227, 191, 122, 0.4); }
+  #dock button:hover:not(.on) { background: rgba(255, 255, 255, 0.06); }
+  /* coach */
+  #coach { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%); z-index: 3; padding: 9px 10px 9px 16px; display: flex; align-items: center; gap: 12px; transition: opacity 0.4s, transform 0.4s; }
+  #coach.hide { opacity: 0; pointer-events: none; transform: translate(-50%, 8px); }
+  #coach-text { font: 400 15px/1.2 var(--serif); }
+  #coach-dots { display: flex; gap: 4px; margin-top: 5px; }
+  #coach-dots i { width: 14px; height: 3px; border-radius: 2px; background: var(--ink-3); }
+  #coach-dots i.done { background: var(--brass); }
+  #coach button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--edge); background: transparent; cursor: pointer; color: var(--ink-2); }
+  body.bare #readout, body.bare #actions, body.bare #time, body.bare #climate, body.bare #dock, body.bare #coach, body.bare header { opacity: 0; pointer-events: none; }
+  body.bare #show-ui { display: block; }
+  #credits { position: fixed; top: 62px; right: 16px; z-index: 5; padding: 14px 18px; max-width: 320px; font-size: 12px; color: var(--ink-2); }
+  #credits b { font: 400 16px var(--serif); color: var(--ink); }
+  #credits a { color: var(--brass); }
+  #credits button { border: 1px solid var(--edge); background: transparent; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+  #show-ui { display: none; position: fixed; top: 14px; right: 16px; z-index: 4; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--edge); background: var(--panel); cursor: pointer; font-size: 11px; color: var(--ink-2); }
+  #readout, #actions, #time, #climate, #dock, header { transition: opacity 0.4s; }
+  #status { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 45%, #201a14, #0a0807 75%); z-index: 7; transition: opacity 1.2s ease 0.2s; pointer-events: none; }
   #status.done { opacity: 0; }
-  #status .text { color: var(--ink-dim); letter-spacing: 0.12em; text-transform: uppercase; font-size: 12px; }
-  body.bare header, body.bare #badge, body.bare #icons, body.bare #clock, body.bare #dial, body.bare #dock, body.bare #hint-pill { opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  #status .title { font: 400 34px/1 var(--serif); letter-spacing: 0.08em; text-align: center; }
+  #status .sub { margin-top: 12px; font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-3); text-align: center; animation: breathe 1.8s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: 0.35; } }
+  @media (max-width: 860px), (max-height: 520px) { #readout { display: none; } #climate { bottom: 84px; } #time { bottom: 84px; width: 200px; } }
 </style>
 </head>
 <body>
-<main><canvas tabindex="0" aria-label="A miniature living landscape sealed in a glass box. Drag the background to orbit, the wheel to zoom. 1 hand, 2 wind, 3 cloud, 4 fog, 5 wipe. U hides the controls, M for sound, R resets the weather."></canvas></main>
-<div id="vignette" aria-hidden="true"></div>
-<header><b>Pocket Weather</b> / a little island and its sky</header>
-<div id="badge">filling the sky…</div>
-<div id="icons">
-  <button id="sound" aria-label="Sound on / off" title="Sound (M)">♪</button>
-  <button id="fullscreen" aria-label="Fullscreen" title="Fullscreen">⛶</button>
-  <button id="hide-ui" aria-label="Hide controls" title="Hide controls (U)">◌</button>
+<main><canvas tabindex="0" aria-label="A miniature landscape in a glass case. Drag empty space to look around, scroll to zoom. Tools: 1 hand, 2 wind, 3 cloud, 4 fog, 5 wipe. U hides the controls, M for sound, R resets, Space pauses the clock."></canvas></main>
+<header><b>Pocket Weather</b><span>a little island and its sky</span></header>
+<div id="readout" class="panel">
+  <span>humidity <b id="r-hum">50%</b></span><span class="sep"></span>
+  <span>wind <b id="r-wind">light air</b></span><span class="sep"></span>
+  <span><b id="r-prec">dry</b></span>
 </div>
-<div id="clock">
-  <span id="clock-time">15:14</span>
-  <svg viewBox="0 0 74 26" aria-hidden="true">
-    <path d="M2 24 Q 37 -14 72 24" fill="none" stroke="rgba(244,239,230,0.25)" stroke-width="2" />
-    <path id="clock-arc" d="M2 24 Q 37 -14 72 24" fill="none" stroke="#ffd98a" stroke-width="2" stroke-dasharray="100" stroke-dashoffset="40" />
+<div id="actions" class="panel">
+  <button id="clear" title="Clear the sky">Clear skies</button>
+  <button id="reset" title="Back to a calm spring afternoon (R)">Reset</button>
+  <button id="sound" title="Sound (M)">Sound</button>
+  <button id="full" title="Fullscreen">⛶</button>
+  <button id="hide" title="Hide the controls (U)">Hide</button>
+  <button id="credits-btn" title="Credits">ⓘ</button>
+</div>
+<div id="credits" class="panel" hidden><b>Credits</b><p>Deer, bears, fox, rabbits, ducks and owl: <a href="https://polyfork.dev" target="_blank" rel="noopener">polyfork</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p><p>Everything else — land, water, plants, cabin, case, weather and sound — is made in code for this page.</p><button id="credits-close">Close</button></div>
+<button id="show-ui">Show controls</button>
+<div id="time" class="panel">
+  <div class="row"><button id="play" title="Play or pause the day (Space)">❚❚</button><span id="clock">15:14</span><span id="phase">Afternoon</span></div>
+  <svg id="arc" viewBox="0 0 200 46">
+    <path d="M6 40 Q 100 -18 194 40" fill="none" stroke="rgba(243,237,226,0.18)" stroke-width="1.5" />
+    <path id="arc-day" d="M6 40 Q 100 -18 194 40" fill="none" stroke="#e3bf7a" stroke-width="1.5" stroke-dasharray="1 0" />
+    <line x1="0" y1="40" x2="200" y2="40" stroke="rgba(243,237,226,0.12)" />
+    <circle id="arc-sun" cx="100" cy="11" r="6" fill="#ffd98a" />
   </svg>
 </div>
-<div id="dial">
-  <div id="dial-temp">18°</div>
-  <div id="dial-cond">sunny</div>
-  <div id="dial-season">Spring</div>
-  <div id="dial-dots"><i class="on"></i><i></i><i></i><i></i></div>
+<div id="climate" class="panel">
+  <div id="thermo" title="Drag to make it warmer or colder; double-click to reset"><i></i><em></em></div>
+  <div id="temps"><div id="temp">18°</div><div id="cond">sunny</div></div>
+  <svg id="season" viewBox="-52 -52 104 104">
+    <circle r="40" fill="none" stroke="rgba(243,237,226,0.16)" stroke-width="7" />
+    <circle id="season-arc" r="40" fill="none" stroke="#e3bf7a" stroke-opacity="0.5" stroke-width="7" />
+    <text class="glyph" data-s="0" x="0" y="-36" text-anchor="middle" dominant-baseline="middle">✿</text>
+    <text class="glyph" data-s="1" x="37" y="1" text-anchor="middle" dominant-baseline="middle">☀</text>
+    <text class="glyph" data-s="2" x="0" y="38" text-anchor="middle" dominant-baseline="middle">❦</text>
+    <text class="glyph" data-s="3" x="-37" y="1" text-anchor="middle" dominant-baseline="middle">❄</text>
+    <circle id="season-knob" r="6.5" cx="0" cy="-40" fill="#ffe2a6" stroke="#8a6a32" />
+    <text id="season-name" x="0" y="-2" text-anchor="middle">Spring</text>
+    <text id="season-part" x="0" y="13" text-anchor="middle" style="font-size:8px;letter-spacing:2px;fill:rgba(243,237,226,0.45)">EARLY</text>
+  </svg>
 </div>
-<div id="hint-pill"><span id="hint-text"></span><span id="hint-dots"></span></div>
-<nav id="dock" aria-label="Tools"></nav>
-<section id="intro">
-  <div class="panel">
-    <h1>Pocket Weather</h1>
-    <p>Filling the sky…</p>
-  </div>
-</section>
-<div id="status" role="status"><span class="text">Filling the sky…</span></div>
+<div id="coach" class="panel hide"><div><div id="coach-text"></div><div id="coach-dots"></div></div><button id="coach-next" title="Next">›</button><button id="coach-close" title="Close">✕</button></div>
+<nav id="dock" class="panel" aria-label="Tools"></nav>
+<div id="badge"></div>
+<div id="status" role="status"><div><div class="title">Pocket Weather</div><div class="sub">Filling the sky…</div></div></div>
 <script type="module">
   import { startWeatherglass } from '/src/shared/weatherglass/game.js';
   try {
     window.weatherglass = startWeatherglass(document.querySelector('canvas'));
   } catch (error) {
-    document.querySelector('#status .text').textContent = `Unable to start: ${error.message}`;
+    document.querySelector('#status .sub').textContent = `Unable to start: ${error.message}`;
     throw error;
   }
 </script>

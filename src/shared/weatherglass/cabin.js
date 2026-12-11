@@ -1,0 +1,341 @@
+// The cabin and everything around it: log walls with notched corners and
+// round log ends, plank gables, a cedar-shingle roof that holds snow, a stone
+// chimney, a door, shuttered windows with a flower box, a porch with a
+// lantern, a chopping stump with an axe and a woodpile, a rain barrel, a
+// split-rail fence, and down at the lake a jetty with a rowboat on a rope.
+// The windows and lantern glow at dusk, at night and in storms; smoke rises
+// from the chimney and leans with the wind, thicker when it is cold.
+
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { NOISE_GLSL, rng } from './noise.js';
+import { CABIN, LAKE, heightAt } from './world.js';
+import { VORONOI_GLSL } from './terrain.js';
+
+// one material for the whole cabin; each vertex says what it is made of
+const KIND = { log: 0, plank: 1, shingle: 2, stone: 3, door: 4, frame: 5, glass: 6, metal: 7, leaf: 8, flower: 9, soot: 10, rope: 11, hull: 12, end: 13 };
+
+function tag(g, kind) {
+  g = g.index ? g.toNonIndexed() : g;
+  g.deleteAttribute('uv');
+  const n = g.attributes.position.count;
+  g.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(n).fill(kind), 1));
+  return g;
+}
+function at(g, x, y, z, ry = 0, rx = 0, rz = 0) {
+  g.rotateX(rx); g.rotateZ(rz); g.rotateY(ry); g.translate(x, y, z);
+  return g;
+}
+
+function cabinMaterial(U) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.85 });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { uGlow: U.windowGlow, uSnow: U.snow, uWet: U.wet, uTime: U.time });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aKind; varying float vKind; varying vec3 vCW; varying vec3 vCN; varying vec3 vCL;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vKind = aKind; vCL = position;
+        vCW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        vCN = normalize(mat3(modelMatrix) * objectNormal);`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        uniform float uGlow, uSnow, uWet, uTime; varying float vKind; varying vec3 vCW; varying vec3 vCN; varying vec3 vCL;
+        float gRough; vec3 gEmit;
+        ${NOISE_GLSL} ${VORONOI_GLSL}`)
+      .replace('#include <map_fragment>', `
+        vec3 P = vCL; vec3 N = normalize(vCN);
+        float k = floor(vKind + 0.5);
+        float n1 = wgNoise(vCW * 6.0), n2 = wgNoise(vCW * 22.0);
+        vec3 c = vec3(0.5); gRough = 0.85; gEmit = vec3(0.0);
+        if (k == 0.0) {        // log: bark-brown with long grain
+          float grain = wgNoise(vec3(vCW.x * 0.8 + vCW.z * 0.8, vCW.y * 30.0, 0.0) * vec3(1.0, 1.0, 1.0));
+          c = vec3(0.36, 0.23, 0.13) * (0.7 + grain * 0.35 + n2 * 0.12);
+        } else if (k == 13.0) { // log end: pale rings
+          float r = length(fract(vCW.xy * 0.0) + vCL.xy);
+          c = vec3(0.62, 0.48, 0.32) * (0.8 + sin(length(vCL.yz - floor(vCL.yz * 4.0) / 4.0) * 120.0) * 0.08 + n2 * 0.15);
+        } else if (k == 1.0) { // planks
+          c = vec3(0.4, 0.27, 0.16) * (0.75 + wgNoise(vec3(vCW.x * 9.0, vCW.y * 0.6, vCW.z * 9.0)) * 0.35);
+          c *= 0.85 + step(0.92, fract((vCW.x + vCW.z) * 3.0)) * -0.35 + 0.35 * 0.0;
+        } else if (k == 2.0) { // cedar shingles: offset rows, each its own shade
+          vec2 q = vec2(dot(vCW.xz, vec2(0.94, 0.34)) * 4.0, vCW.y * 7.0);
+          float row = floor(q.y); q.x += row * 0.5;
+          float id = wgHash2(vec2(floor(q.x), row));
+          c = mix(vec3(0.26, 0.17, 0.12), vec3(0.42, 0.3, 0.2), id) * (0.8 + n2 * 0.25);
+          float edge = smoothstep(0.08, 0.0, fract(q.y)) + smoothstep(0.05, 0.0, abs(fract(q.x) - 0.5) - 0.45);
+          c *= 1.0 - edge * 0.45;
+          c = mix(c, vec3(0.2, 0.28, 0.12), smoothstep(0.7, 0.85, wgNoise(vCW * 1.5)) * 0.4);  // moss
+          float up = smoothstep(0.3, 0.7, N.y);
+          c = mix(c, vec3(0.9, 0.93, 0.97), uSnow * up);
+        } else if (k == 3.0 || k == 10.0) { // stones in mortar
+          vec3 v = wgVoronoi(vec2(vCW.x + vCW.z, vCW.y * 1.6) * 3.2);
+          float stone = smoothstep(0.06, 0.12, v.z - v.x);
+          c = mix(vec3(0.5, 0.48, 0.44), mix(vec3(0.33, 0.32, 0.31), vec3(0.5, 0.45, 0.4), v.y) * (0.8 + n2 * 0.3), stone);
+          if (k == 10.0) c *= 0.25;
+        } else if (k == 4.0) { // the door: painted planks
+          c = vec3(0.5, 0.14, 0.09) * (0.8 + wgNoise(vec3(vCW.x * 20.0, vCW.y * 0.8, vCW.z * 20.0)) * 0.3);
+        } else if (k == 5.0) { c = vec3(0.86, 0.82, 0.72) * (0.9 + n2 * 0.1);
+        } else if (k == 6.0) { // window glass: dark by day, warm by night
+          c = vec3(0.05, 0.06, 0.07); gRough = 0.1;
+          float flick = 0.9 + 0.1 * sin(uTime * 7.0 + vCW.x * 3.0) * sin(uTime * 3.1);
+          gEmit = vec3(1.0, 0.62, 0.28) * uGlow * 2.6 * flick;
+        } else if (k == 7.0) { c = vec3(0.22, 0.22, 0.24); gRough = 0.4;
+        } else if (k == 8.0) { c = vec3(0.15, 0.3, 0.08) * (0.7 + n2 * 0.6);
+        } else if (k == 9.0) { c = mix(vec3(0.9, 0.3, 0.25), vec3(0.95, 0.85, 0.3), step(0.5, wgHash2(floor(vCW.xz * 12.0))));
+        } else if (k == 11.0) { c = vec3(0.6, 0.52, 0.38);
+        } else if (k == 12.0) { // the boat: painted hull, wooden thwarts
+          c = mix(vec3(0.2, 0.32, 0.38), vec3(0.85, 0.82, 0.75), step(0.0, vCL.y - 0.02)) * (0.85 + n2 * 0.2);
+        }
+        if (k != 2.0 && k != 6.0) c = mix(c, vec3(0.88, 0.9, 0.95), uSnow * smoothstep(0.75, 0.95, N.y) * 0.9);
+        c *= 1.0 - uWet * 0.3 * step(k, 5.0);
+        diffuseColor.rgb = c;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(gRough, 0.35, uWet * 0.6);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gEmit;');
+  };
+  return m;
+}
+
+export function createCabin(scene, shared) {
+  const U = shared.uniforms;
+  const R = rng(55);
+  const parts = [];
+  const W = 4.4, D = 3.2, LOG = 0.13, COURSES = 8, WALL = COURSES * LOG * 1.72;
+
+  // ---- log walls: alternating courses so the corners interlock ----
+  for (let i = 0; i < COURSES; i++) {
+    const y = LOG + i * LOG * 1.72;
+    const long = i % 2 === 0;
+    for (const s of [-1, 1]) {
+      const len = (long ? W : D) + 0.55;
+      const g = new THREE.CylinderGeometry(LOG, LOG, len, 9, 1, true);
+      g.rotateZ(Math.PI / 2);
+      if (!long) g.rotateY(Math.PI / 2);
+      g.translate(long ? 0 : s * W / 2, y + (long ? 0 : LOG * 0.86), long ? s * D / 2 : 0);
+      parts.push(tag(g, 0));
+      // the round cut ends at the corners
+      for (const e of [-1, 1]) {
+        const cap = new THREE.CircleGeometry(LOG * 0.98, 9);
+        if (long) at(cap, e * len / 2, y, s * D / 2, e * Math.PI / 2);
+        else at(cap, s * W / 2, y + LOG * 0.86, e * len / 2, e > 0 ? 0 : Math.PI);
+        parts.push(tag(cap, 13));
+      }
+    }
+  }
+  // chink between the logs and a floor plate
+  const inner = new THREE.BoxGeometry(W - 0.05, WALL, D - 0.05); inner.translate(0, WALL / 2 + 0.05, 0);
+  parts.push(tag(inner, 0));
+
+  // ---- gables of vertical planks, and the roof ----
+  const RISE = 1.35, OVER = 0.45;
+  for (const s of [-1, 1]) {
+    const tri = new THREE.Shape([new THREE.Vector2(-D / 2, 0), new THREE.Vector2(D / 2, 0), new THREE.Vector2(0, RISE)]);
+    const g = new THREE.ExtrudeGeometry(tri, { depth: 0.08, bevelEnabled: false });
+    at(g, s * (W / 2 - 0.04), WALL + 0.12, 0, Math.PI / 2);
+    parts.push(tag(g, 1));
+  }
+  const slope = Math.atan2(RISE, D / 2), roofLen = Math.hypot(RISE, D / 2) + OVER;
+  for (const s of [-1, 1]) {
+    const g = new THREE.BoxGeometry(W + OVER * 2 + 0.2, 0.12, roofLen);
+    g.translate(0, 0, s * roofLen / 2);
+    g.rotateX(s * slope);
+    g.translate(0, WALL + 0.15 + RISE + 0.06, 0);
+    parts.push(tag(g, 2));
+  }
+  const ridge = new THREE.CylinderGeometry(0.09, 0.09, W + OVER * 2 + 0.25, 8); ridge.rotateZ(Math.PI / 2); ridge.translate(0, WALL + 0.24 + RISE, 0);
+  parts.push(tag(ridge, 1));
+
+  // ---- stone chimney at the west gable ----
+  const chimH = WALL + RISE + 1.3;
+  const chim = new THREE.BoxGeometry(0.75, chimH, 0.85); chim.translate(-W / 2 - 0.32, chimH / 2, 0);
+  parts.push(tag(chim, 3));
+  const cap = new THREE.BoxGeometry(0.9, 0.14, 1.0); cap.translate(-W / 2 - 0.32, chimH + 0.07, 0);
+  parts.push(tag(cap, 3));
+  const flue = new THREE.BoxGeometry(0.5, 0.02, 0.6); flue.translate(-W / 2 - 0.32, chimH + 0.15, 0);
+  parts.push(tag(flue, 10));
+
+  // ---- door, windows, shutters, flower box (the front faces +z) ----
+  const F = D / 2 + LOG + 0.01;
+  const door = new THREE.BoxGeometry(0.75, 1.45, 0.06); door.translate(0.4, 0.82, F);
+  parts.push(tag(door, 4));
+  const doorFrame = new THREE.BoxGeometry(0.9, 1.58, 0.04); doorFrame.translate(0.4, 0.84, F - 0.02);
+  parts.push(tag(doorFrame, 5));
+  const knob = new THREE.SphereGeometry(0.04, 6, 4); knob.translate(0.68, 0.82, F + 0.05);
+  parts.push(tag(knob, 7));
+  const windowAt = (x, y, z, ry, shutters) => {
+    const fr = new THREE.BoxGeometry(0.78, 0.68, 0.05); at(fr, x, y, z, ry); parts.push(tag(fr, 5));
+    const gl = new THREE.PlaneGeometry(0.64, 0.54); at(gl, x + Math.sin(ry) * 0.03, y, z + Math.cos(ry) * 0.03, ry); parts.push(tag(gl, 6));
+    for (const bar of [[0.64, 0.035], [0.035, 0.54]]) {
+      const b = new THREE.BoxGeometry(bar[0], bar[1], 0.03); at(b, x + Math.sin(ry) * 0.045, y, z + Math.cos(ry) * 0.045, ry); parts.push(tag(b, 5));
+    }
+    if (shutters) for (const s of [-1, 1]) {
+      const sh = new THREE.BoxGeometry(0.32, 0.7, 0.04);
+      at(sh, x + Math.cos(ry) * s * 0.56 + Math.sin(ry) * 0.02, y, z - Math.sin(ry) * s * 0.56 + Math.cos(ry) * 0.02, ry);
+      parts.push(tag(sh, 1));
+    }
+  };
+  windowAt(-1.2, 1.05, F, 0, true);
+  windowAt(1.55, 1.05, F, 0, false);
+  windowAt(W / 2 + LOG + 0.01, 1.05, 0, Math.PI / 2, true);
+  windowAt(-0.6, 1.05, -F, Math.PI, false);
+  const fbox = new THREE.BoxGeometry(0.8, 0.16, 0.18); fbox.translate(-1.2, 0.62, F + 0.1); parts.push(tag(fbox, 1));
+  for (let i = 0; i < 7; i++) {
+    const b = new THREE.IcosahedronGeometry(0.06 + R() * 0.03, 0); b.translate(-1.5 + i * 0.1, 0.74 + R() * 0.04, F + 0.12);
+    parts.push(tag(b, i % 2 ? 8 : 9));
+  }
+
+  // ---- porch: a deck, two posts, a step, the lantern ----
+  const deck = new THREE.BoxGeometry(W + 0.4, 0.1, 1.2); deck.translate(0, 0.08, F + 0.6); parts.push(tag(deck, 1));
+  const step = new THREE.BoxGeometry(1.0, 0.08, 0.4); step.translate(0.4, -0.02, F + 1.35); parts.push(tag(step, 1));
+  for (const x of [-W / 2, W / 2]) { const p = new THREE.CylinderGeometry(0.06, 0.07, WALL + 0.1, 6); p.translate(x, (WALL + 0.1) / 2, F + 1.1); parts.push(tag(p, 0)); }
+  const lanternArm = new THREE.BoxGeometry(0.04, 0.04, 0.3); lanternArm.translate(1.0, 1.75, F + 0.15); parts.push(tag(lanternArm, 7));
+  const lantern = new THREE.CylinderGeometry(0.08, 0.1, 0.2, 6); lantern.translate(1.0, 1.6, F + 0.28); parts.push(tag(lantern, 6));
+
+  // ---- the yard: stump with an axe, woodpile, rain barrel, fence ----
+  const stump = new THREE.CylinderGeometry(0.28, 0.33, 0.42, 10); stump.translate(3.6, 0.21, 2.6); parts.push(tag(stump, 0));
+  const stumpTop = new THREE.CircleGeometry(0.28, 10); at(stumpTop, 3.6, 0.425, 2.6, 0, -Math.PI / 2); parts.push(tag(stumpTop, 13));
+  const haft = new THREE.CylinderGeometry(0.025, 0.025, 0.7, 5); at(haft, 3.65, 0.7, 2.58, 0, 0, 0.35); parts.push(tag(haft, 1));
+  const head = new THREE.BoxGeometry(0.2, 0.09, 0.04); at(head, 3.52, 1.0, 2.58, 0, 0, 0.35); parts.push(tag(head, 7));
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 6 - r; i++) {
+    const l = new THREE.CylinderGeometry(0.09, 0.09, 0.9, 7); l.rotateX(Math.PI / 2);
+    l.translate(-W / 2 - 0.9 + i * 0.19 + r * 0.095, 0.1 + r * 0.16, -D / 2 + 0.6); parts.push(tag(l, 0));
+    const e1 = new THREE.CircleGeometry(0.088, 7); at(e1, -W / 2 - 0.9 + i * 0.19 + r * 0.095, 0.1 + r * 0.16, -D / 2 + 1.06); parts.push(tag(e1, 13));
+  }
+  const barrel = new THREE.CylinderGeometry(0.26, 0.24, 0.6, 12); barrel.translate(W / 2 + 0.45, 0.3, F - 0.3); parts.push(tag(barrel, 1));
+  for (const y of [0.1, 0.5]) { const hoop = new THREE.TorusGeometry(0.265, 0.018, 4, 14); at(hoop, W / 2 + 0.45, y, F - 0.3, 0, Math.PI / 2); parts.push(tag(hoop, 7)); }
+  // split-rail fence along the yard's front
+  for (let i = 0; i < 7; i++) {
+    const x = -3.4 + i * 1.3, z = D / 2 + 2.9 + Math.sin(i) * 0.1;
+    const post = new THREE.CylinderGeometry(0.05, 0.06, 0.75, 5); post.translate(x, 0.37, z); parts.push(tag(post, 0));
+    if (i < 6) for (const y of [0.3, 0.6]) { const rail = new THREE.CylinderGeometry(0.035, 0.035, 1.35, 5); rail.rotateZ(Math.PI / 2); rail.translate(x + 0.65, y, z); parts.push(tag(rail, 0)); }
+  }
+
+  const geo = mergeGeometries(parts);
+  geo.computeVertexNormals();
+  const mat = cabinMaterial(U);
+  const cabin = new THREE.Mesh(geo, mat);
+  const baseY = heightAt(CABIN.x, CABIN.z) + 0.05;
+  cabin.position.set(CABIN.x, baseY, CABIN.z);
+  cabin.rotation.y = CABIN.rot;
+  cabin.castShadow = cabin.receiveShadow = true;
+  scene.add(cabin);
+
+  // the hearth's warm light spilling out of the windows, and the lantern
+  const hearth = new THREE.PointLight(0xff9a50, 0, 9, 1.6);
+  hearth.position.set(0, 1.0, 0.6);
+  cabin.add(hearth);
+  const lamp = new THREE.PointLight(0xffb070, 0, 5, 1.8);
+  lamp.position.set(1.0, 1.55, F + 0.4);
+  cabin.add(lamp);
+
+  // ---- jetty and rowboat at the lake's west shore ----
+  const dock = new THREE.Group();
+  const jParts = [];
+  const JL = 4.2;
+  for (let i = 0; i < 14; i++) { const p = new THREE.BoxGeometry(0.28, 0.06, 1.1); p.translate(i * 0.3, 0, 0); jParts.push(tag(p, 1)); }
+  for (const x of [0.1, 1.9, 3.8]) for (const z of [-0.5, 0.5]) { const pile = new THREE.CylinderGeometry(0.06, 0.06, 1.8, 6); pile.translate(x, -0.75, z); jParts.push(tag(pile, 0)); }
+  const jetty = new THREE.Mesh(mergeGeometries(jParts), mat);
+  jetty.castShadow = jetty.receiveShadow = true;
+  dock.add(jetty);
+  // the boat: a lofted hull from stacked rings, two thwarts
+  const hullPts = [];
+  const hull = (() => {
+    const ring = 14, len = 9;
+    const pos = [], idx = [];
+    for (let i = 0; i < len; i++) {
+      const t = i / (len - 1) * 2 - 1;
+      const w = 0.42 * (1 - t * t * 0.85), d = 0.26 * (1 - t * t * 0.4);
+      for (let j = 0; j < ring; j++) {
+        const a = Math.PI * (j / (ring - 1));
+        pos.push(t * 1.3, -Math.sin(a) * d + (t * t) * 0.12, Math.cos(a) * w);
+      }
+    }
+    for (let i = 0; i < len - 1; i++) for (let j = 0; j < ring - 1; j++) {
+      const a = i * ring + j, b = a + ring;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  })();
+  const boatParts = [tag(hull, 12)];
+  for (const x of [-0.45, 0.4]) { const th = new THREE.BoxGeometry(0.12, 0.04, 0.7); th.translate(x, -0.04, 0); boatParts.push(tag(th, 1)); }
+  const oar = new THREE.BoxGeometry(1.6, 0.03, 0.06); oar.rotateY(0.15); oar.translate(0, 0.0, 0.12); boatParts.push(tag(oar, 1));
+  const boat = new THREE.Mesh(mergeGeometries(boatParts), new THREE.MeshStandardMaterial());
+  boat.material = (() => { const m = cabinMaterial(U); m.side = THREE.DoubleSide; return m; })();
+  boat.castShadow = true;
+  dock.add(boat);
+  const ropeGeo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 12 }, () => new THREE.Vector3()));
+  const rope = new THREE.Line(ropeGeo, new THREE.LineBasicMaterial({ color: 0x6a5a40 }));
+  dock.add(rope);
+  const shore = { x: LAKE.x - LAKE.rx * 0.82, z: LAKE.z - 2.6 };
+  dock.position.set(shore.x - 0.6, LAKE.y + 0.32, shore.z);
+  dock.rotation.y = -0.1;
+  scene.add(dock);
+  const boatHome = new THREE.Vector3(JL - 0.3, -0.27, 1.25);
+  boat.position.copy(boatHome);
+
+  // ---- chimney smoke: soft billboards that rise, spread and drift ----
+  const SM = 70;
+  const smokeGeo = new THREE.InstancedBufferGeometry();
+  smokeGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
+  smokeGeo.setIndex([0, 1, 2, 0, 2, 3]);
+  const seeds = new Float32Array(SM * 4);
+  for (let i = 0; i < SM; i++) seeds.set([R(), R(), R(), i / SM], i * 4);
+  smokeGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 4));
+  smokeGeo.instanceCount = SM;
+  const top = new THREE.Vector3(-W / 2 - 0.32, chimH + 0.2, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), CABIN.rot).add(cabin.position);
+  const smokeMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uTime: U.time, uWind: U.wind, uWindStr: U.windStr, uOrigin: { value: top }, uAmt: U.smoke, uSun: U.sunAmount, uSunCol: U.sunCol },
+    vertexShader: /* glsl */ `attribute vec4 aSeed; uniform float uTime, uWindStr, uAmt; uniform vec2 uWind; uniform vec3 uOrigin;
+      varying vec2 vQ; varying float vA; varying float vLife;
+      void main() {
+        float life = fract(uTime * 0.09 + aSeed.w);
+        float rise = life * 9.0;
+        vec2 drift = uWind * (0.4 + uWindStr * 2.4) * life * life * 9.0;
+        vec3 c = uOrigin + vec3(drift.x + sin(life * 6.0 + aSeed.x * 6.0) * 0.4 * life, rise, drift.y + cos(life * 5.0 + aSeed.y * 6.0) * 0.4 * life);
+        float size = 0.5 + life * 3.2 * (0.8 + aSeed.z * 0.4);
+        vec4 mv = viewMatrix * vec4(c, 1.0);
+        float r = aSeed.x * 6.28 + life * 1.5;
+        mv.xy += mat2(cos(r), -sin(r), sin(r), cos(r)) * position.xy * size;
+        gl_Position = projectionMatrix * mv;
+        vQ = position.xy; vLife = life;
+        vA = smoothstep(0.0, 0.08, life) * (1.0 - life) * uAmt;
+      }`,
+    fragmentShader: /* glsl */ `uniform float uSun; uniform vec3 uSunCol; varying vec2 vQ; varying float vA; varying float vLife; ${NOISE_GLSL}
+      void main() {
+        float d = length(vQ) * 2.0;
+        float puff = smoothstep(1.0, 0.2, d) * (0.6 + wgNoise2(vQ * 5.0 + vLife * 3.0) * 0.6);
+        vec3 c = mix(vec3(0.42, 0.44, 0.5), vec3(0.85, 0.86, 0.9), 0.4 + 0.6 * uSun) * (0.25 + 0.75 * max(uSun, 0.25));
+        gl_FragColor = vec4(c, puff * vA * 0.55);
+      }`,
+  });
+  const smoke = new THREE.Mesh(smokeGeo, smokeMat);
+  smoke.frustumCulled = false;
+  smoke.renderOrder = 7;
+  scene.add(smoke);
+
+  let t = 0;
+  return {
+    cabin, dock, boat, smoke, hearth, lamp, chimneyTop: top,
+    update(dt, state) {
+      t += dt;
+      // windows and lantern: lit from dusk, through the night, and in storms
+      const want = Math.max(state.dusk, state.storm * 0.8);
+      U.windowGlow.value += (want - U.windowGlow.value) * Math.min(1, dt * 0.8);
+      hearth.intensity = U.windowGlow.value * 3.5 * (0.9 + 0.1 * Math.sin(t * 9) * Math.sin(t * 3.3));
+      lamp.intensity = U.windowGlow.value * 1.6;
+      U.smoke.value = 0.45 + state.cold * 0.4 + state.dusk * 0.25;
+      // the boat rides the lake: bob, rock with the wind, swing on its rope
+      const w = U.windStr.value;
+      boat.position.set(boatHome.x + Math.sin(t * 0.3) * 0.15 * (0.5 + w), boatHome.y + Math.sin(t * 1.3) * 0.03 * (1 + w * 2) - (state.ice > 0.5 ? 0.02 : 0), boatHome.z + Math.sin(t * 0.21) * 0.25 * (0.3 + w));
+      boat.rotation.set(Math.sin(t * 1.1) * 0.04 * (1 + w * 3), Math.sin(t * 0.25) * 0.15 * (0.3 + w), Math.sin(t * 1.7 + 1) * 0.03 * (1 + w * 3));
+      const a = new THREE.Vector3(JL - 0.3, 0.05, 0.5), b = boat.position.clone().add(new THREE.Vector3(-1.2, 0.05, 0).applyEuler(boat.rotation));
+      const p = rope.geometry.attributes.position;
+      for (let i = 0; i < 12; i++) {
+        const k = i / 11;
+        p.setXYZ(i, a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * 0.18, a.z + (b.z - a.z) * k);
+      }
+      p.needsUpdate = true;
+    },
+  };
+}

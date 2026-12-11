@@ -1,277 +1,381 @@
-// Bootstrap: the renderer, the warm key light and the cool fill, the orbit
-// camera (slow idle drift, drag to swing, wheel to zoom), the weather state
-// (a turning clock, a turning season, temperature and condition words), the
-// five tools on the pointer, and the platform shell. Tools:
-//   hand  — grab & fling clouds, hold still to squeeze rain, shake for
-//           lightning, drag the sun
+// Pocket Weather: a miniature living landscape in a glass case. This module
+// wires it together — the renderer and post chain, the land, water, plants,
+// cabin, case, sky, climate, clouds and mist — and runs the hands: the
+// camera (orbit, pan, zoom, an idle drift, a shake on lightning) and the
+// five tools.
+//   hand  — grab and fling clouds; hold one still to squeeze out rain; shake
+//           it to charge a storm; drag the sun or moon to turn the time;
+//           click water to splash it
 //   wind  — sweep across the land to blow
-//   cloud — press in the sky to condense a cloud
-//   fog   — brush mist into the valley
-//   wipe  — wipe condensation off the glass
+//   cloud — press in the sky to condense a cloud; hold to grow it, drag to
+//           stretch it
+//   fog   — brush mist into the valleys
+//   wipe  — wipe the condensation off the glass
 
 import * as THREE from 'three';
-import { createTerrain, heightAt } from './terrain.js';
-import { createGlasshouse } from './glasshouse.js';
-import { createSky } from './sky.js';
-import { createAnimals } from './animals.js';
+import { createRender } from './render.js';
+import { createTerrain, heightTexture } from './terrain.js';
+import { createWater } from './water.js';
+import { createVegetation } from './vegetation.js';
+import { createCase, CASE } from './case.js';
+import { createSky, timeFromPoint } from './sky.js';
+import { createCabin } from './cabin.js';
+import { createClimate } from './climate.js';
+import { createClouds, CLOUD_Y } from './clouds.js';
+import { createFog } from './fog.js';
+import { createLife } from './life.js';
 import { createWeatherAudio } from './audio.js';
 import { createWeatherUI } from './ui.js';
+import { LAKE, heightAt, waterAt } from './world.js';
 
-const SEASON_BASE = [18, 26, 14, 2];
+const K = 5.2;
+
+export function createShared() {
+  return {
+    uniforms: {
+      time: { value: 0 }, snow: { value: 0 }, wet: { value: 0 }, dry: { value: 0.15 }, frost: { value: 0 },
+      grassA: { value: new THREE.Color(0.085, 0.19, 0.04) }, grassB: { value: new THREE.Color(0.2, 0.32, 0.07) },
+      grassDry: { value: new THREE.Color(0.55, 0.5, 0.25) }, lakeY: { value: LAKE.y }, peakSnow: { value: 0.35 },
+      sunAmount: { value: 1 }, wind: { value: new THREE.Vector2(0.8, 0.3) }, windStr: { value: 0.35 },
+      glassFrost: { value: 0 }, humidity: { value: 0.45 }, cloudCover: { value: 0.1 }, aurora: { value: 0 }, rainbow: { value: 0 },
+      windowGlow: { value: 0 }, smoke: { value: 0.5 }, field: { value: null }, fieldBox: { value: new THREE.Vector4() }, flash: { value: 0 },
+      rainLocal: { value: 0 }, ice: { value: 0 }, night: { value: 0 }, fallsFrozen: { value: 0 },
+      pineCol: { value: new THREE.Color(0.11, 0.2, 0.1) }, flowers: { value: 1 }, leafCol: { value: new THREE.Color(0.17, 0.3, 0.08) }, leafAmount: { value: 1 }, blossom: { value: 1 },
+      sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(1, 0.95, 0.85) },
+      skyTop: { value: new THREE.Color(0.38, 0.55, 0.75) }, skyHorizon: { value: new THREE.Color(0.75, 0.8, 0.82) },
+    },
+  };
+}
+
+/** Where a ray meets the ground (marched against the heightfield), or null. */
+function groundHit(ray, out) {
+  const o = ray.origin, d = ray.direction;
+  let t = 0;
+  for (let i = 0; i < 400; i++) {
+    const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;
+    const g = Math.max(heightAt(x, z), waterAt(x, z) ?? -99);
+    if (y <= g && Math.abs(x) < CASE.X && Math.abs(z) < CASE.Z) { out.set(x, g, z); return out; }
+    t += Math.max(0.15, (y - g) * 0.5);
+    if (t > 600) break;
+  }
+  return null;
+}
 
 export function startWeatherglass(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  const R = createRender(canvas);
+  const shared = createShared();
+  shared.heightTex = heightTexture();
+  const state = {
+    time: (15 * 60 + 14) / 1440, playing: true, dayLength: 300, moonPhase: 0.36,
+    storm: 0, cloudCover: 0.1, flash: 0, auroraOn: false, rainbowOn: false, dusk: 0, cold: 0, ice: 0,
+  };
+  shared.state = state;
 
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 400);
-
-  const hemi = new THREE.HemisphereLight(0xcfe4f4, 0x6a5a44, 0.7);
-  scene.add(hemi);
-  const key = new THREE.DirectionalLight(0xfff0d0, 2.2);
-  key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
-  key.shadow.camera.left = -22; key.shadow.camera.right = 22;
-  key.shadow.camera.top = 22; key.shadow.camera.bottom = -22;
-  key.shadow.camera.far = 90;
-  scene.add(key, key.target);
-  const fill = new THREE.DirectionalLight(0xbfd8ee, 0.5);
-  fill.position.set(-14, 10, 12);
-  scene.add(fill);
-
-  const terrain = createTerrain(scene);
-  terrain.group.scale.setScalar(1.3);   // the bigger island
-  terrain.group.position.y = 2.2;       // it stands proud of the base, strata showing
-  const house = createGlasshouse(scene, 40, 26, 40);
-  const sky = createSky(scene);
-  const animals = createAnimals(scene, (x, z) => heightAt(x / 1.3, z / 1.3) * 1.3 + 2.2);
+  const terrain = createTerrain(R.scene, shared);
+  const water = createWater(R.scene, shared);
+  const veg = createVegetation(R.scene, shared);
+  const glassCase = createCase(R.scene, R.renderer, shared);
+  const sky = createSky(R.scene, R, shared);
+  const cabin = createCabin(R.scene, shared);
+  const climate = createClimate(shared, glassCase.panes);
+  const fog = createFog(R.scene, shared);
+  const life = createLife(R.scene, shared, { veg, water });
   const audio = createWeatherAudio();
+  let camShake = 0;
+  const clouds = createClouds(R.scene, shared, climate, {
+    strikeTarget(x, z) {
+      // the tallest thing near: a pine, a peak, else the ground (or the water)
+      let best = null, bestH = -1;
+      for (const [tx, tz, sz] of veg.trees.pine) {
+        const d = Math.hypot(tx - x, tz - z);
+        if (d < 9) { const h = heightAt(tx, tz) + sz * 1.1 - d * 0.15; if (h > bestH) { bestH = h; best = new THREE.Vector3(tx, heightAt(tx, tz) + sz * 1.05, tz); } }
+      }
+      const gx = x + (Math.random() - 0.5) * 4, gz = z + (Math.random() - 0.5) * 4;
+      const gh = Math.max(heightAt(gx, gz), waterAt(gx, gz) ?? -99);
+      if (!best || gh > bestH) best = new THREE.Vector3(gx, gh, gz);
+      return best;
+    },
+    onStrike(p) {
+      const d = p.distanceTo(R.camera.position) / K;
+      setTimeout(() => audio.thunder(), (0.12 + d * 0.025) * 1000);
+      if (waterAt(p.x, p.z) !== null) water.ripple(p.x, p.z, 2);
+      life.scare(p.x, p.z, 16);
+      camShake = 0.6;
+    },
+    onMerge() { audio.click(); },
+    onShowers(list) { water.setShowers(list); },
+  });
 
-  // --- weather state ---
-  let timeMin = 15 * 60 + 14;          // the artifact opens at 15:14
-  let seasonT = 0;                     // continuous, 0..4
-  let humidity = 0.3;
-  const windDir = new THREE.Vector3(0.6, 0, 0.4).normalize();
-  let seasonIdx = 0;
-
-  // --- camera orbit ---
-  const orbit = { yaw: 0.5, pitch: 0.3, dist: 74 };
-  function applyCamera() {
-    const y = 9 + Math.sin(orbit.pitch) * orbit.dist * 0.5;
-    camera.position.set(
-      Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist,
-      y,
-      Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist
+  // ---------- camera ----------
+  const orbit = { yaw: 0.38, pitch: 0.36, dist: 118, target: new THREE.Vector3(0, 10, 0) };
+  const goal = { yaw: orbit.yaw, pitch: orbit.pitch, dist: orbit.dist, target: orbit.target.clone() };
+  let idle = 0;
+  function applyCamera(dt = 1) {
+    const k = Math.min(1, dt * 8);
+    orbit.yaw += (goal.yaw - orbit.yaw) * k;
+    orbit.pitch += (goal.pitch - orbit.pitch) * k;
+    orbit.dist += (goal.dist - orbit.dist) * k;
+    orbit.target.lerp(goal.target, k);
+    R.camera.position.set(
+      orbit.target.x + Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist,
+      orbit.target.y + Math.sin(orbit.pitch) * orbit.dist,
+      orbit.target.z + Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist,
     );
-    camera.lookAt(0, 9, 0);
+    if (camShake > 0) R.camera.position.add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, 0).multiplyScalar(camShake * 0.6));
+    R.camera.lookAt(orbit.target);
+    // the sharp band of the tilt-shift widens as the camera pulls back
+    const zoom = THREE.MathUtils.clamp((orbit.dist - 44) / 130, 0, 1);
+    R.setTilt(0.47, 0.17 + zoom * 0.1, 6.5 - zoom * 2);
   }
-  applyCamera();
+  const snapCamera = () => { orbit.yaw = goal.yaw; orbit.pitch = goal.pitch; orbit.dist = goal.dist; orbit.target.copy(goal.target); applyCamera(); };
+  snapCamera();
 
-  // --- pointer tools ---
+  // ---------- pointer tools ----------
+  const ui = createWeatherUI({ audio, state, climate });
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  const planeY = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const plane = new THREE.Plane();
   const hit = new THREE.Vector3();
-  const drag = { on: false, tool: null, cloud: null, sun: false, last: new THREE.Vector2(), vel: new THREE.Vector2(), still: 0, shake: 0, orbiting: false };
-
-  function setNdc(e) {
+  const drag = {
+    on: false, mode: null, cloud: null, last: new THREE.Vector2(), lastTime: 0, still: 0,
+    worldVel: new THREE.Vector3(), lastWorld: new THREE.Vector3(), prevDir: new THREE.Vector2(), lastPuff: new THREE.Vector3(),
+  };
+  const setRay = (e) => {
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(ndc, camera);
-  }
+    ray.setFromCamera(ndc, R.camera);
+  };
+  const onPlaneY = (y) => { plane.set(new THREE.Vector3(0, 1, 0), -y); return ray.ray.intersectPlane(plane, hit); };
 
-  canvas.addEventListener('pointerdown', (e) => {
-    canvas.setPointerCapture(e.pointerId);
-    drag.on = true;
-    drag.tool = ui.tool;
-    drag.last.set(e.clientX, e.clientY);
-    drag.vel.set(0, 0);
-    drag.still = 0;
-    drag.shake = 0;
-    setNdc(e);
-    if (drag.tool === 'hand') {
-      const cloudMeshes = [];
-      for (const c of sky.clouds) for (const b of c.group.children) if (b.isMesh) cloudMeshes.push(b);
-      const hits = ray.intersectObjects([...cloudMeshes, sky.sun], false);
+  function applyTool(e) {
+    setRay(e);
+    if (drag.mode === 'fog' && groundHit(ray.ray, hit)) { climate.splatFog(hit.x, hit.z, 3.6, 0.22); audio.whoosh?.(); }
+    if (drag.mode === 'wipe') {
+      const hits = ray.intersectObjects(glassCase.panes.map((p) => p.mesh));
       if (hits.length) {
-        const o = hits[0].object;
-        if (o === sky.sun) drag.sun = true;
-        else {
-          drag.cloud = sky.clouds.find((c) => c.group.children.includes(o));
-          if (drag.cloud) { drag.cloud.grabbed = true; return; }
-        }
+        const p = glassCase.panes.find((q) => q.mesh === hits[0].object);
+        climate.wipe(p, hits[0].uv.x, hits[0].uv.y);
+        audio.squeak?.();
+        ui.hintOnce('wipe', 'Wiped glass slowly mists back over');
       }
     }
-    drag.orbiting = true;
+  }
+
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    audio.start();
+    idle = 0;
+    setRay(e);
+    Object.assign(drag, { on: true, mode: null, cloud: null, still: 0 });
+    drag.last.set(e.clientX, e.clientY);
+    drag.lastTime = performance.now();
+    drag.worldVel.set(0, 0, 0);
+    if (e.button === 1 || (e.button === 2 && e.shiftKey)) { drag.mode = 'pan'; return; }
+    if (e.button === 2) { drag.mode = 'orbit'; return; }
+    const tool = ui.tool;
+    if (tool === 'hand') {
+      if (sky.sun.material.uniforms.uVis.value > 0.1 && ray.intersectObject(sky.sunGrab).length) { drag.mode = 'sun'; audio.chime(); ui.done('sun'); return; }
+      if (sky.moon.material.uniforms.uVis.value > 0.1 && ray.intersectObject(sky.moonGrab).length) { drag.mode = 'moon'; audio.chime(); ui.done('sun'); return; }
+      const c = clouds.pick(ray.ray);
+      if (c) {
+        drag.mode = 'cloud'; drag.cloud = c; c.grabbed = true;
+        c.target = c.pos.clone();
+        drag.lastWorld.copy(c.pos);
+        audio.click();
+        ui.done('grab');
+        return;
+      }
+      if (groundHit(ray.ray, hit)) {
+        life.scare(hit.x, hit.z, 3.5);
+        if (waterAt(hit.x, hit.z) !== null) { water.ripple(hit.x, hit.z, 1.2); audio.splash?.(); drag.mode = 'wake'; return; }
+      }
+      drag.mode = 'orbit';
+    } else if (tool === 'cloud') {
+      if (onPlaneY(CLOUD_Y)) {
+        const c = clouds.addCloud(THREE.MathUtils.clamp(hit.x, -CASE.X + 6, CASE.X - 6), CLOUD_Y, THREE.MathUtils.clamp(hit.z, -CASE.Z + 6, CASE.Z - 6), 0.22, 0.25, 3);
+        c.grabbed = true; c.target = c.pos.clone();
+        drag.mode = 'grow'; drag.cloud = c; drag.lastPuff.copy(c.pos); drag.lastWorld.copy(c.pos);
+        audio.click();
+      }
+    } else if (tool === 'wind') {
+      drag.mode = 'wind';
+      if (groundHit(ray.ray, hit)) drag.lastWorld.copy(hit);
+    } else if (tool === 'fog') drag.mode = 'fog';
+    else if (tool === 'wipe') drag.mode = 'wipe';
+    applyTool(e);
   });
 
   canvas.addEventListener('pointermove', (e) => {
+    if (!drag.on) return;
+    const now = performance.now();
+    const dtp = Math.max(1, now - drag.lastTime) / 1000;
     const dx = e.clientX - drag.last.x, dy = e.clientY - drag.last.y;
     drag.last.set(e.clientX, e.clientY);
-    if (!drag.on) return;
-    drag.vel.set(dx, dy);
-    setNdc(e);
-    if (drag.tool === 'hand' && drag.cloud) {
-      planeY.set(new THREE.Vector3(0, 1, 0), -drag.cloud.group.position.y);
-      if (ray.ray.intersectPlane(planeY, hit)) {
-        drag.cloud.group.position.x = THREE.MathUtils.clamp(hit.x, -12, 12);
-        drag.cloud.group.position.z = THREE.MathUtils.clamp(hit.z, -12, 12);
+    drag.lastTime = now;
+    idle = 0;
+    const speed = Math.hypot(dx, dy) / dtp;
+    if (drag.mode === 'orbit') {
+      goal.yaw -= dx * 0.005;
+      goal.pitch = THREE.MathUtils.clamp(goal.pitch + dy * 0.004, 0.07, 1.35);
+    } else if (drag.mode === 'pan') {
+      const s = orbit.dist * 0.0012;
+      const right = new THREE.Vector3().setFromMatrixColumn(R.camera.matrixWorld, 0);
+      goal.target.addScaledVector(right, -dx * s).add(new THREE.Vector3(0, dy * s, 0));
+      goal.target.set(THREE.MathUtils.clamp(goal.target.x, -26, 26), THREE.MathUtils.clamp(goal.target.y, -2.6, 26), THREE.MathUtils.clamp(goal.target.z, -18, 18));
+    } else if (drag.mode === 'cloud' || drag.mode === 'grow') {
+      setRay(e);
+      const c = drag.cloud;
+      if (onPlaneY(c.pos.y)) {
+        c.target.set(hit.x, c.pos.y, hit.z);
+        drag.worldVel.multiplyScalar(0.4).addScaledVector(hit.clone().sub(drag.lastWorld).divideScalar(dtp), 0.6);
+        if (drag.mode === 'grow' && hit.distanceTo(drag.lastPuff) > 0.32 * K && c.puffs.length < 13) {
+          const r = c.size * K;
+          c.puffs.push({ x: (hit.x - c.pos.x) / r * 0.8, y: (Math.random() - 0.3) * 0.3, z: (hit.z - c.pos.z) / r * 0.8, r: 0.5 + Math.random() * 0.25 });
+          drag.lastPuff.copy(hit);
+        }
+        drag.lastWorld.copy(hit);
       }
-      const speed = Math.hypot(dx, dy);
-      if (speed < 2) drag.still += 1 / 60; else drag.still = 0;
-      drag.cloud.wet = THREE.MathUtils.clamp(drag.cloud.wet + (drag.still > 0.4 ? 0.5 / 60 : -0.2 / 60), 0, 1);
-      drag.shake += speed > 26 ? 1 : 0;
-      if (drag.shake > 14) {
-        drag.shake = 0;
-        sky.strike(drag.cloud.group.position);
-        audio.thunder();
+      if (drag.mode === 'cloud') {
+        // shaking: quick reversals of a fast hand build the charge
+        const dir = new THREE.Vector2(dx, dy).normalize();
+        if (speed > 900 && dir.dot(drag.prevDir) < -0.2) {
+          c.charge += 0.11;
+          if (c.charge > 0.33) audio.zap?.();
+          if (c.charge >= 1) { c.charge = 0.15; clouds.strike(c, R.camera); ui.done('storm'); }
+        }
+        drag.prevDir.copy(dir);
       }
-    } else if (drag.tool === 'hand' && drag.sun) {
-      sky.sun.position.x += dx * 0.06;
-      sky.sun.position.y = THREE.MathUtils.clamp(sky.sun.position.y - dy * 0.06, 1, 15);
-    } else if (drag.tool === 'wind') {
-      if (Math.hypot(dx, dy) > 6) {
-        windDir.set(dx, 0, -dy).normalize();
-        sky.gust(windDir.x, windDir.z);
-        audio.wind(0.8);
+    } else if (drag.mode === 'sun' || drag.mode === 'moon') {
+      setRay(e);
+      plane.set(new THREE.Vector3(0, 0, 1), 10);
+      if (ray.ray.intersectPlane(plane, hit)) state.time = timeFromPoint(hit.x, hit.y, drag.mode === 'moon');
+    } else if (drag.mode === 'wind') {
+      setRay(e);
+      if (groundHit(ray.ray, hit)) {
+        const d = hit.clone().sub(drag.lastWorld);
+        const len = Math.hypot(d.x, d.z);
+        if (len > 0.3) {
+          const st = climate.state;
+          st.wind.set(d.x / len, d.z / len);
+          st.gust = Math.min(1.6, st.gust + Math.min(9, len / dtp * 0.9 / K) * 0.06);
+          audio.wind(Math.min(1, 0.3 + st.gust * 0.5));
+          if (st.gust > 0.5) ui.done('wind');
+        }
+        drag.lastWorld.copy(hit);
       }
-    } else if (drag.tool === 'fog') {
-      planeY.set(new THREE.Vector3(0, 1, 0), -1.2);
-      if (ray.ray.intersectPlane(planeY, hit)) sky.mistAt(hit.x, hit.z);
-    } else if (drag.tool === 'wipe') {
-      planeY.set(new THREE.Vector3(0, 1, 0), -3.2);
-      if (ray.ray.intersectPlane(planeY, hit)) sky.clearMistAt(hit.x, hit.z, 8);
-    } else if (drag.orbiting) {
-      orbit.yaw -= dx * 0.005;
-      orbit.pitch = THREE.MathUtils.clamp(orbit.pitch + dy * 0.004, 0.08, 0.9);
-      applyCamera();
-    }
+    } else if (drag.mode === 'wake') {
+      setRay(e);
+      if (groundHit(ray.ray, hit) && waterAt(hit.x, hit.z) !== null && Math.random() < 0.3) water.ripple(hit.x, hit.z, 0.6);
+    } else applyTool(e);
   });
 
-  canvas.addEventListener('pointerup', (e) => {
-    if (drag.cloud) {
-      drag.cloud.grabbed = false;
-      // fling: the pointer's own velocity becomes the cloud's
-      drag.cloud.vel.set(drag.vel.x * 0.06, 0, -drag.vel.y * 0.06);
-      drag.cloud = null;
-    }
-    if (drag.tool === 'cloud' && !drag.orbiting) {
-      setNdc(e);
-      planeY.set(new THREE.Vector3(0, 1, 0), -12);
-      if (ray.ray.intersectPlane(planeY, hit)) {
-        sky.condenseAt(THREE.MathUtils.clamp(hit.x, -11, 11), 12, THREE.MathUtils.clamp(hit.z, -11, 11));
-        audio.click();
+  const release = () => {
+    if (!drag.on) return;
+    const c = drag.cloud;
+    if (c) {
+      c.grabbed = false;
+      if (drag.mode === 'cloud') {
+        c.vel.set(drag.worldVel.x, 0, drag.worldVel.z);
+        const v = Math.hypot(c.vel.x, c.vel.z), cap = 7 * K;
+        if (v > cap) c.vel.multiplyScalar(cap / v);
       }
     }
-    drag.on = false;
-    drag.orbiting = false;
-    drag.sun = false;
-  });
+    drag.on = false; drag.mode = null; drag.cloud = null;
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
 
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    orbit.dist = THREE.MathUtils.clamp(orbit.dist + e.deltaY * 0.03, 44, 104);
-    applyCamera();
+    idle = 0;
+    setRay(e);
+    const c = ui.tool === 'hand' ? clouds.pick(ray.ray) : null;
+    if (c) { c.squeeze = Math.min(1.5, c.squeeze + 0.12); ui.done('squeeze'); return; }
+    goal.dist = THREE.MathUtils.clamp(goal.dist * Math.exp(e.deltaY * 0.0011), 44, 177);
   }, { passive: false });
 
-  // --- UI and keys ---
-  const ui = createWeatherUI(() => audio.click());
-  const $ = (s) => document.querySelector(s);
-  $('#sound')?.addEventListener('click', () => $('#sound').classList.toggle('off', audio.toggleMute()));
+  // ---------- keys ----------
   addEventListener('keydown', (e) => {
-    if (e.key.toLowerCase() === 'm') $('#sound')?.classList.toggle('off', audio.toggleMute());
-    if (e.key.toLowerCase() === 'r') {
-      timeMin = 15 * 60 + 14; seasonT = 0; humidity = 0.3;
-      terrain.applySeason(0);
-    }
+    if (e.target instanceof HTMLInputElement) return;
+    const k = e.key.toLowerCase();
+    if (k === 'r') reset();
+    if (k === ' ') { state.playing = !state.playing; e.preventDefault(); }
   });
+  function reset() {
+    state.time = (15 * 60 + 14) / 1440;
+    state.playing = true;
+    climate.reset();
+    for (const c of [...clouds.clouds]) c.dissolving = true;
+    clouds.addCloud(-12, CLOUD_Y, -4, 1.1, 0.35);
+    clouds.addCloud(6, CLOUD_Y + 1.5, 2, 0.9, 0.3);
+    clouds.addCloud(17, CLOUD_Y - 0.8, -7, 0.8, 0.25);
+    audio.chime();
+  }
+  function clearSkies() {
+    for (const c of clouds.clouds) c.dissolving = true;
+    climate.clearFog();
+    audio.whoosh?.();
+  }
+  ui.bind({ reset, clearSkies });
 
-  // --- the weather loop ---
+  // ---------- the loop ----------
   const clock = new THREE.Clock();
   let time = 0, first = true, uiTick = 0;
-  const nightCol = new THREE.Color(0x141c26);
-  const dawnCol = new THREE.Color(0xe8b48a);
-  const dayCol = new THREE.Color(0xa8cbe8);
-  const tmpCol = new THREE.Color();
-  let lastSeason = 0;
-
   function frame() {
     requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 0.05);
     time += dt;
-
-    // the clock turns: six in-game minutes a second
-    timeMin = (timeMin + dt * 6) % 1440;
-    const dayT = timeMin / 1440;
-    const elev = Math.sin((dayT - 0.25) * Math.PI * 2) * 0.9;   // noon high, midnight low
-    const azim = dayT * Math.PI * 2 + 0.8;
-
-    // the season turns: eighty seconds each, chime on the crossing
-    seasonT = (seasonT + dt / 80) % 4;
-    const nextIdx = Math.floor(seasonT) % 4;
-    if (nextIdx !== lastSeason) { lastSeason = nextIdx; seasonIdx = nextIdx; audio.chime(); }
-    terrain.applySeason(seasonT);
-
-    // sun, light and sky from the clock
-    sky.sunAt(elev, azim);
-    key.position.copy(sky.sun.position);
-    key.target.position.set(0, 4, 0);
-    const day = THREE.MathUtils.clamp(elev * 2.2, 0, 1);
-    key.intensity = 0.25 + day * 2.1 + sky.flash * 2.5;
-    hemi.intensity = 0.25 + day * 0.55;
-    fill.intensity = 0.15 + day * 0.4;
-    tmpCol.copy(nightCol).lerp(dawnCol, THREE.MathUtils.clamp(elev * 3 + 0.4, 0, 1));
-    tmpCol.lerp(dayCol, day);
-    scene.background = tmpCol.clone();
-
-    // weather: rain raises the fog, sun clears it; the pane regrows
-    const raining = sky.raining;
-    humidity = THREE.MathUtils.clamp(humidity + raining * dt * 0.05 - day * dt * 0.02, 0.12, 0.95);
-    sky.update(dt, time, windDir);
-    animals.update(dt, time);
-    audio.rain(Math.min(1, raining * 0.7));
-    audio.wind(0.2 + Math.abs(windDir.x) * 0.3);
-
-    // idle camera drift
-    if (!drag.on) {
-      orbit.yaw += dt * 0.02;
-      applyCamera();
+    idle += dt;
+    shared.uniforms.time.value = time;
+    if (state.playing) {
+      const before = state.time;
+      state.time = (state.time + dt / state.dayLength) % 1;
+      if (state.time < before) state.moonPhase = (state.moonPhase + 1 / 29.5) % 1;
     }
 
-    // dial and clock, a few times a second
+    // squeezing a held cloud: holding it still wrings out rain
+    if (drag.mode === 'cloud' && drag.cloud) {
+      const sp = Math.hypot(drag.cloud.vel.x, drag.cloud.vel.z);
+      drag.still = sp < 1.2 ? drag.still + dt : 0;
+      if (drag.still > 0.2) {
+        drag.cloud.squeeze = Math.min(1.5, drag.cloud.squeeze + 0.55 * dt);
+        if (drag.cloud.squeeze > 0.3) ui.done('squeeze');
+        if (Math.random() < dt * 2) audio.squish?.();
+      }
+    }
+    if (drag.mode === 'grow' && drag.cloud) {
+      drag.cloud.size = Math.min(1.8, drag.cloud.size + dt * (0.25 + climate.state.humidity * 0.6));
+      drag.cloud.water = Math.min(0.9, drag.cloud.water + dt * 0.08);
+    }
+
+    // idle: after a while, the camera drifts on its own
+    if (idle > 30 && !drag.on) { goal.yaw += dt * 0.02; goal.target.y = 10 + Math.sin(time * 0.3) * 0.15; }
+    camShake = Math.max(0, camShake - dt * 2);
+    applyCamera(dt);
+
+    const L = sky.update(dt, state, R.camera);
+    climate.update(dt, { time: state.time, night: shared.uniforms.night.value, sun: shared.uniforms.sunAmount.value, clock: time, elev: L.elev });
+    const cs = climate.state;
+    clouds.update(dt, R.camera);
+    Object.assign(state, { storm: cs.storm, cloudCover: cs.cloudCover, auroraOn: cs.auroraOn, rainbowOn: cs.rainbowOn, cold: cs.cold, ice: cs.lakeIce });
+    state.dusk = 1 - THREE.MathUtils.smoothstep(L.elev, -0.02, 0.18);
+    cabin.update(dt, state);
+    life.update(dt, cs, state);
+    glassCase.setGauge(cs.seaTemp, cs.humidity);
+    audio.rain(Math.min(1, cs.rain * 0.6));
+    audio.wind(Math.min(1, 0.12 + cs.windStr * 0.4));
+
     uiTick += dt;
-    if (uiTick > 0.25) {
-      uiTick = 0;
-      ui.setClock(timeMin);
-      const temp = SEASON_BASE[Math.floor(seasonT) % 4] + elev * 6 - raining * 3 - (humidity - 0.3) * 4;
-      const conds = [];
-      if (sky.storm > 0) conds.push('thunderstorm');
-      else if (raining > 0) conds.push(raining > 1 ? 'rain' : 'drizzle');
-      const misty = sky.mists.filter((m) => m.userData.life > 0).length;
-      if (misty > 6) conds.push('foggy');
-      else if (misty > 2) conds.push('misty');
-      if (!conds.length) conds.push(elev > 0.25 ? 'sunny' : elev > -0.1 ? 'clear' : 'crisp & clear');
-      if (seasonT > 2.7 && temp < 3) conds.push('snow on the peaks');
-      ui.setDial(temp, conds, Math.floor(seasonT) % 4);
-    }
+    if (uiTick > 0.2) { uiTick = 0; ui.update(state, cs); }
 
-    renderer.render(scene, camera);
-    if (first) { first = false; $('#status')?.classList.add('done'); }
+    R.render(time);
+    if (first) { first = false; document.querySelector('#status')?.classList.add('done'); }
   }
-  frame();
-
-  function resize() {
-    renderer.setSize(innerWidth, innerHeight, false);
-    camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
-  }
+  function resize() { R.setSize(innerWidth, innerHeight); }
   addEventListener('resize', resize);
   resize();
-
-  $('#badge').textContent = `WebGL2 · three r${THREE.REVISION}`;
-  return { scene, sky, terrain, house, animals, audio, ui };
+  frame();
+  document.querySelector('#badge').textContent = `WebGL2 · three r${THREE.REVISION}`;
+  return { R, shared, terrain, water, veg, glassCase, sky, cabin, climate, clouds, fog, life, state, orbit: goal, applyCamera: snapCamera, scene: R.scene, ui, reset, clearSkies };
 }

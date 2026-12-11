@@ -1,0 +1,370 @@
+// The water: lake, pond, plunge pool, river, plateau stream and the
+// two-step waterfall, all on one hand-written shader. Still water reflects
+// the sky by Fresnel and shows the bed through the shallows (a baked depth
+// map says how deep it is everywhere); running water streams along its
+// course, whitens at the banks and over the rapids; rain stipples rings, a
+// thrown stone or a fish leaves ripples, and the cold turns it to ice. The
+// fall is a streaked sheet with a churning foot and a spray of mist.
+
+import * as THREE from 'three';
+import { NOISE_GLSL, rng } from './noise.js';
+import { MAP, LAKE, POND, POOL, RIVER, STREAM, FALLS, heightAt, waterAt, polyDist } from './world.js';
+
+const MAX_RIPPLES = 12;
+
+function depthTexture() {
+  const S = 4; // texels per unit
+  const w = MAP.W * S, h = MAP.D * S;
+  const data = new Uint8Array(w * h * 4);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = MAP.X0 + (i + 0.5) / S, z = MAP.Z0 + (j + 0.5) / S;
+    const wy = waterAt(x, z);
+    const d = wy === null ? 0 : Math.max(0, wy - heightAt(x, z));
+    data[(j * w + i) * 4] = Math.min(255, d / 4 * 255);
+    data[(j * w + i) * 4 + 3] = 255;
+  }
+  const t = new THREE.DataTexture(data, w, h);
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+const VERT = /* glsl */ `
+  attribute vec2 aFlow;      // x: along-course distance, y: across 0..1
+  attribute float aSlope;    // how steep the course is here (rapids)
+  varying vec3 vWPos; varying vec2 vFlow; varying float vSlope; varying vec2 vUv;
+  #include <common>
+  #include <logdepthbuf_pars_vertex>
+  void main() {
+    vFlow = aFlow; vSlope = aSlope; vUv = uv;
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWPos = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
+    #include <logdepthbuf_vertex>
+  }`;
+
+const FRAG = /* glsl */ `
+  uniform float uTime, uRain, uIce, uWindStr, uNight, uFlowSpeed, uSunAmt;
+  uniform vec2 uWind;
+  uniform vec3 uSunDir, uSunCol, uSkyTop, uSkyHorizon, uDeep, uShallow;
+  uniform sampler2D uDepthTex; uniform vec4 uBox;
+  uniform vec4 uRipples[${MAX_RIPPLES}];
+  uniform vec4 uShowers[4];
+  varying vec3 vWPos; varying vec2 vFlow; varying float vSlope; varying vec2 vUv;
+  #include <common>
+  #include <logdepthbuf_pars_fragment>
+  ${NOISE_GLSL}
+  float waves(vec2 p) {
+    #ifdef FLOW
+      vec2 q = vec2(vFlow.y * 6.0, vFlow.x * 1.4 - uTime * uFlowSpeed);
+      return wgNoise2(q * vec2(1.0, 1.6)) * 0.6 + wgNoise2(q * 3.1 + 4.0) * 0.3 + wgNoise2(p * 4.0 + uTime * 0.6) * 0.1;
+    #else
+      vec2 w = uWind * uTime * (0.25 + uWindStr * 0.8);
+      return wgNoise2(p * 0.9 + w) * 0.5 + wgNoise2(p * 2.3 - w * 1.3 + 3.0) * 0.32 + wgNoise2(p * 6.0 + w * 2.0) * 0.18;
+    #endif
+  }
+  // rain: one ring per cell, each cell on its own beat
+  float rainRings(vec2 p) {
+    vec2 cell = floor(p * 2.2), f = fract(p * 2.2) - 0.5;
+    float r = fract(uTime * 1.4 + wgHash2(cell) * 7.0);
+    vec2 o = (vec2(wgHash2(cell + 3.1), wgHash2(cell + 9.7)) - 0.5) * 0.5;
+    float d = length(f - o);
+    return sin(clamp((d - r * 0.45) * 40.0, -3.14, 3.14)) * smoothstep(0.08, 0.0, abs(d - r * 0.45)) * (1.0 - r);
+  }
+  float ripples(vec2 p) {
+    float s = 0.0;
+    for (int i = 0; i < ${MAX_RIPPLES}; i++) {
+      vec4 r = uRipples[i];
+      float age = uTime - r.z;
+      if (r.w <= 0.0 || age < 0.0 || age > 4.0) continue;
+      float d = distance(p, r.xy), rad = age * 1.3;
+      s += sin((d - rad) * 14.0) * smoothstep(0.5, 0.0, abs(d - rad)) * (1.0 - age / 4.0) * r.w;
+    }
+    return s;
+  }
+  float surf(vec2 p) {
+    float h = waves(p) * (0.06 + uWindStr * 0.08);
+    float showered = 0.0;
+    for (int i = 0; i < 4; i++) showered += uShowers[i].w * smoothstep(uShowers[i].z, uShowers[i].z * 0.7, distance(p, uShowers[i].xy));
+    h += rainRings(p) * 0.03 * min(1.0, showered) + ripples(p) * 0.025;
+    return h * (1.0 - uIce);
+  }
+  void main() {
+    #include <logdepthbuf_fragment>
+    vec2 p = vWPos.xz;
+    if (p.x < uBox.x || p.y < uBox.y || p.x > uBox.x + uBox.z || p.y > uBox.y + uBox.w) discard;
+    float e = 0.04;
+    float h0 = surf(p);
+    vec3 N = normalize(vec3(-(surf(p + vec2(e, 0.0)) - h0) / e, 1.0, -(surf(p + vec2(0.0, e)) - h0) / e));
+    vec3 V = normalize(cameraPosition - vWPos);
+    float depth = texture2D(uDepthTex, (p - uBox.xy) / uBox.zw).r * 4.0;
+    #ifdef FLOW
+      depth = max(depth, (1.0 - abs(vFlow.y * 2.0 - 1.0)) * 0.6);
+    #endif
+    float F = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+    vec3 R = reflect(-V, N);
+    vec3 sky = mix(uSkyHorizon, uSkyTop, smoothstep(0.0, 0.6, R.y));
+    vec3 body = mix(uShallow, uDeep, smoothstep(0.05, 1.6, depth));
+    float sunL = max(dot(vec3(0.0, 1.0, 0.0), uSunDir), 0.0) * uSunAmt;
+    body *= 0.08 + 0.92 * sunL;
+    vec3 col = mix(body, sky, F * 0.85);
+    float spec = pow(max(dot(R, uSunDir), 0.0), 260.0) * 6.0 + pow(max(dot(R, uSunDir), 0.0), 40.0) * 0.25;
+    col += uSunCol * spec * uSunAmt * (1.0 - uIce * 0.7);
+    // foam: shorelines, and on running water the banks and the rapids
+    float fn = wgNoise2(p * 5.0 + vec2(0.0, uTime * 0.3)) * 0.6 + wgNoise2(p * 13.0 - uTime * 0.5) * 0.4;
+    float foam = smoothstep(0.22, 0.02, depth) * smoothstep(0.35, 0.65, fn);
+    #ifdef FLOW
+      float edge = 1.0 - smoothstep(0.0, 0.18, min(vFlow.y, 1.0 - vFlow.y));
+      float streak = wgNoise2(vec2(vFlow.y * 14.0, vFlow.x * 0.9 - uTime * uFlowSpeed * 1.3));
+      foam = max(foam, edge * smoothstep(0.45, 0.75, fn));
+      foam = max(foam, smoothstep(0.08, 0.3, vSlope) * smoothstep(0.4, 0.8, streak));
+      foam = max(foam, smoothstep(0.82, 0.95, streak) * 0.35);
+    #endif
+    col = mix(col, vec3(0.92, 0.95, 0.96) * (0.08 + 0.92 * sunL), foam * 0.85 * (1.0 - uIce));
+    float alpha = mix(0.55, 0.96, smoothstep(0.05, 1.3, depth));
+    alpha = max(alpha, F);
+    alpha = max(alpha, foam * 0.9);
+    // ice: milky blue with cracks and a soft sheen
+    float crack = smoothstep(0.03, 0.0, abs(wgNoise2(p * 1.7) - 0.5)) * 0.5 + smoothstep(0.02, 0.0, abs(wgNoise2(p * 4.3 + 2.0) - 0.5)) * 0.3;
+    vec3 ice = mix(vec3(0.62, 0.74, 0.82), vec3(0.86, 0.92, 0.96), wgNoise2(p * 0.8)) * (0.1 + 0.9 * sunL);
+    ice += vec3(1.0) * crack * 0.25;
+    ice += uSunCol * pow(max(dot(R, uSunDir), 0.0), 30.0) * 0.4 * uSunAmt;
+    col = mix(col, ice, uIce);
+    alpha = mix(alpha, 0.97, uIce);
+    col += vec3(0.02, 0.03, 0.05) * uNight;
+    gl_FragColor = vec4(col, alpha);
+  }`;
+
+function waterMaterial(U, flow, extra = {}) {
+  return new THREE.ShaderMaterial({
+    vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false,
+    defines: flow ? { FLOW: 1 } : {},
+    uniforms: { ...U, ...extra },
+  });
+}
+
+/** A ribbon along a polyline (x, z, waterY), `width` across. */
+function ribbon(line, widthAt, lift = 0.0) {
+  const pos = [], flow = [], slope = [], uv = [], idx = [];
+  let along = 0;
+  for (let i = 0; i < line.length; i++) {
+    const [x, z, y] = line[i];
+    const [px, pz] = line[Math.max(0, i - 1)], [nx, nz, ny] = line[Math.min(line.length - 1, i + 1)];
+    const dx = nx - px, dz = nz - pz, l = Math.hypot(dx, dz) || 1;
+    if (i > 0) along += Math.hypot(x - line[i - 1][0], z - line[i - 1][1]);
+    const w = widthAt(i / (line.length - 1));
+    const ox = -dz / l * w, oz = dx / l * w;
+    const s = Math.abs((line[Math.min(line.length - 1, i + 1)][2] - line[Math.max(0, i - 1)][2])) / Math.max(0.2, l);
+    for (const k of [0, 1]) {
+      const sx = x + (k ? -ox : ox), sz = z + (k ? -oz : oz);
+      pos.push(sx, y + lift, sz);
+      flow.push(along, k);
+      slope.push(s);
+      uv.push(k, along);
+    }
+    if (i < line.length - 1) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 2));
+  g.setAttribute('aSlope', new THREE.Float32BufferAttribute(slope, 1));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+
+function flatPatch(cx, cz, rx, rz, y, seg = 64) {
+  const g = new THREE.CircleGeometry(1, seg, 0, Math.PI * 2);
+  g.rotateX(-Math.PI / 2);
+  g.scale(rx, 1, rz);
+  g.translate(cx, y, cz);
+  const n = g.attributes.position.count;
+  g.setAttribute('aFlow', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
+  g.setAttribute('aSlope', new THREE.Float32BufferAttribute(new Float32Array(n), 1));
+  return g;
+}
+
+export function createWater(scene, shared) {
+  const group = new THREE.Group();
+  scene.add(group);
+  const S = shared.uniforms;
+  const ripples = Array.from({ length: MAX_RIPPLES }, () => new THREE.Vector4(0, 0, -99, 0));
+  const U = {
+    uTime: S.time, uRain: S.rainLocal, uIce: S.ice, uWind: S.wind, uWindStr: S.windStr, uNight: S.night,
+    uSunDir: S.sunDir, uSunCol: S.sunCol, uSkyTop: S.skyTop, uSkyHorizon: S.skyHorizon, uSunAmt: S.sunAmount,
+    uDeep: { value: new THREE.Color(0.02, 0.1, 0.13) }, uShallow: { value: new THREE.Color(0.12, 0.34, 0.33) },
+    uDepthTex: { value: depthTexture() }, uBox: { value: new THREE.Vector4(MAP.X0, MAP.Z0, MAP.W, MAP.D) },
+    uRipples: { value: ripples }, uFlowSpeed: { value: 0.9 },
+    uShowers: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
+  };
+  const still = waterMaterial(U, false);
+  const running = waterMaterial(U, true);
+  const brook = waterMaterial(U, true, { uFlowSpeed: { value: 1.6 } });
+
+  // the lake, the pond and the plunge pool: flat sheets, the shore clips them
+  const lake = new THREE.Mesh(flatPatch(LAKE.x, LAKE.z, LAKE.rx * 1.25, LAKE.rz * 1.3, LAKE.y, 96), still);
+  const pond = new THREE.Mesh(flatPatch(POND.x, POND.z, POND.r * 1.3, POND.r * 1.3, POND.y), still);
+  const pool = new THREE.Mesh(flatPatch(POOL.x, POOL.z, POOL.r + 0.9, POOL.r + 0.9, POOL.y), still);
+  lake.renderOrder = pond.renderOrder = pool.renderOrder = 2;
+  group.add(lake, pond, pool);
+
+  // the river and the plateau stream
+  const river = new THREE.Mesh(ribbon(RIVER, (t) => 1.05 + t * 0.55, 0.02), running);
+  const stream = new THREE.Mesh(ribbon(STREAM, () => 0.5, 0.02), brook);
+  river.renderOrder = stream.renderOrder = 3;
+  group.add(river, stream);
+
+  // the waterfall: two sheets — lip to ledge, ledge to pool
+  const fallU = {
+    uTime: S.time, uFrozen: S.fallsFrozen, uSunAmt: S.sunAmount, uSunCol: S.sunCol,
+  };
+  const fallMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: fallU,
+    vertexShader: 'varying vec2 vUv; varying vec3 vW; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: /* glsl */ `
+      uniform float uTime, uFrozen, uSunAmt; uniform vec3 uSunCol; varying vec2 vUv; varying vec3 vW;
+      ${NOISE_GLSL}
+      void main() {
+        float t = uTime * (1.0 - uFrozen);
+        float s1 = wgNoise2(vec2(vUv.x * 18.0, vUv.y * 2.2 + t * 3.2));
+        float s2 = wgNoise2(vec2(vUv.x * 41.0 + 3.0, vUv.y * 4.0 + t * 4.4));
+        float streak = s1 * 0.6 + s2 * 0.4;
+        float edge = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
+        float a = smoothstep(0.25, 0.75, streak) * 0.75 + 0.2;
+        vec3 c = mix(vec3(0.55, 0.72, 0.8), vec3(0.95, 0.97, 0.98), smoothstep(0.4, 0.85, streak));
+        float foot = smoothstep(0.75, 1.0, vUv.y);
+        c = mix(c, vec3(0.97), foot * 0.8); a = mix(a, 0.95, foot);
+        vec3 ice = mix(vec3(0.7, 0.82, 0.9), vec3(0.93, 0.96, 0.98), streak);
+        c = mix(c, ice, uFrozen); a = mix(a, 0.92, uFrozen);
+        c *= 0.12 + 0.9 * uSunAmt;
+        gl_FragColor = vec4(c, a * edge);
+      }`,
+  });
+  const fallSheet = (pts, width) => {
+    const pos = [], uv = [], idx = [];
+    for (let i = 0; i < pts.length; i++) {
+      const [x, y, z] = pts[i];
+      pos.push(x - width / 2, y, z, x + width / 2, y, z);
+      const v = i / (pts.length - 1);
+      uv.push(0, v, 1, v);
+      if (i < pts.length - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    return g;
+  };
+  // trace each drop as a short arc off its lip, hugging the cliff
+  const arc = (x, y0, z0, y1, z1, n = 18) => Array.from({ length: n }, (_, i) => {
+    const t = i / (n - 1);
+    return [x, y0 + (y1 - y0) * t, z0 + (z1 - z0) * Math.sqrt(t)];
+  });
+  const upper = arc(FALLS.x, 10.75, -13.55, 5.0, -12.2);
+  const lower = arc(FALLS.x + 0.1, 5.0, -11.5, 2.55, -10.2);
+  const fall1 = new THREE.Mesh(fallSheet(upper, 1.15), fallMat);
+  const fall2 = new THREE.Mesh(fallSheet(lower, 1.45), fallMat);
+  fall1.renderOrder = fall2.renderOrder = 4;
+  group.add(fall1, fall2);
+
+  // mist and spray at the two feet: soft sprites that rise and fade
+  const R = rng(77);
+  const MIST = 90;
+  const mistGeo = new THREE.InstancedBufferGeometry();
+  mistGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
+  mistGeo.setIndex([0, 1, 2, 0, 2, 3]);
+  const seeds = new Float32Array(MIST * 4), origin = new Float32Array(MIST * 3);
+  for (let i = 0; i < MIST; i++) {
+    seeds.set([R(), R(), R(), R()], i * 4);
+    const second = i < MIST * 0.65;
+    origin.set(second ? [FALLS.x + (R() - 0.5) * 1.4, 2.6, -10.0 + (R() - 0.5) * 0.8] : [FALLS.x + (R() - 0.5) * 1.0, 5.0, -12.0 + (R() - 0.5) * 0.6], i * 3);
+  }
+  mistGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 4));
+  mistGeo.setAttribute('aOrigin', new THREE.InstancedBufferAttribute(origin, 3));
+  mistGeo.instanceCount = MIST;
+  const mistMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { uTime: S.time, uSunAmt: S.sunAmount, uFrozen: S.fallsFrozen, uWind: S.wind },
+    vertexShader: /* glsl */ `
+      attribute vec4 aSeed; attribute vec3 aOrigin; uniform float uTime, uFrozen; uniform vec2 uWind;
+      varying vec2 vQ; varying float vA;
+      void main() {
+        float life = fract(uTime * (0.25 + aSeed.x * 0.25) + aSeed.y);
+        vec3 c = aOrigin + vec3((aSeed.z - 0.5) * 1.6 * life + uWind.x * life * 0.8, life * (1.2 + aSeed.w * 1.2), (aSeed.w - 0.5) * 1.2 * life + 0.6 * life + uWind.y * life * 0.8);
+        float size = 0.6 + life * 1.6;
+        vec4 mv = viewMatrix * vec4(c, 1.0);
+        mv.xy += position.xy * size;
+        gl_Position = projectionMatrix * mv;
+        vQ = position.xy; vA = sin(life * 3.14159) * 0.32 * (1.0 - uFrozen);
+      }`,
+    fragmentShader: `uniform float uSunAmt; varying vec2 vQ; varying float vA;
+      void main() { float d = length(vQ) * 2.0; float a = smoothstep(1.0, 0.0, d) * vA;
+        gl_FragColor = vec4(vec3(0.92, 0.95, 0.97) * (0.12 + 0.9 * uSunAmt), a * (0.4 + 0.6 * uSunAmt)); }`,
+  });
+  const mist = new THREE.Mesh(mistGeo, mistMat);
+  mist.frustumCulled = false;
+  mist.renderOrder = 5;
+  group.add(mist);
+
+  // the lake seen in section through the front glass: the water body from the
+  // bed up to the surface, darkening with depth, lit by slanting shafts and motes
+  const front = (() => {
+    const pos = [], uv = [], idx = [];
+    const STEP = 0.15;
+    const zf = MAP.Z1 - 0.01;
+    let run = [];
+    const flush = () => {
+      if (run.length > 1) {
+        const base = pos.length / 3;
+        run.forEach(([x, bed]) => { pos.push(x, bed, zf, x, LAKE.y, zf); uv.push(x, bed, x, LAKE.y); });
+        for (let i = 0; i < run.length - 1; i++) { const a = base + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      }
+      run = [];
+    };
+    for (let x = MAP.X0; x <= MAP.X1; x += STEP) {
+      const bed = heightAt(x, zf);
+      if (bed < LAKE.y - 0.02) run.push([x, bed]); else flush();
+    }
+    flush();
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    const m = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { uTime: S.time, uSunAmt: S.sunAmount, uIce: S.ice, uLakeY: { value: LAKE.y }, uDeep: U.uDeep, uShallow: U.uShallow },
+      vertexShader: 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `uniform float uTime, uSunAmt, uIce, uLakeY; uniform vec3 uDeep, uShallow; varying vec3 vW;
+        ${NOISE_GLSL}
+        void main() {
+          float d = uLakeY - vW.y;
+          vec3 c = mix(uShallow * 0.8, uDeep * 0.55, smoothstep(0.0, 2.2, d));
+          float shaft = smoothstep(0.55, 0.9, wgNoise2(vec2(vW.x * 0.7 + vW.y * 0.45 + uTime * 0.05, 0.5))) * smoothstep(2.5, 0.0, d);
+          c += vec3(0.25, 0.35, 0.3) * shaft * 0.35 * uSunAmt;
+          float mote = step(0.985, wgHash2(floor(vec2(vW.x, vW.y + uTime * 0.03) * 18.0))) * 0.5;
+          c += vec3(0.6, 0.7, 0.6) * mote * uSunAmt;
+          float men = smoothstep(0.06, 0.0, d);   // the bright meniscus line at the surface
+          c = mix(c, vec3(0.8, 0.9, 0.92), men * 0.7);
+          c = mix(c, vec3(0.75, 0.85, 0.92), uIce * smoothstep(0.35, 0.0, d));
+          gl_FragColor = vec4(c * (0.1 + 0.9 * uSunAmt), 0.82 + men * 0.15);
+        }`,
+    });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.renderOrder = 6;
+    return mesh;
+  })();
+  group.add(front);
+
+  let rippleIdx = 0;
+  return {
+    group, uniforms: U, ripples,
+    /** Where it is raining (x, z, radius, rate), so rings fall only there. */
+    setShowers(list) { U.uShowers.value.forEach((v, i) => { const s = list[i]; if (s) v.set(s[0], s[1], s[2], Math.min(1, s[3])); else v.set(0, 0, 1, 0); }); },
+    /** Drop a ripple at x, z (a fish, a stone, a raindrop on the pool). */
+    ripple(x, z, strength = 1) {
+      ripples[rippleIdx].set(x, z, S.time.value, strength);
+      rippleIdx = (rippleIdx + 1) % MAX_RIPPLES;
+    },
+    isWater: (x, z) => waterAt(x, z) !== null,
+    riverDistance: (x, z) => polyDist(RIVER, x, z).d,
+  };
+}
