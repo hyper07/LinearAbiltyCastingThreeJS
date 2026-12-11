@@ -10,7 +10,7 @@
 
 import * as THREE from 'three';
 import { NOISE_GLSL } from './noise.js';
-import { heightAt, waterAt } from './world.js';
+import { heightAt as islandHeight, waterAt as islandWater } from './world.js';
 
 const MAX_V = 2400;
 
@@ -111,7 +111,10 @@ void main() {
   gl_FragColor = vec4(c * exp(-r2 * 3.0) * vHeat * 1.7, 1.0);
 }`;
 
-export function createLightning(scene, shared) {
+/** opts.heightAt / opts.waterAt: your own ground (defaults to Pocket Weather's island),
+ * so the same lightning drops into any scene. */
+export function createLightning(scene, shared, opts = {}) {
+  const heightAt = opts.heightAt || islandHeight, waterAt = opts.waterAt || islandWater;
   const group = new THREE.Group();
   scene.add(group);
   const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };

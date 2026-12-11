@@ -50,7 +50,7 @@ function onShore(x, z) {
 // half-blended across the seams so the coat shades round instead of in plates;
 // then a coat shader — fine hair streaks, the tips catching the light (sheen),
 // darker legs and belly, a pale muzzle-and-belly lift where the colour is pale.
-function furnish(mesh, kind) {
+export function furnish(mesh, kind) {
   const g = mesh.geometry;
   const p = g.attributes.position, c = g.attributes.color;
   if (g.index || !p) return;
