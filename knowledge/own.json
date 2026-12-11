@@ -951,10 +951,10 @@
       "path": "src/shared/woods/game.js"
     },
     {
-      "id": "own.shared.claybound",
+      "id": "own.shared.claycanyon",
       "kind": "module",
-      "title": "Claybound: a side-view platformer of modelling clay — after playclaybound.com",
-      "summary": "src/shared/claybound/ + /claybound.html: the platform's answer to claybound-56949.web.app (playclaybound.com, 'Knead your own path'). clay.js: one procedural clay texture (256px canvas — mottled radial blobs, fingerprint dent arcs, fine grain) shared as map + bump by every material; clayBox (RoundedBoxGeometry) for worked clay and clayBlob (noise-deformed icosahedron) for hand-rolled clay. world.js: gradient sky dome + pale sun, two layers of pink strata mesas, nine drifting clay clouds, and one continuous level — starting mesa with flag/fence/cacti, a chasm crossed on a pendulum rope-swing log the player rides and pumps, a knead mound whose ramp grows while E is held (slope collider gated on growth), a high shelf, a goal pedestal; 10 beads and 3 secret flowers. player.js: the clay explorer (boots, shorts, mustard top, satchel, hair cap + topknot) with accelerate/friction, variable-height jump (holding lightens gravity), coyote time, squash-and-stretch, run cycle and swing carry. audio.js: synthesised wind bed, jump squish, land thud, bead chime, knead rumble, goal fanfare. game.js: WebGL2 + Neutral tone mapping, warm shadow sun that follows the player, side camera leaning ahead, HUD (clay hearts, beads, flower slots), the demo's hint cards (move / swing / knead), title plate with DEMO chip, end card with stats, M/H/P/R keys. Tests: none beyond the build.",
+      "title": "Clay Canyon: a side-view platformer of modelling clay",
+      "summary": "src/shared/claycanyon/ + /claycanyon.html. clay.js: one procedural clay texture (256px canvas — mottled radial blobs, fingerprint dent arcs, fine grain) shared as map + bump by every material; clayBox (RoundedBoxGeometry) for worked clay and clayBlob (noise-deformed icosahedron) for hand-rolled clay. world.js: gradient sky dome + pale sun, two layers of pink strata mesas, nine drifting clay clouds, and one continuous level — starting mesa with flag/fence/cacti, a chasm crossed on a pendulum rope-swing log the player rides and pumps, a knead mound whose ramp grows while E is held and stays once fully kneaded (a solid slope collider that lifts whoever stands over it), a high shelf, a goal pedestal; 10 beads and 3 secret flowers. player.js: the clay explorer (boots, shorts, mustard top, satchel, hair cap + topknot) with accelerate/friction, variable-height jump (holding lightens gravity), coyote time, squash-and-stretch, run cycle and swing carry. audio.js: synthesised wind bed, jump squish, land thud, bead chime, knead rumble, goal fanfare. game.js: WebGL2 + Neutral tone mapping, warm shadow sun that follows the player, side camera leaning ahead, HUD (clay hearts, beads, flower slots), hint cards (move / swing / knead), title plate, end card with stats, M/H/P/R keys. Tests: none beyond the build.",
       "tags": [
         "threejs",
         "webgl2",
@@ -963,9 +963,9 @@
         "clay",
         "procedural",
         "webaudio",
-        "claybound"
+        "claycanyon"
       ],
-      "path": "src/shared/claybound/game.js"
+      "path": "src/shared/claycanyon/game.js"
     }
   ]
 }

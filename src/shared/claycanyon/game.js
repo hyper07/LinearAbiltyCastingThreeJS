@@ -1,6 +1,6 @@
 // Bootstrap: the renderer, the warm canyon light, the side camera that leans
 // ahead of the explorer, the input, the HUD (clay hearts, beads, secret
-// flowers), the demo's hint cards, the title plate and the end card. Kneading
+// flowers), the hint cards, the title plate and the end card. Kneading
 // is here too — stand by a mound and hold E to raise its ramp.
 
 import * as THREE from 'three';
@@ -8,7 +8,7 @@ import { createWorld } from './world.js';
 import { createPlayer } from './player.js';
 import { createClayAudio } from './audio.js';
 
-export function startClaybound(canvas) {
+export function startClayCanyon(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -100,6 +100,7 @@ export function startClaybound(canvas) {
     hearts = 3; beads = 0; flowers = 0; over = false; paused = false;
     for (const b of world.beads) { b.taken = false; b.mesh.visible = true; }
     for (const f of world.flowers) { f.taken = false; f.mesh.visible = true; }
+    for (const k of world.kneads) { k.t = 0; k.done = false; }
     player.reset(world.spawn);
     endCard.classList.remove('show');
     t0 = performance.now();
@@ -150,7 +151,9 @@ export function startClaybound(canvas) {
       let kneading = false;
       for (const k of world.kneads) {
         const near = Math.abs(p.x - k.x) < 2.4 && Math.abs(p.y - k.y) < 2.5;
-        if (near && input.knead) { k.t = Math.min(1, k.t + dt / 1.2); kneading = true; }
+        // a finished ramp stays put; a half-kneaded one slumps back
+        if (k.done) continue;
+        if (near && input.knead) { k.t = Math.min(1, k.t + dt / 1.2); kneading = true; if (k.t >= 1) k.done = true; }
         else k.t = Math.max(0, k.t - dt / 0.8);
       }
       audio.knead(kneading);
@@ -190,7 +193,7 @@ export function startClaybound(canvas) {
     sun.target.position.set(player.state.pos.x, player.state.pos.y, 0);
     sun.position.set(player.state.pos.x + 18, player.state.pos.y + 26, 14);
 
-    // the side camera, leaning ahead the way the demo's does
+    // the side camera, leaning ahead of the explorer
     const p = player.state.pos;
     const tx = p.x + player.state.face * 2.2;
     const ty = p.y + 2.8;

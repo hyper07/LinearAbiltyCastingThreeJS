@@ -215,6 +215,16 @@ export const ENGINE_GAMES = [
     howTo: 'Pick a drive on the first screen. W or the up arrow to drive, S to brake and reverse, A and D to steer, Space to drift, Shift for nitro. C changes the camera, R puts you back on the road, Esc returns to the drives, M turns the sound on or off, H hides the text. The browser\'s Back button returns here.',
     genre: 'racing',
     card: { genre: 'racing', genreName: 'Island drive', cover: 'bayline', badge: 'NEW' }
+  },
+  {
+    id: 'official:claycanyon',
+    title: 'Clay Canyon',
+    summary: 'A side-view platformer where everything is modelling clay: run and jump across orange canyon mesas, ride a rope swing over the chasm, and knead a lump of clay into a ramp up to the high shelf. Pick up beads and three hidden flowers on the way to the flag. Short and gentle: a fall just puts you back at the last mesa.',
+    engine: 'page',
+    page: '/claycanyon.html',
+    howTo: 'Click Play. A and D or the arrows to move, Space to jump (hold it to jump higher). Stand by the clay mound and hold E to knead it into a ramp. P pauses, R starts again, M turns the sound on or off, H hides the text. The browser\'s Back button returns here.',
+    genre: 'action',
+    card: { genre: 'action', genreName: 'Platformer', cover: 'claycanyon', badge: 'NEW', calm: true }
   }
 ];
 const MAX_LEVELS = 12;

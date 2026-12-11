@@ -1,6 +1,6 @@
 // The explorer: a hand-rolled clay figure — boots, shorts, a mustard top, a
 // packed satchel, a head with a hair cap and a topknot — plus the platformer
-// physics the demo runs on: accelerate, friction, a jump you hold to rise
+// physics: accelerate, friction, a jump you hold to rise
 // further, coyote time, and squash-and-stretch so every landing reads as clay.
 
 import * as THREE from 'three';
@@ -66,12 +66,15 @@ export function createPlayer(scene) {
     for (const c of world.colliders) {
       if (x > c.x0 - r && x < c.x1 + r && c.y1 <= reach && c.y1 > best) best = c.y1;
     }
+    // A grown ramp is solid clay down to its base: anyone standing over it is
+    // on it, so it lifts whoever stands there as it rises and can't be walked
+    // under.
     for (const s of world.slopes) {
       if (s.t < 0.98) continue;
-      if (x > s.x0 && x < s.x1) {
+      if (x > s.x0 && x < s.x1 && Math.max(y, from) >= s.y0 - 0.1) {
         const t = (x - s.x0) / (s.x1 - s.x0);
         const sy = s.y0 + (s.y1 - s.y0) * t;
-        if (sy <= reach && sy > best) best = sy;
+        if (sy > best) best = sy;
       }
     }
     const sw = world.swingState;

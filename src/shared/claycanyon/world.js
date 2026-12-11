@@ -1,5 +1,5 @@
 // The world: the canyon sky and its pink strata, the drifting clay clouds,
-// and one continuous level in the demo's idiom — a starting mesa with the
+// and one continuous level — a starting mesa with the
 // flag and fence, a chasm crossed on a swinging rope log, a knead mound that
 // raises a ramp to a high shelf, and a goal flag on a pedestal. Colliders are
 // plain boxes plus the knead slope; `update` drives the swing, the beads, the
@@ -91,7 +91,7 @@ export function createWorld(scene) {
     const m = clayBox(w, h, d, col);
     m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0);
     root.add(m);
-    // a darker worked top lip, like the pressed crust of the demo's mesas
+    // a darker worked top lip, like pressed crust
     const lip = clayBox(w * 0.995, 0.5, d * 1.01, ORANGE_TOP);
     lip.position.set((x0 + x1) / 2, y1 - 0.24, 0);
     root.add(lip);
