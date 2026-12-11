@@ -1,5 +1,5 @@
 /**
- * Ride Tales' world: a heightfield island — hills and ridges for the touge,
+ * Bayline's world: a heightfield island — hills and ridges for the touge,
  * a carved bay with water, a flat city plateau — with a closed road spline
  * draped over it as an asphalt ribbon, pines on the grass, gems along the
  * route and the city's blocks. `heightAt` and `road.dist` are the CPU side
@@ -25,7 +25,7 @@ function fbm(x, z) {
 
 /** The city plateau and the carved bay, in world metres. */
 export const CITY = { x: 92, z: 62, r: 46 };
-export const BAY = { x: -118, z: -96, r: 96 };
+export const BAY = { x: -165, z: -145, r: 96 };
 export const WATER_Y = 0.55;
 
 export function heightAt(x, z) {
@@ -105,7 +105,11 @@ export function createWorld(scene, road) {
   group.add(water);
 
   // ── the road ribbon ──
+  // Five vertices across, each sampled from the exact height: with only the two
+  // edges, the coarser ground mesh poked through the asphalt on every crest.
   const n = road.samples.length;
+  const ACROSS = [-1, -0.5, 0, 0.5, 1];
+  const W = ACROSS.length;
   const rPos = [], rCol = [], rIdx = [];
   const asphalt = new THREE.Color(0x43464c), edge = new THREE.Color(0x5a5d63);
   for (let i = 0; i < n; i++) {
@@ -114,23 +118,28 @@ export function createWorld(scene, road) {
     const tx = nx.x - px.x, tz = nx.z - px.z;
     const tl = Math.hypot(tx, tz) || 1;
     const lx = tz / tl, lz = -tx / tl; // left of travel
-    for (const side of [-1, 1]) {
+    for (const side of ACROSS) {
       const ex = s.x + lx * ROAD_HALF * side, ez = s.z + lz * ROAD_HALF * side;
-      rPos.push(ex, heightAt(ex, ez) + 0.09, ez);
-      const c = side === 1 ? edge : asphalt;
+      rPos.push(ex, heightAt(ex, ez) + 0.16, ez);
+      const c = Math.abs(side) === 1 ? edge : asphalt;
       rCol.push(c.r, c.g, c.b);
     }
   }
   for (let i = 0; i < n; i++) {
-    const a = i * 2, b = i * 2 + 1, c = ((i + 1) % n) * 2, d = ((i + 1) % n) * 2 + 1;
-    rIdx.push(a, c, b, b, c, d);
+    const row = i * W, next = ((i + 1) % n) * W;
+    for (let j = 0; j < W - 1; j++) {
+      const a = row + j, b = row + j + 1, c = next + j, d = next + j + 1;
+      rIdx.push(a, c, b, b, c, d);
+    }
   }
   const rGeo = new THREE.BufferGeometry();
   rGeo.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));
   rGeo.setAttribute('color', new THREE.Float32BufferAttribute(rCol, 3));
   rGeo.setIndex(rIdx);
   rGeo.computeVertexNormals();
-  const ribbon = new THREE.Mesh(rGeo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  const ribbon = new THREE.Mesh(rGeo, new THREE.MeshLambertMaterial({
+    vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  }));
   ribbon.receiveShadow = true;
   group.add(ribbon);
 
@@ -143,7 +152,7 @@ export function createWorld(scene, road) {
   let di = 0;
   for (let i = 0; i < n; i += 3) {
     const s = road.samples[i], nx = road.samples[(i + 1) % n];
-    at.set(s.x, heightAt(s.x, s.z) + 0.13, s.z);
+    at.set(s.x, heightAt(s.x, s.z) + 0.2, s.z);
     q.setFromAxisAngle(up, Math.atan2(nx.x - s.x, nx.z - s.z));
     mtx.compose(at, q, one);
     dashes.setMatrixAt(di++, mtx);
@@ -202,9 +211,15 @@ export function createWorld(scene, road) {
   const gemMat = new THREE.MeshLambertMaterial({ color: 0x58d8c8, emissive: 0x14605a });
   const gems = [];
   const gemSpots = [];
+  // On the asphalt, a lane either side of the centre line in turn, so a car
+  // that keeps to the road can pick them all up.
   for (let i = 0; i < 11; i++) {
-    const s = road.samples[Math.floor((i / 11) * n + 7) % n];
-    gemSpots.push([s.x + 6, s.z + 5]);
+    const k = Math.floor((i / 11) * n + 7) % n;
+    const s = road.samples[k], nx = road.samples[(k + 1) % n];
+    const tl = Math.hypot(nx.x - s.x, nx.z - s.z) || 1;
+    const lx = (nx.z - s.z) / tl, lz = -(nx.x - s.x) / tl;
+    const lane = i % 2 ? 2 : -2;
+    gemSpots.push([s.x + lx * lane, s.z + lz * lane]);
   }
   gemSpots.push([CITY.x + 8, CITY.z + 6], [BAY.x + 60, BAY.z + 62]);
   for (const [x, z] of gemSpots) {

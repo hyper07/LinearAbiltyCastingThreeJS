@@ -913,10 +913,10 @@
       "path": "src/shared/recruit/game.js"
     },
     {
-      "id": "own.shared.ridetales",
+      "id": "own.shared.bayline",
       "kind": "module",
-      "title": "Ride Tales: an island driving game with a plan hub — after ridetales.lumaris.works",
-      "summary": "src/shared/ridetales/ + /ridetales.html: the title menu, the 'What's the plan?' hub (free ride / races / missions / challenges tabs, stage cards with canvas-painted art, a localStorage-persisted achievements panel) and the island behind them — a heightfield with a carved bay, a city plateau and a closed road spline draped over it (ribbon + instanced dashes), 300 instanced pines, gems, clouds; a yellow car running the racing kit's arcade drift maths (forward/lateral grip, handbrake oversteer, drift chains feeding nitro) with onRoad from the road-spline distance; tinted skies per plan (day / dusk / sunset / night / canyon); chase camera; engine/wind/chime/fanfare soundscape. Tests: none beyond the build.",
+      "title": "Bayline: an island driving game with a drive hub and achievements",
+      "summary": "src/shared/bayline/ + /bayline.html: one hub (open road / races / missions / challenges tabs, drive cards with canvas-painted art, a localStorage-persisted achievements panel) and the island behind them — a heightfield with a carved bay, a city plateau and a closed road spline draped over it (ribbon five vertices across + instanced dashes), 300 instanced pines, gems on the asphalt, clouds; a coral car running the racing kit's arcade drift maths (forward/lateral grip, handbrake oversteer, drift chains feeding nitro) with onRoad from the road-spline distance; tinted skies per plan (day / dusk / sunset / night / canyon); chase camera; engine/wind/chime/fanfare soundscape. Tests: none beyond the build.",
       "tags": [
         "threejs",
         "webgl2",
@@ -928,7 +928,7 @@
         "hub",
         "achievements"
       ],
-      "path": "src/shared/ridetales/game.js"
+      "path": "src/shared/bayline/game.js"
     },
     {
       "id": "own.shared.woods",

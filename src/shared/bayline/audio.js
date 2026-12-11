@@ -1,5 +1,5 @@
 /**
- * Ride Tales' voice, Web Audio only: an engine that follows the tach (a
+ * Bayline's voice, Web Audio only: an engine that follows the tach (a
  * sawtooth through a lowpass, its pitch the car's rpm), wind that rises with
  * speed, the gem chime, a drift-charge tick and the mission fanfare. The
  * AudioContext waits for the first click, tap or key press. Returns

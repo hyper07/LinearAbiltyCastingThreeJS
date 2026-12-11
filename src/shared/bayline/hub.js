@@ -1,12 +1,10 @@
 /**
- * Ride Tales' front end: the title menu ("How do you want to play?" with the
- * reference's three cards — One player live, Two players and Online SOON) and
- * the hub behind it ("What's the plan?" — Free ride / Races / Missions /
- * Challenges tabs, the plan cards with their copy, and the achievements
- * panel). The card art is painted on small canvases in the reference's flat
- * illustration style: dusk cliffs, misty valleys, canyon roads.
+ * Bayline's front end: one hub screen — the game's name, four tabs (Open road /
+ * Races / Missions / Challenges), the drive cards with canvas-painted art, and
+ * the achievements panel, kept in localStorage.
  *
- * `createHub({ onEnter })` returns { showMenu, showHub, unlock, unlocked }.
+ * `createHub({ onEnter })` returns { showMenu, showHub, unlock, unlocked };
+ * showMenu is the same screen as showHub (Esc in the game calls it).
  */
 import { ACHIEVEMENTS, PLANS } from './hubData.js';
 
@@ -66,9 +64,9 @@ function paint(canvas, kind) {
     g.beginPath(); g.arc(x + 8, y + 11, 4, 0, 7); g.arc(x + 26, y + 11, 4, 0, 7); g.fill();
   };
   if (kind === 'night') car(120, 118, '#e8ecf0');
-  else if (kind === 'mist') { car(90, 130, '#d8a838'); car(170, 150, '#5888c0'); }
+  else if (kind === 'mist') { car(90, 130, '#e8604c'); car(170, 150, '#5888c0'); }
   else if (kind === 'canyon') car(120, 140, '#e07038');
-  else car(110, 128, '#f0a830');
+  else car(110, 128, '#e8604c');
   // gems
   g.fillStyle = '#58d8c8';
   for (const [x, y] of [[30, 170], [52, 178], [280, 160]]) {
@@ -94,10 +92,10 @@ export function createHub({ onEnter }) {
   const root = document.querySelector('#hub');
   const store = { unlocked: new Set() };
   try {
-    for (const id of JSON.parse(localStorage.getItem('ridetales-ach') || '[]')) store.unlocked.add(id);
+    for (const id of JSON.parse(localStorage.getItem('bayline-ach') || '[]')) store.unlocked.add(id);
   } catch { /* first visit */ }
   const persist = () => {
-    try { localStorage.setItem('ridetales-ach', JSON.stringify([...store.unlocked])); } catch { /* private mode */ }
+    try { localStorage.setItem('bayline-ach', JSON.stringify([...store.unlocked])); } catch { /* private mode */ }
   };
 
   function card(thumb, title, sub, badge, onClick) {
@@ -113,23 +111,12 @@ export function createHub({ onEnter }) {
     return el;
   }
 
-  // ── the menu ──
-  const menu = document.createElement('div');
-  menu.className = 'screen';
-  menu.innerHTML = `<h1>Ride Tales</h1><h2>How do you want to play?</h2><div class="cards"></div>`;
-  const cards = menu.querySelector('.cards');
-  cards.appendChild(card('dusk', 'One player', 'Free ride, races, missions & challenges', icon('person'), () => showHub()));
-  cards.appendChild(card('mist', 'Two players', 'Same screen. Duels or take turns', icon('two'), null));
-  cards.appendChild(card('canyon', 'Online', 'Race friends & the world', icon('globe'), null));
-  root.appendChild(menu);
   // ── the hub ──
   const hub = document.createElement('div');
   hub.className = 'screen';
-  hub.hidden = true;
   hub.innerHTML = `
-    <button class="back">← BACK</button>
-    <span class="solo">SOLO</span>
-    <h1>What's the plan?</h1>
+    <h1>Bayline</h1>
+    <h2>Pick a drive</h2>
     <div class="hubbody">
       <nav class="tabs"></nav>
       <div class="grid"></div>
@@ -149,7 +136,7 @@ export function createHub({ onEnter }) {
   const achBar = hub.querySelector('.ach .bar span');
 
   const TABS = [
-    { id: 'free', label: 'Free ride' },
+    { id: 'free', label: 'Open road' },
     { id: 'races', label: 'Races' },
     { id: 'missions', label: 'Missions' },
     { id: 'challenges', label: 'Challenges' },
@@ -188,14 +175,7 @@ export function createHub({ onEnter }) {
     }
   }
 
-  hub.querySelector('.back').addEventListener('click', () => showMenu());
-
-  function showMenu() {
-    menu.hidden = false;
-    hub.hidden = true;
-  }
   function showHub() {
-    menu.hidden = true;
     hub.hidden = false;
     renderAch();
     renderTab('free');
@@ -209,5 +189,6 @@ export function createHub({ onEnter }) {
     return true;
   }
 
-  return { showMenu, showHub, unlock, get unlocked() { return store.unlocked; } };
+  showHub();
+  return { showMenu: showHub, showHub, unlock, get unlocked() { return store.unlocked; } };
 }

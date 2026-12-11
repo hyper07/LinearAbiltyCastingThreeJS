@@ -1,18 +1,17 @@
 /**
- * Ride Tales — this platform's answer to ridetales.lumaris.works: a title
- * menu, the "What's the plan?" hub (free ride, races, missions, challenges,
- * achievements) and the island behind them — a heightfield with a bay, a city
- * and a closed road, a yellow car with arcade drift handling (the racing
- * kit's maths, lifted), gems to collect and a chase camera. The plans set the
- * light: the touge at night, the arc at sunset, the free ride in daylight.
+ * Bayline — an island to drive: one hub (open road, races, missions,
+ * challenges, achievements) and the island behind it — a heightfield with a
+ * bay, a city and a closed road, a coral car with arcade drift handling (the
+ * racing kit's maths, lifted), gems to collect and a chase camera. Each drive
+ * sets the light: day, dusk, sunset, night or a canyon-orange evening.
  *
- * WebGL2 renderer; the hub lives in the page (src/shared/ridetales/hub.js),
+ * WebGL2 renderer; the hub lives in the page (src/shared/bayline/hub.js),
  * this module owns the world, the car and the loop.
  *
  * Controls: W/↑ throttle, S/↓ brake & reverse, A D/← → steer, Space handbrake
  * (drift), Shift burn nitro, C camera, M sound, H hide, R back to the road,
  * Esc the hub.
- * Page: /ridetales.html.
+ * Page: /bayline.html.
  */
 import * as THREE from 'three';
 import '@fontsource-variable/nunito/wght.css';
@@ -30,7 +29,7 @@ const TINTS = {
   canyon: { top: 0x7ab0d8, mid: 0xd8a060, low: 0xe8b878, sun: 0xffc080, sunI: 2.0, hemiI: 0.8, fog: 0xe0c098 },
 };
 
-export async function startRideTales() {
+export async function startBayline() {
   const canvas = document.querySelector('canvas');
   const status = document.querySelector('#status');
   const badge = document.querySelector('#badge');
@@ -247,7 +246,8 @@ export async function startRideTales() {
         }
       }
       // the two overlooks
-      if (!visitedCity && Math.hypot(state.x - CITY.x, state.z - CITY.z) < CITY.r * 0.55) { visitedCity = true; toast('The city.'); }
+      // The road skirts the city 34 m from its centre: passing it on the road counts.
+      if (!visitedCity && Math.hypot(state.x - CITY.x, state.z - CITY.z) < CITY.r * 0.85) { visitedCity = true; toast('The city.'); }
       if (!visitedBay && Math.hypot(state.x - BAY_SPOT.x, state.z - BAY_SPOT.z) < 34) { visitedBay = true; toast('The bay overlook.'); }
 
       checkGoal();
@@ -286,5 +286,5 @@ export async function startRideTales() {
     renderer.setSize(innerWidth, innerHeight);
   });
 
-  window.ridetales = { renderer, scene, camera, state, world, road, hub, startPlan, TINTS };
+  window.bayline = { renderer, scene, camera, state, world, road, hub, startPlan, TINTS };
 }

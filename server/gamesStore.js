@@ -205,6 +205,16 @@ export const ENGINE_GAMES = [
     howTo: 'It tours the cathedral by itself. Drag to look around, WASD or the arrows to walk, Shift to go faster, E to rise and Q to sink. Space pauses the pendulums, R goes back to the tour, M turns the sound on or off, H hides the text. Best on a computer with a good graphics card. The browser\'s Back button returns here.',
     genre: 'travel',
     card: { genre: 'travel', genreName: 'Interactive scene', cover: 'pendulum-lab', badge: 'NEW', calm: true }
+  },
+  {
+    id: 'official:bayline',
+    title: 'Bayline',
+    summary: 'A little red car on a green island: one road loops over the hills, past a city and along a blue bay. Pick a drive: the open road with no clock, gem sprints, night drifts, a sunset haul or a city-and-bay tour, each in its own light. Six achievements to unlock, and they stay unlocked.',
+    engine: 'page',
+    page: '/bayline.html',
+    howTo: 'Pick a drive on the first screen. W or the up arrow to drive, S to brake and reverse, A and D to steer, Space to drift, Shift for nitro. C changes the camera, R puts you back on the road, Esc returns to the drives, M turns the sound on or off, H hides the text. The browser\'s Back button returns here.',
+    genre: 'racing',
+    card: { genre: 'racing', genreName: 'Island drive', cover: 'bayline', badge: 'NEW' }
   }
 ];
 const MAX_LEVELS = 12;

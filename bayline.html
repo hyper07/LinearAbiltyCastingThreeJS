@@ -3,26 +3,25 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="theme-color" content="#8f9be8" />
-<title>Ride Tales — an island to drive</title>
-<!-- This platform's answer to ridetales.lumaris.works: the title menu, the
-     "What's the plan?" hub (free ride / races / missions / challenges +
-     achievements) and the island behind them — a heightfield with a bay, a
-     city and a closed road, a yellow car with arcade drift handling and a
-     chase camera. Code: src/shared/ridetales/. -->
+<meta name="theme-color" content="#5fb8c8" />
+<title>Bayline — an island to drive</title>
+<!-- Bayline: an island to drive. One hub (open road / races / missions /
+     challenges + achievements) over a heightfield island with a bay, a city and
+     a closed road, and a coral car with arcade drift handling under a chase
+     camera. Code: src/shared/bayline/. -->
 <style>
   :root { --ink: #2a2622; --muted: #6d675e; --panel: rgba(252, 252, 250, 0.94); --line: rgba(42, 38, 34, 0.14); --brand: #f0a030; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: linear-gradient(#8f9be8, #b8a8d8 45%, #f0b088); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: linear-gradient(#5fb8c8, #9fd6cc 45%, #f4d8a0); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
   canvas { display: block; touch-action: none; }
   header { position: fixed; top: 14px; left: 16px; letter-spacing: 0.14em; font-size: 12px; color: rgba(255, 255, 255, 0.75); text-transform: uppercase; z-index: 3; }
   header b { color: #fff; font-weight: 700; font-family: 'Nunito Variable', system-ui, sans-serif; letter-spacing: 0.02em; font-size: 15px; text-transform: none; }
   #badge { position: fixed; top: 14px; right: 16px; font-size: 11px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; letter-spacing: 0.08em; z-index: 3; }
   /* ── the hub screens ── */
-  #hub { position: fixed; inset: 0; z-index: 4; overflow: auto; padding: 26px 34px 40px; background: linear-gradient(#8f9be8, #b8a8d8 45%, #f0b088); transition: opacity 0.5s, visibility 0.5s; }
+  #hub { position: fixed; inset: 0; z-index: 4; overflow: auto; padding: 26px 34px 40px; background: linear-gradient(#5fb8c8, #9fd6cc 45%, #f4d8a0); transition: opacity 0.5s, visibility 0.5s; }
   #hub.gone { opacity: 0; visibility: hidden; pointer-events: none; }
-  #hub h1 { font: 800 italic 44px/1.1 'Nunito Variable', system-ui, sans-serif; color: #fff; margin: 26px 0 6px; text-shadow: 0 2px 14px rgba(60, 50, 90, 0.35); }
-  #hub h2 { font: 700 italic 26px/1.2 'Nunito Variable', system-ui, sans-serif; color: #fff; margin: 0 0 22px; opacity: 0.95; }
+  #hub h1 { font: 800 44px/1.1 'Nunito Variable', system-ui, sans-serif; color: #fff; margin: 26px 0 6px; text-shadow: 0 2px 14px rgba(20, 70, 80, 0.35); }
+  #hub h2 { font: 600 22px/1.2 'Nunito Variable', system-ui, sans-serif; color: #fff; margin: 0 0 22px; opacity: 0.95; }
   #hub .cards { display: flex; gap: 26px; flex-wrap: wrap; }
   .hcard { position: relative; width: 250px; border: 0; border-radius: 18px; padding: 0; overflow: hidden; background: #20242c; cursor: pointer; text-align: left; box-shadow: 0 10px 30px rgba(50, 40, 80, 0.28); transition: transform 0.18s, box-shadow 0.18s; }
   .hcard:hover { transform: translateY(-4px); box-shadow: 0 16px 38px rgba(50, 40, 80, 0.36); }
@@ -60,7 +59,7 @@
   #toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
   #hint { position: fixed; left: 16px; bottom: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; color: var(--muted); font-size: 11px; z-index: 3; }
   #hint b { color: var(--ink); font-weight: 600; }
-  #status { position: fixed; inset: 0; display: grid; place-items: center; background: linear-gradient(#8f9be8, #f0b088); z-index: 6; transition: opacity 0.6s; }
+  #status { position: fixed; inset: 0; display: grid; place-items: center; background: linear-gradient(#5fb8c8, #f4d8a0); z-index: 6; transition: opacity 0.6s; }
   #status.done { opacity: 0; pointer-events: none; }
   #status .text { color: #fff; letter-spacing: 0.12em; text-transform: uppercase; font-size: 12px; }
   body.bare header, body.bare #badge, body.bare #hint, body.bare #hud, body.bare #mission { opacity: 0; pointer-events: none; transition: opacity 0.3s; }
@@ -69,7 +68,7 @@
 </head>
 <body>
 <main><canvas tabindex="0" aria-label="An island to drive: hills, a bay, a city and a closed road. W A S D to drive, Space to drift, Shift for nitro."></canvas></main>
-<header><b>RIDE TALES</b> / an island to drive · after ridetales.lumaris.works</header>
+<header><b>BAYLINE</b> / an island to drive</header>
 <div id="badge">starting…</div>
 <div id="hub"></div>
 <div id="mission"><span class="txt"></span></div>
@@ -78,9 +77,9 @@
 <p id="hint"><b>W/↑</b> drive · <b>S/↓</b> brake · <b>A D</b> steer · <b>Space</b> drift · <b>Shift</b> nitro · <b>C</b> cam · <b>M</b> sound · <b>H</b> hide · <b>Esc</b> hub</p>
 <div id="status" role="status"><span class="text">Warming the island…</span></div>
 <script type="module">
-  import { startRideTales } from '/src/shared/ridetales/game.js';
+  import { startBayline } from '/src/shared/bayline/game.js';
   // game.js writes the badge once the renderer is up.
-  startRideTales().catch((error) => {
+  startBayline().catch((error) => {
     console.error(error);
     document.querySelector('#status .text').textContent = `Unable to start: ${error.message}`;
   });

@@ -3,10 +3,10 @@
  * racing/car.js: forward/lateral split, a lateral grip that eats the sideways
  * speed, the handbrake oversteering into drifts, drift chains feeding nitro,
  * six fake gears for the tach) with one change: `onRoad` comes from the
- * distance to Ride Tales' road spline instead of a circuit's frame, so the
+ * distance to Bayline's road spline instead of a circuit's frame, so the
  * same maths runs on the island's open world. `createCar()` builds the
- * reference's yellow car — body, cabin, steering and spinning wheels, light
- * bars — in lambert flats, the style of the site.
+ * coral car — body, cabin, steering and spinning wheels, light bars — in
+ * lambert flats.
  */
 import * as THREE from 'three';
 import { ROAD_HALF } from './terrain.js';
@@ -103,10 +103,10 @@ export function stepCar(state, input, dt, roadDist) {
   return { speed, rpm, gear, slip, drifting, offTrack: !onRoad, onRoad, boosting };
 }
 
-/** The reference's yellow car, in flats. */
+/** The coral car, in flats. */
 export function createCar() {
   const group = new THREE.Group();
-  const paint = new THREE.MeshLambertMaterial({ color: 0xf0a830 });
+  const paint = new THREE.MeshLambertMaterial({ color: 0xe8604c });
   const dark = new THREE.MeshLambertMaterial({ color: 0x2a2c30 });
   const glass = new THREE.MeshLambertMaterial({ color: 0x9fc8d8 });
   const lamp = new THREE.MeshLambertMaterial({ color: 0xfff2c8, emissive: 0xa89040 });
