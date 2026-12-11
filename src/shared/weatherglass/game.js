@@ -439,7 +439,14 @@ export function startWeatherglass(canvas) {
     R.render(time);
     if (first) { first = false; document.querySelector('#status')?.classList.add('done'); }
   }
-  function resize() { R.setSize(innerWidth, innerHeight); rig.resize(); }
+  // the lake's mirror: rendered before each frame, without the grass and flowers
+  water.setMirrorHide([veg.grass, veg.flowers, air.wisps]);
+  R.beforeRender.push((renderer, scene, camera) => water.renderMirror(renderer, scene, camera));
+  function resize() {
+    R.setSize(innerWidth, innerHeight); rig.resize();
+    const pr = R.renderer.getPixelRatio();
+    water.setMirrorSize(innerWidth * pr, innerHeight * pr);
+  }
   addEventListener('resize', resize);
   resize();
   rig.setView('whole', true);

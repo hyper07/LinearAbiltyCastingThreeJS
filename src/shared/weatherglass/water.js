@@ -45,7 +45,8 @@ const VERT = /* glsl */ `
   }`;
 
 const FRAG = /* glsl */ `
-  uniform float uTime, uRain, uIce, uWindStr, uNight, uFlowSpeed, uSunAmt;
+  uniform float uTime, uRain, uIce, uWindStr, uNight, uFlowSpeed, uSunAmt, uMirrorOn;
+  uniform sampler2D uMirror; uniform mat4 uMirrorMat;
   uniform vec2 uWind;
   uniform vec3 uSunDir, uSunCol, uSkyTop, uSkyHorizon, uDeep, uShallow;
   uniform sampler2D uDepthTex; uniform vec4 uBox;
@@ -106,10 +107,19 @@ const FRAG = /* glsl */ `
     float F = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
     vec3 R = reflect(-V, N);
     vec3 sky = mix(uSkyHorizon, uSkyTop, smoothstep(0.0, 0.6, R.y));
+    // the lake mirrors the land and the clouds: a planar reflection, rippled by the surface
+    if (uMirrorOn > 0.5) {
+      vec4 mp = uMirrorMat * vec4(vWPos, 1.0);
+      vec2 muv = mp.xy / mp.w + N.xz * 0.06;
+      vec3 refl = texture2D(uMirror, clamp(muv, 0.001, 0.999)).rgb;
+      sky = mix(sky, refl, 0.92);
+    }
     vec3 body = mix(uShallow, uDeep, smoothstep(0.05, 1.6, depth));
     float sunL = max(dot(vec3(0.0, 1.0, 0.0), uSunDir), 0.0) * uSunAmt;
     body *= 0.08 + 0.92 * sunL;
-    vec3 col = mix(body, sky, F * 0.85);
+    // deep still water mirrors strongly; the shallows show their bed
+    float refW = uMirrorOn > 0.5 ? clamp(0.3 + F * 0.8, 0.0, 0.92) * smoothstep(0.05, 0.8, depth) : F * 0.85;
+    vec3 col = mix(body, sky, refW);
     float spec = pow(max(dot(R, uSunDir), 0.0), 260.0) * 6.0 + pow(max(dot(R, uSunDir), 0.0), 40.0) * 0.25;
     col += uSunCol * spec * uSunAmt * (1.0 - uIce * 0.7);
     // foam: shorelines, and on running water the banks and the rapids
@@ -124,7 +134,7 @@ const FRAG = /* glsl */ `
     #endif
     col = mix(col, vec3(0.92, 0.95, 0.96) * (0.08 + 0.92 * sunL), foam * 0.85 * (1.0 - uIce));
     float alpha = mix(0.68, 0.96, smoothstep(0.05, 1.0, depth));
-    alpha = max(alpha, F);
+    alpha = max(alpha, max(F, uMirrorOn > 0.5 ? refW : 0.0));
     alpha = max(alpha, foam * 0.9);
     // ice: plates of frosted blue-white ice split by a network of cracks (big
     // plates, finer cracks inside them), clear dark patches of black ice, snow
@@ -212,13 +222,17 @@ export function createWater(scene, shared) {
     uDepthTex: { value: depthTexture() }, uBox: { value: new THREE.Vector4(MAP.X0, MAP.Z0, MAP.W, MAP.D) },
     uRipples: { value: ripples }, uFlowSpeed: { value: 0.9 },
     uShowers: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
+    uMirror: { value: null }, uMirrorMat: { value: new THREE.Matrix4() }, uMirrorOn: { value: 0 },
   };
   const still = waterMaterial(U, false);
   const running = waterMaterial(U, true);
   const brook = waterMaterial(U, true, { uFlowSpeed: { value: 1.6 } });
 
   // the lake, the pond and the plunge pool: flat sheets, the shore clips them
-  const lake = new THREE.Mesh(flatPatch(LAKE.x, LAKE.z, LAKE.rx * 1.25, LAKE.rz * 1.3, LAKE.y, 96), still);
+  // the lake mirrors the scene: a camera reflected in its plane renders it each frame
+  const mirrorRT = new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType });
+  const lakeMat = waterMaterial(U, false, { uMirror: { value: mirrorRT.texture }, uMirrorOn: { value: 1 } });
+  const lake = new THREE.Mesh(flatPatch(LAKE.x, LAKE.z, LAKE.rx * 1.25, LAKE.rz * 1.3, LAKE.y, 96), lakeMat);
   const pond = new THREE.Mesh(flatPatch(POND.x, POND.z, POND.r * 1.3, POND.r * 1.3, POND.y), still);
   const pool = new THREE.Mesh(flatPatch(POOL.x, POOL.z, POOL.r + 0.9, POOL.r + 0.9, POOL.y), still);
   lake.renderOrder = pond.renderOrder = pool.renderOrder = 2;
@@ -504,8 +518,52 @@ export function createWater(scene, shared) {
   group.add(front);
 
   let rippleIdx = 0;
+  const mirrorCam = new THREE.PerspectiveCamera();
+  const mPlane = new THREE.Plane(), mClip = new THREE.Vector4(), mq = new THREE.Vector4();
+  const mPos = new THREE.Vector3(), mDir = new THREE.Vector3(), mTarget = new THREE.Vector3(), mUp = new THREE.Vector3();
+  const bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+  let mirrorHide = [], mirrorFrames = 0;
+  /** Render the lake's reflection: the camera mirrored in the water plane, clipped at it. */
+  function renderMirror(renderer, scene, camera) {
+    const L = LAKE.y;
+    if (camera.position.y < L + 0.05) return;
+    mPos.copy(camera.position); mPos.y = 2 * L - mPos.y;
+    camera.getWorldDirection(mDir);
+    mTarget.copy(camera.position).add(mDir); mTarget.y = 2 * L - mTarget.y;
+    mUp.set(0, 1, 0).applyQuaternion(camera.quaternion); mUp.y = -mUp.y;
+    mirrorCam.position.copy(mPos); mirrorCam.up.copy(mUp); mirrorCam.lookAt(mTarget);
+    mirrorCam.far = camera.far; mirrorCam.near = camera.near;
+    mirrorCam.updateMatrixWorld();
+    mirrorCam.projectionMatrix.copy(camera.projectionMatrix);
+    // an oblique near plane on the water, so nothing below it shows in the mirror
+    mPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, L, 0));
+    mPlane.applyMatrix4(mirrorCam.matrixWorldInverse);
+    mClip.set(mPlane.normal.x, mPlane.normal.y, mPlane.normal.z, mPlane.constant);
+    const pm = mirrorCam.projectionMatrix.elements;
+    mq.set((Math.sign(mClip.x) + pm[8]) / pm[0], (Math.sign(mClip.y) + pm[9]) / pm[5], -1, (1 + pm[10]) / pm[14]);
+    mClip.multiplyScalar(2 / mClip.dot(mq));
+    pm[2] = mClip.x; pm[6] = mClip.y; pm[10] = mClip.z + 1 - 0.003; pm[14] = mClip.w;
+    mirrorCam.projectionMatrixInverse.copy(mirrorCam.projectionMatrix).invert();
+    U.uMirrorMat.value.copy(bias).multiply(mirrorCam.projectionMatrix).multiply(mirrorCam.matrixWorldInverse);
+    // draw it without the water itself and the costliest small things
+    const was = [];
+    for (const o of [group, ...mirrorHide]) { if (o) { was.push([o, o.visible]); o.visible = false; } }
+    const prevT = renderer.getRenderTarget(), prevShadow = renderer.shadowMap.needsUpdate;
+    renderer.shadowMap.needsUpdate = mirrorFrames++ < 2;   // the first frames make the shadow maps exist
+    renderer.setRenderTarget(mirrorRT);
+    renderer.clear();
+    renderer.render(scene, mirrorCam);
+    renderer.setRenderTarget(prevT);
+    renderer.shadowMap.needsUpdate = prevShadow;
+    for (const [o, v] of was) o.visible = v;
+  }
+
   return {
     group, uniforms: U, ripples, icicles,
+    renderMirror, lakeMat, mirrorRT,
+    /** Things left out of the reflection (grass, flowers…). */
+    setMirrorHide(list) { mirrorHide = list; },
+    setMirrorSize(w, h) { mirrorRT.setSize(Math.max(64, Math.round(w / 2)), Math.max(64, Math.round(h / 2))); },
     /** Per frame: the icicles grow and melt with the falls' frost. */
     update(dt) { updateIcicles(dt); },
     /** Where it is raining (x, z, radius, rate), so rings fall only there. */

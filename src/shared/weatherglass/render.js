@@ -209,7 +209,13 @@ export function createRender(canvas) {
 
   return {
     renderer, scene, camera, composer, sun, hemi, room, roomMat, envMat, bakeSky, bloom, tiltH, tiltV, finish, gtao,
-    render(time) { finish.uniforms.uTime.value = time; composer.render(); },
+    /** Called before each frame's composer run (e.g. the lake's mirror). */
+    beforeRender: [],
+    render(time) {
+      finish.uniforms.uTime.value = time;
+      for (const f of this.beforeRender) f(renderer, scene, camera);
+      composer.render();
+    },
     setSize,
     setTilt(focus, band, blur) {
       for (const p of [tiltH, tiltV]) { p.uniforms.uFocus.value = focus; p.uniforms.uBand.value = band; p.uniforms.uBlur.value = blur; }
