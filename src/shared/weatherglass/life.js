@@ -13,7 +13,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NOISE_GLSL, rng, noise2 } from './noise.js';
-import { MAP, LAKE, POND, MARSH, CABIN, CAVE, ISLE, heightAt, waterAt, rockiness, polyDist, RIVER, OUTFLOW } from './world.js';
+import { MAP, LAKE, POND, MARSH, CABIN, CAVE, ISLE, caveLocal, heightAt, waterAt, rockiness, polyDist, RIVER, OUTFLOW } from './world.js';
 import { WIND_GLSL } from './vegetation.js';
 import { createCritters } from './critters.js';
 
@@ -137,7 +137,9 @@ export function createLife(scene, shared, deps) {
     hare: { h: 0.4, walk: 1.0, run: 4.4, home: [[12, 28], [-28, 12], [34, 20]], range: 6 },
     frog: { h: 0.22, walk: 0.45, run: 1.6, home: [[MARSH.x + MARSH.r * 1.15, MARSH.z], [MARSH.x - MARSH.r * 1.1, MARSH.z + 1], [MARSH.x, MARSH.z - MARSH.r], [MARSH.x + 1.5, MARSH.z + MARSH.r * 0.95], [POND.x + POND.r * 1.1, POND.z], [POND.x - 1, POND.z - POND.r * 1.05]], range: 2.2, shore: true, months: [3.92, 1.85] },
   };
-  const canGo = (a, x, z) => (a.water ? inLake(x, z) : a.spec.crag ? onCrag(x, z) : a.spec.shore ? onShore(x, z) : onLand(x, z, 0.8));
+  // the bears' den: the trodden apron and the cave floor, rocky or not
+  const inDen = (x, z) => { const c = caveLocal(x, z); return c.u > -6 && c.u < CAVE.L - 0.6 && Math.abs(c.v) < (c.u < 0 ? 4.5 : CAVE.W - 0.55); };
+  const canGo = (a, x, z) => (a.water ? inLake(x, z) : a.spec.crag ? onCrag(x, z) : a.spec.shore ? onShore(x, z) : (a.spec.den && inDen(x, z)) || onLand(x, z, 0.8));
   const pickTarget = (a) => {
     for (let i = 0; i < 30; i++) {
       const x = a.home[0] + (R() - 0.5) * a.range * 2, z = a.home[1] + (R() - 0.5) * a.range * 2;
@@ -214,7 +216,7 @@ export function createLife(scene, shared, deps) {
   group.add(fishMesh);
   const fish = Array.from({ length: FISH }, () => {
     let x = LAKE.x, z = LAKE.z;
-    for (let i = 0; i < 40; i++) { x = LAKE.x + (R() - 0.5) * LAKE.rx * 1.6; z = LAKE.z + (R() - 0.5) * LAKE.rz * 1.4; if (inLake(x, z)) break; }
+    for (let i = 0; i < 80; i++) { const tx = LAKE.x + (R() - 0.5) * LAKE.rx * 1.6, tz = LAKE.z + (R() - 0.5) * LAKE.rz * 1.4; if (inLake(tx, tz)) { x = tx; z = tz; break; } }
     return { pos: new THREE.Vector3(x, LAKE.y - 0.6, z), heading: R() * 6.28, speed: 0.6 + R() * 0.5, turn: 0, dart: 0, jump: -1, size: 0.55 + R() * 0.35 };
   });
 
@@ -470,7 +472,7 @@ export function createLife(scene, shared, deps) {
 
   let t = 0;
   return {
-    group, animals, ready, scare, dropLeaf, critters,
+    group, animals, fish, ready, scare, dropLeaf, critters,
     credits: 'Deer, bears, wolves, goats, fox, hares, rabbits, frogs, ducks and owl: polyfork (polyfork.dev), CC BY 4.0',
     update(dt, cs, st) {
       t += dt;
@@ -548,7 +550,13 @@ export function createLife(scene, shared, deps) {
         }
         const nx = a.pos.x + Math.sin(a.heading) * a.speed * dt, nz = a.pos.z + Math.cos(a.heading) * a.speed * dt;
         if (a.water ? inLake(nx, nz) || st.ice > 0.5 && waterAt(nx, nz) === LAKE.y : canGo(a, nx, nz)) { a.pos.x = nx; a.pos.z = nz; }
-        else { a.heading += Math.PI * (0.5 + R()); a.target = null; }
+        else if (a.speed > 0 && !canGo(a, a.pos.x, a.pos.z)) { a.pos.x = nx; a.pos.z = nz; }   // stranded where it shouldn't be: walk on out
+        else if (a.speed > 0) {
+          // the way is blocked: stop, stand a moment, then pick somewhere else to go
+          // (turning it on the spot every frame made it spin)
+          a.target = null; a.speed = 0; mode = 'idle'; a.timer = 0.6 + R() * 1.4;
+          if (a.flee > 0) a.heading = lerpAngle(a.heading, a.heading + Math.PI * 0.5 * (R() < 0.5 ? -1 : 1), 0.5);
+        }
         const ground = a.water ? LAKE.y - 0.12 + Math.sin(t * 1.6 + a.home[0]) * 0.02 : heightAt(a.pos.x, a.pos.z);
         a.pos.y = ground;
         if (a.water && st.ice < 0.5 && a.speed > 0 && R() < dt * 0.6) deps.water.ripple(a.pos.x, a.pos.z, 0.4);
@@ -562,7 +570,8 @@ export function createLife(scene, shared, deps) {
         if (f.jump >= 0) {
           f.jump += dt * 1.4;
           const k = f.jump;
-          f.pos.x += Math.cos(f.heading) * dt * 2.2; f.pos.z += Math.sin(f.heading) * dt * 2.2;
+          const jx = f.pos.x + Math.cos(f.heading) * dt * 2.2, jz = f.pos.z + Math.sin(f.heading) * dt * 2.2;
+          if (inLake(jx, jz)) { f.pos.x = jx; f.pos.z = jz; }   // a leap never carries it onto the bank
           f.pos.y = LAKE.y - 0.1 + Math.sin(Math.min(1, k) * Math.PI) * 1.0;
           if (k >= 1) { f.jump = -1; f.pos.y = LAKE.y - 0.5; deps.water.ripple(f.pos.x, f.pos.z, 1); }
         } else {
@@ -573,9 +582,12 @@ export function createLife(scene, shared, deps) {
           const speed = f.speed * (f.dart > 0 ? 4 : 1);
           const nx = f.pos.x + Math.cos(f.heading) * speed * dt, nz = f.pos.z + Math.sin(f.heading) * speed * dt;
           if (inLake(nx, nz)) { f.pos.x = nx; f.pos.z = nz; } else f.heading += 1.6;
+          // stranded somehow (the shore moved, the ice came): back to open water
+          if (!inLake(f.pos.x, f.pos.z)) { f.pos.x = LAKE.x; f.pos.z = LAKE.z - LAKE.rz * 0.3; }
           const depth = LAKE.y - heightAt(f.pos.x, f.pos.z);
-          f.pos.y = LAKE.y - Math.min(depth - 0.15, 0.5 + 0.4 * Math.sin(t * 0.3 + i));
-          if (!iced && f.dart <= 0 && R() < dt * 0.012) { f.jump = 0; deps.water.ripple(f.pos.x, f.pos.z, 0.8); }
+          f.pos.y = LAKE.y - Math.max(0.15, Math.min(depth - 0.15, 0.5 + 0.4 * Math.sin(t * 0.3 + i)));
+          // leap only where open water lies ahead for the whole arc
+          if (!iced && f.dart <= 0 && R() < dt * 0.012 && inLake(f.pos.x + Math.cos(f.heading) * 2, f.pos.z + Math.sin(f.heading) * 2)) { f.jump = 0; deps.water.ripple(f.pos.x, f.pos.z, 0.8); }
         }
         dummy.position.copy(f.pos);
         dummy.rotation.set(0, -f.heading, f.jump >= 0 ? (0.5 - f.jump) * 1.6 : 0);
