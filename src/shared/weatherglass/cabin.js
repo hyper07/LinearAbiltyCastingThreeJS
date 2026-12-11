@@ -13,7 +13,7 @@ import { CABIN, LAKE, heightAt } from './world.js';
 import { VORONOI_GLSL } from './terrain.js';
 
 // one material for the whole cabin; each vertex says what it is made of
-const KIND = { log: 0, plank: 1, shingle: 2, stone: 3, door: 4, frame: 5, glass: 6, metal: 7, leaf: 8, flower: 9, soot: 10, rope: 11, hull: 12, end: 13, chink: 14 };
+const KIND = { log: 0, plank: 1, shingle: 2, stone: 3, door: 4, frame: 5, glass: 6, metal: 7, leaf: 8, flower: 9, soot: 10, rope: 11, hull: 12, end: 13, chink: 14, shutter: 15 };
 
 function tag(g, kind) {
   g = g.index ? g.toNonIndexed() : g;
@@ -36,14 +36,14 @@ function at(g, x, y, z, ry = 0, rx = 0, rz = 0) {
 function cabinMaterial(U) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.85 });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uGlow: U.windowGlow, uSnow: U.snow, uWet: U.wet, uTime: U.time });
+    Object.assign(sh.uniforms, { uGlow: U.windowGlow, uSnow: U.snow, uWet: U.wet, uTime: U.time, uFrost: U.frost });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aKind; attribute vec3 aUv; varying float vKind; varying vec3 vCW; varying vec3 vCN; varying vec3 vCL; varying vec3 vUv3;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vKind = aKind; vCL = position; vUv3 = aUv;
         vCW = (modelMatrix * vec4(transformed, 1.0)).xyz;
         vCN = normalize(mat3(modelMatrix) * objectNormal);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        uniform float uGlow, uSnow, uWet, uTime; varying float vKind; varying vec3 vCW; varying vec3 vCN; varying vec3 vCL; varying vec3 vUv3;
+        uniform float uGlow, uSnow, uWet, uTime, uFrost; varying float vKind; varying vec3 vCW; varying vec3 vCN; varying vec3 vCL; varying vec3 vUv3;
         float gRough; vec3 gEmit; float gShingle; float gH;
         ${NOISE_GLSL} ${VORONOI_GLSL}
         // weathered softwood: fine grain lines that wander, a tone per piece
@@ -91,7 +91,7 @@ function cabinMaterial(U) {
           float wob = wgNoise2(e * 3.0 + vUv3.z * 7.0) * 0.08;
           float rings = 0.5 + 0.5 * sin((r + wob) * (vUv3.z > 0.4 ? 42.0 : 26.0));
           c = mix(vec3(0.64, 0.49, 0.32), vec3(0.54, 0.39, 0.24), rings * 0.55) * (0.9 + n2 * 0.15);
-          c = mix(c, vec3(0.55, 0.5, 0.45), 0.3);                         // greyed by weather
+          c = mix(c, vec3(0.62, 0.42, 0.24), 0.15);                       // a warm orange-brown cut
           c *= 1.0 - smoothstep(0.12, 0.0, r) * 0.45;                    // pith
           c = mix(c, vec3(0.24, 0.16, 0.1), smoothstep(0.82, 0.92, r));  // bark rim
           // one or two drying cracks from the heart outward, at a random angle per log
@@ -103,7 +103,7 @@ function cabinMaterial(U) {
           split = max(split, smoothstep(0.05, 0.0, d1 + wig) * step(0.55, seed) * smoothstep(0.3, 0.5, r) * (1.0 - smoothstep(0.75, 0.88, r)));
           c *= 1.0 - split * 0.75;
           gH = rings * 0.2 - split;
-        } else if (k == 1.0 || k == 4.0) { // boards: gaps between them, grain along them; the door is painted and worn
+        } else if (k == 1.0 || k == 4.0 || k == 15.0) { // boards: gaps between them, grain along them; the door is painted and worn
           bool isFlat = abs(N.y) > 0.6;
           float b = (isFlat ? P.x : (abs(N.x) > 0.5 ? P.z : P.x)) / 0.16;
           float gq = isFlat ? P.z : P.y;
@@ -114,35 +114,44 @@ function cabinMaterial(U) {
           c = mix(c, vec3(0.46, 0.43, 0.39), 0.25 + smoothstep(0.3, 0.9, N.y) * 0.2);
           c *= 1.0 - gap * 0.65;
           gH = lines * 0.2 - gap;
-          if (k == 4.0) {
-            vec3 paint = vec3(0.5, 0.13, 0.09) * (0.88 + n2 * 0.18);
+          if (k == 4.0 || k == 15.0) {
+            vec3 paint = (k == 4.0 ? vec3(0.5, 0.13, 0.09) : vec3(0.13, 0.25, 0.16)) * (0.88 + n2 * 0.18);
             float wear = smoothstep(0.55, 0.78, wgFbm2(vec2(P.x, P.y) * 7.0) + gap * 0.5 + smoothstep(0.7, 1.0, abs(P.y - 0.9)) * 0.3);
             c = mix(paint, c, wear * 0.85);
             gH *= wear;
           }
-        } else if (k == 2.0) { // cedar shingles: offset rows, each its own shade
-          vec2 q = vec2(vCL.x * 4.2, vCL.y * 6.5);   // rows run along the ridge, in the cabin's own frame
-          float row = floor(q.y); q.x += row * 0.5;
+        } else if (k == 2.0) { // cedar shakes in overlapping rows; snow and frost settle along them
+          vec2 q = vec2(vCL.x * 6.2, vCL.y * 6.8);   // rows run along the ridge, in the cabin's own frame
+          float row = floor(q.y); q.x += row * 0.5 + wgHash2(vec2(row, 1.0)) * 0.3;
           float id = wgHash2(vec2(floor(q.x), row));
-          c = mix(vec3(0.3, 0.24, 0.2), vec3(0.46, 0.38, 0.3), id) * (0.8 + n2 * 0.25);
-          float edge = smoothstep(0.1, 0.0, fract(q.y)) + smoothstep(0.05, 0.0, abs(fract(q.x) - 0.5) - 0.45);
-          c *= 1.0 - edge * 0.5;
-          gShingle = 0.0;
-          c = mix(c, vec3(0.2, 0.28, 0.12), smoothstep(0.7, 0.85, wgNoise(vCW * 1.5)) * 0.4);  // moss
+          float fy = fract(q.y), fx = fract(q.x);
+          float grain = grainLines(vec2(fx * 0.4 + id * 3.0, fy * 3.0), 30.0);
+          c = mix(vec3(0.3, 0.2, 0.13), vec3(0.5, 0.36, 0.23), id) * (0.82 + grain * 0.22 + n2 * 0.15);
+          c = mix(c, vec3(0.42, 0.4, 0.37), smoothstep(0.4, 0.9, wgNoise(vCW * 0.8)) * 0.35);   // weathered grey
+          float lip = smoothstep(0.16, 0.0, fy);                       // the butt of the row above throws a shadow
+          float gap = smoothstep(0.05, 0.0, min(fx, 1.0 - fx));
+          c *= 1.0 - lip * 0.5 - gap * 0.22;
+          c = mix(c, vec3(0.2, 0.28, 0.12), smoothstep(0.72, 0.86, wgNoise(vCW * 1.5)) * 0.35 * (1.0 - uSnow));  // moss
           float up = smoothstep(0.3, 0.7, N.y);
-          c = mix(c, vec3(0.9, 0.93, 0.97), uSnow * up);
+          float cover = clamp(max(uSnow * 1.15, uFrost * 0.75), 0.0, 1.0) * up;
+          float lying = cover * (0.8 + 0.2 * smoothstep(0.1, 0.6, fy)) * (1.0 - lip * 0.35) * (1.0 - gap * 0.3);
+          c = mix(c, vec3(0.88, 0.91, 0.96) * (0.92 + n2 * 0.1), lying);
+          gH = fy * 0.9 - gap * 0.6;
+          gRough = mix(0.88, 0.7, cover);
         } else if (k == 3.0 || k == 10.0) { // stones in mortar
           vec3 v = wgVoronoi(vec2(vCW.x + vCW.z, vCW.y * 1.6) * 3.2);
           float stone = smoothstep(0.06, 0.12, v.z - v.x);
           c = mix(vec3(0.5, 0.48, 0.44), mix(vec3(0.33, 0.32, 0.31), vec3(0.5, 0.45, 0.4), v.y) * (0.8 + n2 * 0.3), stone);
           if (k == 10.0) c *= 0.25;
-        } else if (k == 5.0) { c = vec3(0.86, 0.82, 0.72) * (0.9 + n2 * 0.1);
-        } else if (k == 6.0) { // window glass: dark by day, warm by night
+        } else if (k == 5.0) { c = vec3(0.36, 0.22, 0.12) * (0.85 + n2 * 0.25);   // window and door frames: oiled wood
+        } else if (k == 6.0) { // window glass: dark by day; at night a warm room behind it
           c = vec3(0.05, 0.06, 0.07); gRough = 0.1;
-          float flick = 0.9 + 0.1 * sin(uTime * 7.0 + vCW.x * 3.0) * sin(uTime * 3.1);
-          // a warm room behind the glass: brighter at the centre, a curtain edge
-          float cur = smoothstep(0.02, 0.12, abs(fract(vCW.x * 1.6 + vCW.z * 1.6) - 0.5));
-          gEmit = vec3(1.0, 0.48, 0.16) * uGlow * 1.25 * flick * (0.7 + 0.3 * cur);
+          float flick = 0.92 + 0.08 * sin(uTime * 7.0 + vCW.x * 3.0) * sin(uTime * 3.1);
+          vec2 g = vUv3.xy;
+          float room = 0.55 + 0.6 * smoothstep(1.0, 0.15, g.y);                   // the fire's light low in the room
+          float curtain = smoothstep(0.1, 0.24, g.x) * smoothstep(0.9, 0.76, g.x); // curtains drawn to the sides
+          vec3 warm = mix(vec3(0.85, 0.32, 0.1), vec3(1.0, 0.62, 0.26), curtain);
+          gEmit = warm * uGlow * 1.6 * flick * room * (0.55 + 0.45 * curtain);
         } else if (k == 7.0) { c = vec3(0.22, 0.22, 0.24); gRough = 0.4;
         } else if (k == 8.0) { c = vec3(0.15, 0.3, 0.08) * (0.7 + n2 * 0.6);
         } else if (k == 9.0) { c = mix(vec3(0.9, 0.3, 0.25), vec3(0.95, 0.85, 0.3), step(0.5, wgHash2(floor(vCW.xz * 12.0))));
@@ -216,6 +225,20 @@ export function createCabin(scene, shared) {
     g.translate(0, WALL + 0.15 + RISE + 0.06, 0);
     parts.push(tag(g, 2));
   }
+  // fascia boards along the eaves, bargeboards up the gables: the roof's thick wooden edge
+  const eaveY = WALL + 0.15 + RISE + 0.06 - Math.sin(slope) * roofLen, eaveZ = Math.cos(slope) * roofLen;
+  for (const s of [-1, 1]) {
+    const fas = new THREE.BoxGeometry(W + OVER * 2 + 0.24, 0.2, 0.06);
+    at(fas, 0, eaveY - 0.03, s * (eaveZ + 0.03), 0, s * slope * 0.25);
+    parts.push(tag(fas, 1));
+    for (const e of [-1, 1]) {
+      const barge = new THREE.BoxGeometry(0.07, 0.22, roofLen + 0.06);
+      barge.translate(0, -0.02, s * roofLen / 2);
+      barge.rotateX(s * slope);
+      barge.translate(e * (W / 2 + OVER + 0.12), WALL + 0.15 + RISE + 0.06, 0);
+      parts.push(tag(barge, 1));
+    }
+  }
   const ridge = new THREE.CylinderGeometry(0.09, 0.09, W + OVER * 2 + 0.25, 8); ridge.rotateZ(Math.PI / 2); ridge.translate(0, WALL + 0.24 + RISE, 0);
   parts.push(tag(ridge, 1));
 
@@ -245,7 +268,7 @@ export function createCabin(scene, shared) {
     if (shutters) for (const s of [-1, 1]) {
       const sh = new THREE.BoxGeometry(0.32, 0.7, 0.04);
       at(sh, x + Math.cos(ry) * s * 0.56 + Math.sin(ry) * 0.02, y, z - Math.sin(ry) * s * 0.56 + Math.cos(ry) * 0.02, ry);
-      parts.push(tag(sh, 1));
+      parts.push(tag(sh, 15));
     }
   };
   windowAt(-1.2, 1.05, F, 0, true);
@@ -256,6 +279,14 @@ export function createCabin(scene, shared) {
   for (let i = 0; i < 7; i++) {
     const b = new THREE.IcosahedronGeometry(0.06 + R() * 0.03, 0); b.translate(-1.5 + i * 0.1, 0.74 + R() * 0.04, F + 0.12);
     parts.push(tag(b, i % 2 ? 8 : 9));
+  }
+
+  // ---- firewood stacked against the wall beside the door ----
+  for (let r = 0; r < 6; r++) for (let i = 0; i < 3; i++) {
+    const lx = -0.38 + i * 0.13 + (r % 2) * 0.03, ly = 0.2 + r * 0.12, lz = F + 0.2;
+    const rr = 0.055 + R() * 0.012;
+    const l = new THREE.CylinderGeometry(rr, rr, 0.34, 10); l.rotateX(Math.PI / 2); l.translate(lx, ly, lz); parts.push(tag(l, 0));
+    const e1 = new THREE.CircleGeometry(rr * 0.97, 10); at(e1, lx, ly, lz + 0.171); parts.push(tag(e1, 13));
   }
 
   // ---- porch: a deck, two posts, a step, the lantern ----
@@ -299,7 +330,7 @@ export function createCabin(scene, shared) {
   const hearth = new THREE.PointLight(0xff9a50, 0, 9, 1.6);
   hearth.position.set(0, 1.0, 0.6);
   cabin.add(hearth);
-  const lamp = new THREE.PointLight(0xffb070, 0, 5, 1.8);
+  const lamp = new THREE.PointLight(0xff8a35, 0, 8, 1.4);
   lamp.position.set(1.0, 1.55, F + 0.4);
   cabin.add(lamp);
 
@@ -401,8 +432,8 @@ export function createCabin(scene, shared) {
       // windows and lantern: lit from dusk, through the night, and in storms
       const want = Math.max(state.dusk, state.storm * 0.8);
       U.windowGlow.value += (want - U.windowGlow.value) * Math.min(1, dt * 0.8);
-      hearth.intensity = U.windowGlow.value * 3.5 * (0.9 + 0.1 * Math.sin(t * 9) * Math.sin(t * 3.3));
-      lamp.intensity = U.windowGlow.value * 1.6;
+      hearth.intensity = U.windowGlow.value * 5.0 * (0.9 + 0.1 * Math.sin(t * 9) * Math.sin(t * 3.3));
+      lamp.intensity = U.windowGlow.value * 4.6 * (0.95 + 0.05 * Math.sin(t * 11));
       U.smoke.value = 0.45 + state.cold * 0.4 + state.dusk * 0.25;
       // the boat rides the lake: bob, rock with the wind, swing on its rope; when
       // the lake freezes it is held fast in the ice, sitting a little low
