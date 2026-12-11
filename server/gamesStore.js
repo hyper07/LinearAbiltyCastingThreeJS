@@ -174,6 +174,17 @@ export const ENGINE_GAMES = [
     engine: 'fps',
     genre: 'shooter',
     card: { genre: 'shooter', genreName: 'Shooter', cover: 'fps', badge: 'NEW' }
+  },
+  // Games that are a page of their own (engine 'page'): Play opens `page`, `howTo` is the play page's hint.
+  {
+    id: 'official:rainy-woods',
+    title: 'Rainy Woods',
+    summary: 'A quiet walk through a forest in the rain. Seven wisps hide among the trees — find them all and light them, and the rain stops. Rain on the leaves, wind in the branches and distant thunder, all made as you walk.',
+    engine: 'page',
+    page: '/rainy-woods.html',
+    howTo: 'Click the scene to look around with the mouse, WASD to walk, Shift to run. 1, 2 and 3 pick the detail level, M turns the sound on or off, H hides the text, R starts again. Best with a mouse and keyboard; the browser\'s Back button returns here.',
+    genre: 'travel',
+    card: { genre: 'travel', genreName: 'Walk in the rain', cover: 'rainy-woods', badge: 'NEW', calm: true }
   }
 ];
 const MAX_LEVELS = 12;

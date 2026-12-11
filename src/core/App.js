@@ -1547,6 +1547,7 @@ export class App {
     if (game.engine === 'kindlewatch') return this.openKindlewatch(game);
     if (game.engine === 'snowpuff') return this.openSnowpuff(game);
     if (game.engine === 'circuitlab') return this.openCircuitLab(game);
+    if (game.engine === 'page') return this.openPage(game);
     await this.lobby.open({ id, title: game.title, roster: game.roster ?? [], genre: game.genre });
   }
 
@@ -1647,6 +1648,12 @@ export class App {
   }
 
   /** Circuit Lab, the electronics lab (apps/circuitlab, its own React app at /circuitlab/): full screen over the home page. */
+  /** A game that is a page of its own (engine 'page'): count the play, then go there; Back returns home. */
+  async openPage(game) {
+    await games.play?.(game.id)?.catch?.(() => {});
+    window.location.assign(game.page);
+  }
+
   async openCircuitLab(game) {
     games.play?.(game.id)?.catch?.(() => {});
     const { CircuitLabView } = await import('../circuitlab/CircuitLabView.js');
