@@ -11,7 +11,7 @@ import { MAP } from './world.js';
 export function createFog(scene, shared) {
   const U = shared.uniforms;
   const R = rng(17);
-  const STEP = 1.6;
+  const STEP = 2.2;
   const list = [];
   for (let z = MAP.Z0 + 1; z < MAP.Z1 - 1; z += STEP) for (let x = MAP.X0 + 1; x < MAP.X1 - 1; x += STEP) {
     for (let k = 0; k < 2; k++) list.push([x + (R() - 0.5) * STEP, z + (R() - 0.5) * STEP, R(), R()]);

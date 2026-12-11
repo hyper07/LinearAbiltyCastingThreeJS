@@ -10,7 +10,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { NOISE_GLSL } from './noise.js';
 import { MAP } from './world.js';
 
-export const CASE = { X: MAP.X1 + 0.35, Z: MAP.Z1 + 0.35, BOTTOM: MAP.BOTTOM, TOP: 40 };
+export const CASE = { X: MAP.X1 + 0.35, Z: MAP.Z1 + 0.35, BOTTOM: MAP.BOTTOM, TOP: 46 };
 
 /** A tiny studio for the metal and glass to reflect: dark, with four softboxes. */
 function studioEnv(renderer) {

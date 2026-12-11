@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { CASE } from './case.js';
-import { CABIN, FALLS, LAKE, heightAt } from './world.js';
+import { CABIN, FALLS, LAKE, CAVE, MARSH, caveFloor, heightAt } from './world.js';
 
 // the case's outer box, with the plinth below and the finials above
 // the island and its sky: the case and plinth are hidden, so fit the land, its cut
@@ -101,6 +101,8 @@ export function createCameraRig(camera) {
     cabin: () => ({ yaw: 0.62, pitch: 0.26, dist: 40, target: new THREE.Vector3(CABIN.x + 1.5, ground(CABIN.x, CABIN.z, 2.2), CABIN.z) }),
     falls: () => ({ yaw: 0.12, pitch: 0.2, dist: 44, target: new THREE.Vector3(FALLS.x, 6.2, (FALLS.zTop + FALLS.zFoot) / 2) }),
     lake: () => ({ yaw: 0.3, pitch: 0.38, dist: 46, target: new THREE.Vector3(LAKE.x, LAKE.y + 1, LAKE.z - 1.5) }),
+    cave: () => ({ yaw: CAVE.dir + 0.25, pitch: 0.2, dist: 30, target: new THREE.Vector3(CAVE.x + Math.sin(CAVE.dir) * 2, caveFloor() + 1.6, CAVE.z + Math.cos(CAVE.dir) * 2) }),
+    marsh: () => ({ yaw: 0.2, pitch: 0.32, dist: 34, target: new THREE.Vector3(MARSH.x, MARSH.y + 1, MARSH.z) }),
   };
 
   function setView(name, snap = false) {

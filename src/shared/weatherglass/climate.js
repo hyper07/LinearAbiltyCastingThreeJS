@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { MAP, LAKE, heightAt, waterAt } from './world.js';
 
-export const FIELD = { W: 124, D: 88 }; // two cells per unit
+export const FIELD = { W: MAP.W * 2, D: MAP.D * 2 }; // two cells per unit
 const C = (r, g, b) => new THREE.Color(r, g, b);
 // spring, summer, autumn, winter
 const SEASONS = [
@@ -120,6 +120,8 @@ export function createClimate(shared, panes) {
       U.pineCol.value.copy(A.pine).lerp(B.pine, f);
       U.flowers.value = lerp(A.flowers, B.flowers, f);
       U.leafAmount.value = leafAmount(s);
+      // autumn colour: the woods turn from late summer, blaze, then drop
+      if (U.autumn) U.autumn.value = ss(1.25, 1.75, s) * (1 - ss(2.5, 2.8, s));
       const bd = Math.min(Math.abs(s - 0.12), Math.abs(s - 4.12));
       U.blossom.value = Math.max(0, 1 - bd / 0.4);
       st.breeze = lerp(A.breeze, B.breeze, f);

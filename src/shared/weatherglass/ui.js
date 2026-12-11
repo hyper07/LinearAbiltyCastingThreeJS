@@ -218,7 +218,7 @@ export function createWeatherUI({ audio, state, climate }) {
 // ---- the camera pad: a 3×3 pad (zoom, arrows, whole view, turn/move) and named views ----
 const VIEW_LIST = [
   { id: 'whole', label: 'Whole case' }, { id: 'front', label: 'Front' }, { id: 'top', label: 'From above' },
-  { id: 'back', label: 'Behind' }, { id: 'cabin', label: 'Cabin' }, { id: 'falls', label: 'Waterfall' }, { id: 'lake', label: 'Lake' },
+  { id: 'back', label: 'Behind' }, { id: 'cabin', label: 'Cabin' }, { id: 'falls', label: 'Waterfall' }, { id: 'lake', label: 'Lake' }, { id: 'cave', label: 'Bear cave' }, { id: 'marsh', label: 'Marsh' },
 ];
 const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const PAD_ICONS = {

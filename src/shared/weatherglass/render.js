@@ -113,7 +113,7 @@ export function createRender(canvas) {
   renderer.toneMappingExposure = 0.95;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 900);
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 1400);
 
   // --- the room: a dark, warm falloff around the box ---
   const roomMat = new THREE.ShaderMaterial({
@@ -131,7 +131,7 @@ export function createRender(canvas) {
   const sun = new THREE.DirectionalLight(0xfff1dc, 3.6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
-  Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 40, bottom: -40, near: 1, far: 220 });
+  Object.assign(sun.shadow.camera, { left: -82, right: 82, top: 70, bottom: -70, near: 1, far: 360 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.04;
   sun.shadow.radius = 2.5;

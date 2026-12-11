@@ -368,6 +368,8 @@ export function createCabin(scene, shared) {
   })();
   const boatParts = [tag(hull, 12)];
   for (const x of [-0.45, 0.4]) { const th = new THREE.BoxGeometry(0.12, 0.04, 0.7); th.translate(x, -0.04, 0); boatParts.push(tag(th, 1)); }
+  // floorboards over the bilge, so the boat is dry inside
+  for (const z of [-0.12, 0, 0.12]) { const fb = new THREE.BoxGeometry(1.7, 0.02, 0.11); fb.translate(0, -0.19, z); boatParts.push(tag(fb, 1)); }
   const oar = new THREE.BoxGeometry(1.6, 0.03, 0.06); oar.rotateY(0.15); oar.translate(0, 0.0, 0.12); boatParts.push(tag(oar, 1));
   const boat = new THREE.Mesh(mergeGeometries(boatParts), new THREE.MeshStandardMaterial());
   boat.material = (() => { const m = cabinMaterial(U); m.side = THREE.DoubleSide; return m; })();
@@ -380,7 +382,8 @@ export function createCabin(scene, shared) {
   dock.position.set(shore.x - 0.6, LAKE.y + 0.32, shore.z);
   dock.rotation.y = -0.1;
   scene.add(dock);
-  const boatHome = new THREE.Vector3(JL - 0.3, -0.27, 1.25);
+  // it floats: the gunwales ride 20 cm above the water, the keel just under it
+  const boatHome = new THREE.Vector3(JL - 0.3, -0.12, 1.25);
   boat.position.copy(boatHome);
 
   // ---- chimney smoke: soft billboards that rise, spread and drift ----

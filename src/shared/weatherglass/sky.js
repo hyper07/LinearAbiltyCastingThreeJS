@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { NOISE_GLSL, rng } from './noise.js';
 import { CASE } from './case.js';
 
-const ARC = { cx: 0, cy: 8, cz: -10, r: 31, tilt: 0.42 };
+const ARC = { cx: 0, cy: 10, cz: -20, r: 62, tilt: 0.42 };
 
 /** Where the sun (or, with +0.5 day, the moon) sits for a time of day 0..1. */
 export function bodyAt(t, out = new THREE.Vector3()) {
@@ -105,7 +105,7 @@ export function createSky(scene, R, shared) {
   // a few are bright with a soft halo and a four-point glint — a colour from
   // blue-white to warm, and scintillates (two beating sines; faint stars more).
   const SR = rng(31);
-  const N = 1900;
+  const N = 3400;
   const sp = new Float32Array(N * 3), ss = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) {
     const r = SR();
@@ -244,11 +244,11 @@ export function createSky(scene, R, shared) {
       // key light: the sun by day, the moon by night
       const L = R.sun;
       if (elev > -0.04) {
-        L.position.copy(sunPos).sub(tmp.set(0, 0, 0)).normalize().multiplyScalar(110);
+        L.position.copy(sunPos).sub(tmp.set(0, 0, 0)).normalize().multiplyScalar(170);
         L.color.copy(lerpC(C.noonSun, C.goldSun, gold));
         L.intensity = (0.4 + 3.4 * Math.sqrt(Math.max(0, elev + 0.04))) * (1 - cover * 0.55) * (1 - storm * 0.5);
       } else {
-        L.position.copy(moonPos).normalize().multiplyScalar(110);
+        L.position.copy(moonPos).normalize().multiplyScalar(170);
         L.color.copy(C.moon);
         L.intensity = 1.9 * moonUp * (1 - cover * 0.6) * (0.6 + 0.4 * Math.abs(Math.cos(state.moonPhase * Math.PI * 2)));
       }

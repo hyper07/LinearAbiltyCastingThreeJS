@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { MAP, heightAt, waterAt } from './world.js';
 
-export const AIR = { W: 64, D: 46 };
+export const AIR = { W: 96, D: 68 };
 const CX = MAP.W / AIR.W, CZ = MAP.D / AIR.D;     // world units per cell
 const MAX_SPEED = 30;
 

@@ -28,6 +28,7 @@ import { createWeatherAudio } from './audio.js';
 import { createWeatherUI, createCameraPad } from './ui.js';
 import { createCameraRig } from './camera.js';
 import { createAir } from './air.js';
+import { createCave, caveUniform } from './cave.js';
 import { LAKE, heightAt, waterAt } from './world.js';
 
 const K = 5.2;
@@ -37,10 +38,10 @@ export function createShared() {
     uniforms: {
       time: { value: 0 }, snow: { value: 0 }, wet: { value: 0 }, dry: { value: 0.15 }, frost: { value: 0 },
       grassA: { value: new THREE.Color(0.085, 0.19, 0.04) }, grassB: { value: new THREE.Color(0.2, 0.32, 0.07) },
-      grassDry: { value: new THREE.Color(0.55, 0.5, 0.25) }, lakeY: { value: LAKE.y }, peakSnow: { value: 0.35 },
+      grassDry: { value: new THREE.Color(0.55, 0.5, 0.25) }, lakeY: { value: LAKE.y }, cave: caveUniform(), autumn: { value: 0 }, peakSnow: { value: 0.35 },
       sunAmount: { value: 1 }, wind: { value: new THREE.Vector2(0.8, 0.3) }, windStr: { value: 0.35 },
       glassFrost: { value: 0 }, humidity: { value: 0.45 }, cloudCover: { value: 0.1 }, aurora: { value: 0 }, rainbow: { value: 0 },
-      windowGlow: { value: 0 }, smoke: { value: 0.5 }, field: { value: null }, fieldBox: { value: new THREE.Vector4() }, flash: { value: 0 }, gold: { value: 0 }, keyI: { value: 1 }, air: { value: null }, airBox: { value: new THREE.Vector4(-31, -22, 62, 44) },
+      windowGlow: { value: 0 }, smoke: { value: 0.5 }, field: { value: null }, fieldBox: { value: new THREE.Vector4() }, flash: { value: 0 }, gold: { value: 0 }, keyI: { value: 1 }, air: { value: null }, airBox: { value: new THREE.Vector4(-62, -44, 124, 88) },
       rainLocal: { value: 0 }, ice: { value: 0 }, night: { value: 0 }, fallsFrozen: { value: 0 },
       pineCol: { value: new THREE.Color(0.11, 0.2, 0.1) }, flowers: { value: 1 }, leafCol: { value: new THREE.Color(0.17, 0.3, 0.08) }, leafAmount: { value: 1 }, blossom: { value: 1 },
       sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(1, 0.95, 0.85) },
@@ -75,6 +76,7 @@ export function startWeatherglass(canvas) {
 
   const terrain = createTerrain(R.scene, shared);
   const water = createWater(R.scene, shared);
+  const cave = createCave(R.scene, shared);
   const veg = createVegetation(R.scene, shared);
   const air = createAir(R.scene, shared);
   const glassCase = createCase(R.scene, R.renderer, shared);
@@ -82,7 +84,7 @@ export function startWeatherglass(canvas) {
   const cabin = createCabin(R.scene, shared);
   const climate = createClimate(shared, glassCase.panes);
   const fog = createFog(R.scene, shared);
-  const life = createLife(R.scene, shared, { veg, water, air });
+  const life = createLife(R.scene, shared, { veg, water, air, cave });
   const audio = createWeatherAudio();
   let camShake = 0;
   const clouds = createClouds(R.scene, shared, climate, {
@@ -118,7 +120,7 @@ export function startWeatherglass(canvas) {
     rig.step(dt);
     if (camShake > 0) R.camera.position.add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, 0).multiplyScalar(camShake * 0.6));
     // the sharp band of the tilt-shift widens as the camera pulls back
-    const zoom = THREE.MathUtils.clamp((orbit.dist - 44) / 130, 0, 1);
+    const zoom = THREE.MathUtils.clamp((orbit.dist - 60) / 240, 0, 1);
     R.setTilt(0.47, 0.22 + zoom * 0.08, 5 - zoom * 1.5);
   }
   const snapCamera = () => { orbit.yaw = goal.yaw; orbit.pitch = goal.pitch; orbit.dist = goal.dist; orbit.target.copy(goal.target); applyCamera(); };
@@ -142,9 +144,9 @@ export function startWeatherglass(canvas) {
   const treeSphere = new THREE.Sphere();
   function pickTree(r) {
     let best = null, bestT = Infinity;
-    for (const kind of ['pine', 'broad', 'blossom', 'birch']) for (const t of veg.trees[kind] || []) {
+    for (const kind of ['pine', 'broad', 'blossom', 'birch', 'maple', 'willow', 'shrub']) for (const t of veg.trees[kind] || []) {
       const [x, z, sz] = t, g = heightAt(x, z);
-      const parts = kind === 'pine' ? [[0.42, 0.34], [0.78, 0.22]] : [[kind === 'birch' ? 0.78 : 0.66, kind === 'birch' ? 0.38 : 0.55]];
+      const parts = kind === 'pine' ? [[0.42, 0.34], [0.78, 0.22]] : kind === 'shrub' ? [[0.34, 0.42]] : [[kind === 'birch' ? 0.78 : 0.66, kind === 'birch' ? 0.38 : 0.55]];
       for (const [hy, hr] of parts) {
         treeSphere.center.set(x, g + sz * hy, z); treeSphere.radius = sz * hr;
         if (r.intersectSphere(treeSphere, hit)) { const d = hit.distanceTo(r.origin); if (d < bestT) { bestT = d; best = { kind, x, z, sz, y: g + sz * hy, r: sz * hr, t }; } }

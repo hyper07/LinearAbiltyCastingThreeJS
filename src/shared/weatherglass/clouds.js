@@ -17,7 +17,7 @@ import { createPrecip, SLOTS } from './precip.js';
 
 export const CLOUD_Y = 30;
 const K = 5.2;               // the original's units → ours
-const MAX_CLOUDS = 10, MAX_PUFFS = 20;
+const MAX_CLOUDS = 16, MAX_PUFFS = 20;
 
 function puffGeometry() {
   const g = new THREE.IcosahedronGeometry(1, 4);
@@ -176,9 +176,12 @@ export function createClouds(scene, shared, climate, hooks) {
     clouds.push(c);
     return c;
   }
-  addCloud(-12, CLOUD_Y, -4, 1.1, 0.35);
-  addCloud(6, CLOUD_Y + 1.5, 2, 0.9, 0.3);
-  addCloud(17, CLOUD_Y - 0.8, -7, 0.8, 0.25);
+  addCloud(-12, CLOUD_Y, -24, 1.1, 0.35);
+  addCloud(6, CLOUD_Y + 1.5, -18, 0.9, 0.3);
+  addCloud(17, CLOUD_Y - 0.8, -27, 0.8, 0.25);
+  addCloud(-38, CLOUD_Y + 0.6, 8, 1.0, 0.3);
+  addCloud(30, CLOUD_Y - 0.4, 16, 0.9, 0.25);
+  addCloud(-6, CLOUD_Y + 1.0, 26, 0.8, 0.25);
 
   function dropCloud(c) {
     const i = clouds.indexOf(c);

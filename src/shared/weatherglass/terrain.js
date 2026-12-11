@@ -8,7 +8,7 @@
 
 import * as THREE from 'three';
 import { NOISE_GLSL } from './noise.js';
-import { MAP, LAKE, heightAt, waterAt, rockiness, pathDist, polyDist, RIVER } from './world.js';
+import { MAP, CAVE, heightAt, waterAt, rockiness, pathDist } from './world.js';
 
 export const BUMP_GLSL = /* glsl */ `
 vec3 wgBump(vec3 surfPos, vec3 surfNorm, float h, float scale) {
@@ -20,6 +20,19 @@ vec3 wgBump(vec3 surfPos, vec3 surfNorm, float h, float scale) {
   return normalize(abs(det) * surfNorm - grad);
 }
 `;
+
+// GLSL: how dark the cave is at a world point (0 outside → 1 deep in)
+export const CAVE_GLSL = /* glsl */ `
+uniform vec4 uCave;   // x, z, facing angle, depth
+float wgCaveDark(vec3 P) {
+  vec2 f = vec2(sin(uCave.z), cos(uCave.z));
+  vec2 d = P.xz - uCave.xy;
+  float u = -dot(d, f), v = d.x * f.y - d.y * f.x;
+  float inside = smoothstep(-0.9, uCave.w * 0.75, u) * smoothstep(${(CAVE.W + 0.7).toFixed(2)}, ${(CAVE.W - 0.3).toFixed(2)}, abs(v)) * step(u, uCave.w + 1.2);
+  return inside;
+}
+`;
+
 
 // shared rock: used by the terrain and the boulders. Beds of rock that dip a
 // little and vary in thickness, their partings broken (they fade in and out
@@ -208,10 +221,9 @@ export function createTerrain(scene, shared) {
 
 function nearWater(x, z, h) {
   const r = 1.4;
-  let near = false;
-  for (const [dx, dz] of [[r, 0], [-r, 0], [0, r], [0, -r], [0, 0]]) if (waterAt(x + dx, z + dz) !== null) near = true;
-  if (!near) return 0;
-  const wy = Math.max(LAKE.y, polyDist(RIVER, x, z).y);
+  let wy = -1e9;
+  for (const [dx, dz] of [[r, 0], [-r, 0], [0, r], [0, -r], [0, 0]]) { const w = waterAt(x + dx, z + dz); if (w !== null) wy = Math.max(wy, w); }
+  if (wy < -1e8) return 0;
   return 1 - THREE.MathUtils.smoothstep(h - Math.min(wy, h), 0.15, 0.7);
 }
 
@@ -256,7 +268,7 @@ function makeGroundMaterial(U) {
     Object.assign(sh.uniforms, {
       uTime: U.time, uSnow: U.snow, uWet: U.wet, uGrassA: U.grassA, uGrassB: U.grassB, uGrassDry: U.grassDry,
       uDry: U.dry, uLakeY: U.lakeY, uPeakSnow: U.peakSnow, uSun: U.sunAmount, uFrost: U.frost,
-      uField: U.field, uFieldBox: U.fieldBox, uRain: U.rainLocal,
+      uField: U.field, uFieldBox: U.fieldBox, uRain: U.rainLocal, uCave: U.cave,
     });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -277,7 +289,8 @@ function makeGroundMaterial(U) {
         ${BUMP_GLSL}
         ${ROCK_GLSL}
         ${VORONOI_GLSL}
-        ${STRATA_GLSL}`)
+        ${STRATA_GLSL}
+        ${CAVE_GLSL}`)
       .replace('#include <map_fragment>', `
         vec3 P = vWPos; vec3 Nw = normalize(vWNrm);
         float slope = 1.0 - Nw.y;
@@ -337,6 +350,7 @@ function makeGroundMaterial(U) {
         gRockW = rockM * (1.0 - vSide) * (1.0 - snowM * 0.85);
         gRough = mix(mix(0.95, 0.88, rockM), 0.32, wet * (0.6 + 0.4 * smoothstep(0.5, 0.8, n2)));
         gRough = mix(gRough, 0.6, snowM);
+        col *= mix(1.0, 0.16, wgCaveDark(P));   // the light dies inside the bears' cave
         diffuseColor.rgb = col;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

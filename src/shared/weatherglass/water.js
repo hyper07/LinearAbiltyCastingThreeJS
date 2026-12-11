@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { NOISE_GLSL, rng } from './noise.js';
 import { VORONOI_GLSL } from './terrain.js';
-import { MAP, LAKE, POND, POOL, RIVER, STREAM, FALLS, FALL, heightAt, waterAt, polyDist } from './world.js';
+import { MAP, LAKE, POND, POOL, MARSH, RIVER, OUTFLOW, STREAM, FALLS, FALL, heightAt, waterAt, polyDist } from './world.js';
 
 const MAX_RIPPLES = 12;
 
@@ -235,14 +235,17 @@ export function createWater(scene, shared) {
   const lake = new THREE.Mesh(flatPatch(LAKE.x, LAKE.z, LAKE.rx * 1.25, LAKE.rz * 1.3, LAKE.y, 96), lakeMat);
   const pond = new THREE.Mesh(flatPatch(POND.x, POND.z, POND.r * 1.3, POND.r * 1.3, POND.y), still);
   const pool = new THREE.Mesh(flatPatch(POOL.x, POOL.z, POOL.r + 0.9, POOL.r + 0.9, POOL.y), still);
-  lake.renderOrder = pond.renderOrder = pool.renderOrder = 2;
-  group.add(lake, pond, pool);
+  const marsh = new THREE.Mesh(flatPatch(MARSH.x, MARSH.z, MARSH.r * 1.45, MARSH.r * 1.2, MARSH.y), still);
+  lake.renderOrder = pond.renderOrder = pool.renderOrder = marsh.renderOrder = 2;
+  group.add(lake, pond, pool, marsh);
 
   // the river and the plateau stream
   const river = new THREE.Mesh(ribbon(RIVER, (t) => 1.05 + t * 0.55, 0.02), running);
   const stream = new THREE.Mesh(ribbon(STREAM, () => 0.5, 0.02), brook);
-  river.renderOrder = stream.renderOrder = 3;
-  group.add(river, stream);
+  // the lake's outflow, a slower, broader river to the front edge
+  const outflow = new THREE.Mesh(ribbon(OUTFLOW, (t) => 1.3 + t * 0.2, 0.02), running);
+  river.renderOrder = stream.renderOrder = outflow.renderOrder = 3;
+  group.add(river, stream, outflow);
 
   // ---- the waterfall: one sheet off the lip, a churning foam ring where it lands, spray ----
   const fallU = {
@@ -471,35 +474,36 @@ export function createWater(scene, shared) {
   // the lake seen in section through the front glass: the water body from the
   // bed up to the surface, darkening with depth, lit by slanting shafts and motes
   const front = (() => {
-    const pos = [], uv = [], idx = [];
+    const pos = [], uv = [], idx = [], tops = [];
     const STEP = 0.15;
     const zf = MAP.Z1 - 0.01;
     let run = [];
     const flush = () => {
       if (run.length > 1) {
         const base = pos.length / 3;
-        run.forEach(([x, bed]) => { pos.push(x, bed, zf, x, LAKE.y, zf); uv.push(x, bed, x, LAKE.y); });
+        run.forEach(([x, bed, top]) => { pos.push(x, bed, zf, x, top, zf); uv.push(x, bed, x, top); tops.push(top, top); });
         for (let i = 0; i < run.length - 1; i++) { const a = base + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
       }
       run = [];
     };
     for (let x = MAP.X0; x <= MAP.X1; x += STEP) {
-      const bed = heightAt(x, zf);
-      if (bed < LAKE.y - 0.02) run.push([x, bed]); else flush();
+      const bed = heightAt(x, zf), top = waterAt(x, zf);
+      if (top !== null && bed < top - 0.02) run.push([x, bed, top]); else flush();
     }
     flush();
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('aTop', new THREE.Float32BufferAttribute(tops, 1));
     g.setIndex(idx);
     const m = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
       uniforms: { uTime: S.time, uSunAmt: S.sunAmount, uIce: S.ice, uLakeY: { value: LAKE.y }, uDeep: U.uDeep, uShallow: U.uShallow },
-      vertexShader: 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: `uniform float uTime, uSunAmt, uIce, uLakeY; uniform vec3 uDeep, uShallow; varying vec3 vW;
+      vertexShader: 'attribute float aTop; varying float vTop; varying vec3 vW; void main() { vTop = aTop; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `uniform float uTime, uSunAmt, uIce, uLakeY; uniform vec3 uDeep, uShallow; varying vec3 vW; varying float vTop;
         ${NOISE_GLSL}
         void main() {
-          float d = uLakeY - vW.y;
+          float d = vTop - vW.y;
           vec3 c = mix(uShallow * 0.8, uDeep * 0.55, smoothstep(0.0, 2.2, d));
           float shaft = smoothstep(0.55, 0.9, wgNoise2(vec2(vW.x * 0.7 + vW.y * 0.45 + uTime * 0.05, 0.5))) * smoothstep(2.5, 0.0, d);
           c += vec3(0.25, 0.35, 0.3) * shaft * 0.35 * uSunAmt;

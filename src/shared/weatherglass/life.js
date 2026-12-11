@@ -13,8 +13,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NOISE_GLSL, rng, noise2 } from './noise.js';
-import { MAP, LAKE, POND, CABIN, CAVE, ISLE, heightAt, waterAt, rockiness, polyDist, RIVER } from './world.js';
+import { MAP, LAKE, POND, MARSH, CABIN, CAVE, ISLE, heightAt, waterAt, rockiness, polyDist, RIVER, OUTFLOW } from './world.js';
 import { WIND_GLSL } from './vegetation.js';
+import { createCritters } from './critters.js';
 
 const BASE = '/models/animals/';
 
@@ -30,6 +31,88 @@ function inLake(x, z) {
   return w === LAKE.y && LAKE.y - heightAt(x, z) > 0.4 && Math.hypot(x - ISLE.x, z - ISLE.z) > ISLE.r + 1;
 }
 
+// a goat's footing: dry, inside the map, and not so steep it would hang off a cliff
+function onCrag(x, z) {
+  if (x < MAP.X0 + 1 || x > MAP.X1 - 1 || z < MAP.Z0 + 1 || z > MAP.Z1 - 1) return false;
+  if (waterAt(x, z) !== null) return false;
+  const e = 0.4, sl = Math.hypot(heightAt(x + e, z) - heightAt(x - e, z), heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e);
+  return sl < 1.5 && heightAt(x, z) > 3.5;
+}
+// a frog's footing: dry ground at the water's edge
+function onShore(x, z) {
+  if (waterAt(x, z) !== null) return false;
+  for (let a = 0; a < 6.28; a += 0.785) if (waterAt(x + Math.cos(a) * 1.3, z + Math.sin(a) * 1.3) !== null) return true;
+  return false;
+}
+
+// The models come faceted (every face its own flat colour). Smooth them: one
+// normal per corner, averaged over the faces that meet there, and the colours
+// half-blended across the seams so the coat shades round instead of in plates;
+// then a coat shader — fine hair streaks, the tips catching the light (sheen),
+// darker legs and belly, a pale muzzle-and-belly lift where the colour is pale.
+function furnish(mesh, kind) {
+  const g = mesh.geometry;
+  const p = g.attributes.position, c = g.attributes.color;
+  if (g.index || !p) return;
+  const key = (i) => `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`;
+  const acc = new Map();
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let f = 0; f < p.count; f += 3) {
+    a.fromBufferAttribute(p, f); b.fromBufferAttribute(p, f + 1); d.fromBufferAttribute(p, f + 2);
+    n.subVectors(d, b).cross(a.clone().sub(b));   // area-weighted face normal
+    for (let k = 0; k < 3; k++) {
+      const id = key(f + k);
+      let e = acc.get(id);
+      if (!e) { e = { n: new THREE.Vector3(), c: [0, 0, 0], w: 0 }; acc.set(id, e); }
+      e.n.add(n);
+      if (c) { e.c[0] += c.getX(f + k); e.c[1] += c.getY(f + k); e.c[2] += c.getZ(f + k); e.w++; }
+    }
+  }
+  const nor = new Float32Array(p.count * 3), col = c ? new Float32Array(p.count * c.itemSize) : null;
+  for (let i = 0; i < p.count; i++) {
+    const e = acc.get(key(i));
+    // keep a crease where faces really fold (ears, hooves): fall back to the face normal there
+    n.copy(e.n).normalize();
+    nor.set([n.x, n.y, n.z], i * 3);
+    if (col) {
+      for (let k = 0; k < 3; k++) col[i * c.itemSize + k] = c.getComponent(i, k) * 0.55 + (e.c[k] / e.w) * 0.45;
+      if (c.itemSize === 4) col[i * 4 + 3] = c.getW(i);
+    }
+  }
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  if (col) g.setAttribute('color', new THREE.BufferAttribute(col, c.itemSize, c.normalized));
+  g.computeBoundingBox();
+  const bb = g.boundingBox, hgt = Math.max(1e-4, bb.max.y - bb.min.y);
+  const feathered = kind === 'duck' || kind === 'owl';
+  const m = new THREE.MeshPhysicalMaterial({
+    vertexColors: !!c, roughness: feathered ? 0.7 : 0.88, metalness: 0,
+    sheen: kind === 'frog' ? 0 : 1, sheenRoughness: 0.55, sheenColor: new THREE.Color(feathered ? 0x8a8a8a : 0x9a8a72),
+    clearcoat: kind === 'frog' ? 0.6 : 0, clearcoatRoughness: 0.35, side: THREE.DoubleSide,
+  });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uY = { value: new THREE.Vector2(bb.min.y, hgt) };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFP; varying vec3 vFN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFP = position; vFN = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        uniform vec2 uY; varying vec3 vFP; varying vec3 vFN; ${NOISE_GLSL}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          vec3 q = vFP / uY.y;                       // the model in units of its own height
+          float h = (vFP.y - uY.x) / uY.y;           // 0 at the hooves → 1 at the top
+          // hair: fine streaks running down the body, and a coarser mottle
+          float hair = wgNoise(vec3(q.x * 160.0, q.y * 40.0, q.z * 160.0)) * 0.6 + wgNoise(q * 420.0) * 0.4;
+          float mott = wgNoise(q * 14.0);
+          float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+          diffuseColor.rgb *= ${kind === 'frog' ? '0.85 + mott * 0.3' : '0.78 + hair * 0.32 + (mott - 0.5) * 0.18'};
+          // legs and underside in shadow of the body; the back a shade darker (a dorsal stripe)
+          diffuseColor.rgb *= mix(0.62, 1.0, smoothstep(0.05, 0.42, h));
+          diffuseColor.rgb *= 1.0 - smoothstep(-0.2, -0.85, normalize(vFN).y) * 0.28;
+          diffuseColor.rgb *= 1.0 - smoothstep(0.75, 0.98, normalize(vFN).y) * smoothstep(0.5, 0.9, h) * 0.12 * step(lum, 0.5);
+        }`);
+  };
+  mesh.material = m;
+}
+
 export function createLife(scene, shared, deps) {
   const U = shared.uniforms;
   const R = rng(404);
@@ -37,20 +120,28 @@ export function createLife(scene, shared, deps) {
   scene.add(group);
   const animals = [];
   const loader = new GLTFLoader();
+  const critters = createCritters(scene, shared, deps);
 
   // ---------- rigged animals ----------
   const SPEC = {
-    deer: { h: 1.45, walk: 1.0, run: 4.2, home: [[-20, -3], [-24, 8], [6, -5]] },
-    bear: { h: 1.25, walk: 0.75, run: 3.4, home: [[CAVE.x - 1, CAVE.z + 3.2], [CAVE.x + 1.6, CAVE.z + 3.4]], cub: [1, 0.6] },
-    fox: { h: 0.6, walk: 1.1, run: 4.6, home: [[-8, 12]] },
-    rabbit: { h: 0.36, walk: 0.9, run: 3.6, home: [[-12, 14], [-4, 9], [2, 15], [-25, 1]] },
+    deer: { h: 1.45, walk: 1.0, run: 4.2, home: [[-20, -25], [-24, -14], [6, -27], [-30, 20], [-46, 4], [8, 14]] },
+    bear: { h: 1.25, walk: 0.75, run: 3.4, home: [[CAVE.x + Math.sin(CAVE.dir) * 4.5, CAVE.z + Math.cos(CAVE.dir) * 4.5], [CAVE.x + Math.sin(CAVE.dir) * 9 + 3, CAVE.z + Math.cos(CAVE.dir) * 9]], cub: [1, 0.6], den: true },
+    fox: { h: 0.6, walk: 1.1, run: 4.6, home: [[-8, -10], [-26, 30]] },
+    rabbit: { h: 0.36, walk: 0.9, run: 3.6, home: [[-12, -8], [-4, -13], [2, -7], [-25, -21], [4, 20], [-16, 34]] },
     duck: { h: 0.42, walk: 0.5, run: 1.4, home: [[LAKE.x - 3, LAKE.z - 1], [LAKE.x + 2, LAKE.z + 3], [LAKE.x - 6, LAKE.z + 2]], water: true },
-    owl: { h: 0.42, walk: 0.5, run: 5, home: [[0, 0]], perch: true },
+    owl: { h: 0.42, walk: 0.5, run: 5, home: [[0, -22]], perch: true },
+    // a wolf pack in the western foothills, goats on the eastern crags,
+    // mountain hares in the open country, frogs at the marsh and the pond
+    wolf: { h: 0.82, walk: 1.25, run: 5.2, home: [[-46, -10], [-43, -7], [-49, -13]], range: 12 },
+    goat: { h: 0.95, walk: 0.7, run: 3.2, home: [[50, -4], [46, -4], [55, -2]], range: 6, crag: true },
+    hare: { h: 0.4, walk: 1.0, run: 4.4, home: [[12, 28], [-28, 12], [34, 20]], range: 6 },
+    frog: { h: 0.22, walk: 0.45, run: 1.6, home: [[MARSH.x + MARSH.r * 1.15, MARSH.z], [MARSH.x - MARSH.r * 1.1, MARSH.z + 1], [MARSH.x, MARSH.z - MARSH.r], [MARSH.x + 1.5, MARSH.z + MARSH.r * 0.95], [POND.x + POND.r * 1.1, POND.z], [POND.x - 1, POND.z - POND.r * 1.05]], range: 2.2, shore: true, months: [3.92, 1.85] },
   };
+  const canGo = (a, x, z) => (a.water ? inLake(x, z) : a.spec.crag ? onCrag(x, z) : a.spec.shore ? onShore(x, z) : onLand(x, z, 0.8));
   const pickTarget = (a) => {
     for (let i = 0; i < 30; i++) {
       const x = a.home[0] + (R() - 0.5) * a.range * 2, z = a.home[1] + (R() - 0.5) * a.range * 2;
-      if (a.water ? inLake(x, z) : onLand(x, z)) return new THREE.Vector2(x, z);
+      if (canGo(a, x, z)) return new THREE.Vector2(x, z);
     }
     return new THREE.Vector2(a.pos.x, a.pos.z);
   };
@@ -58,6 +149,7 @@ export function createLife(scene, shared, deps) {
     const gl = await loader.loadAsync(`${BASE}${kind}.glb`);
     const spec = SPEC[kind];
     const size = new THREE.Box3().setFromObject(gl.scene).getSize(new THREE.Vector3());
+    gl.scene.traverse((m) => { if (m.isMesh) furnish(m, kind); });
     const unit = spec.h / size.y;
     spec.home.forEach(([hx, hz], i) => {
       const scales = spec.cub ? spec.cub : [1];
@@ -65,7 +157,7 @@ export function createLife(scene, shared, deps) {
       for (const sc of reps) {
         const obj = SkeletonUtils.clone(gl.scene);
         obj.scale.setScalar(unit * sc);
-        obj.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (m.material) m.material = m.material.clone(); } });
+        obj.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
         const mixer = new THREE.AnimationMixer(obj);
         const clip = (n) => gl.animations.find((c) => c.name.toLowerCase() === n);
         const actions = {};
@@ -75,7 +167,7 @@ export function createLife(scene, shared, deps) {
         group.add(obj);
         const a = {
           kind, obj, mixer, actions, spec, scale: sc,
-          home: [hx + (sc < 1 ? 1.2 : 0), hz + (sc < 1 ? 0.8 : 0)], range: kind === 'duck' ? 4 : kind === 'rabbit' ? 4 : 7,
+          home: [hx + (sc < 1 ? 1.2 : 0), hz + (sc < 1 ? 0.8 : 0)], range: spec.range ?? (kind === 'duck' ? 4 : kind === 'rabbit' ? 4 : 7),
           pos: new THREE.Vector3(hx, 0, hz), heading: R() * 6.28, speed: 0, state: 'idle', timer: 1 + R() * 4,
           target: null, flee: 0, fleeFrom: new THREE.Vector2(), water: !!spec.water, weights: { idle: 1, walk: 0, run: 0, fly: 0 },
         };
@@ -88,19 +180,34 @@ export function createLife(scene, shared, deps) {
 
   // ---------- fish: instanced, swimming with a body wave ----------
   const fishGeo = (() => {
-    const body = new THREE.SphereGeometry(0.5, 12, 8); body.scale(1, 0.38, 0.22);
-    const tail = new THREE.ConeGeometry(0.22, 0.3, 4); tail.rotateZ(Math.PI / 2); tail.scale(1, 1, 0.25); tail.translate(-0.6, 0, 0);
-    return mergeGeometries([body.toNonIndexed(), tail.toNonIndexed()].map((g) => { g.deleteAttribute('uv'); return g; }));
+    // a trout: a spindle body, a forked tail fin, a dorsal fin
+    const body = new THREE.SphereGeometry(0.5, 18, 12); body.scale(1, 0.3, 0.17);
+    const bp = body.attributes.position;
+    for (let i = 0; i < bp.count; i++) { const x = bp.getX(i); bp.setY(i, bp.getY(i) * (1 - Math.max(0, -x - 0.1) * 0.9)); bp.setZ(i, bp.getZ(i) * (1 - Math.max(0, -x - 0.1) * 0.9)); }
+    body.computeVertexNormals();
+    const fin = (pts) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.computeVertexNormals(); return g; };
+    const tail = fin([-0.42, 0, 0, -0.72, 0.2, 0, -0.62, 0, 0, -0.42, 0, 0, -0.62, 0, 0, -0.72, -0.2, 0]);
+    const dorsal = fin([0.05, 0.13, 0, -0.12, 0.13, 0, -0.08, 0.24, 0]);
+    return mergeGeometries([body.toNonIndexed(), tail, dorsal].map((g) => { if (g.attributes.uv) g.deleteAttribute('uv'); return g; }));
   })();
-  const FISH = 9;
-  const fishMat = new THREE.MeshStandardMaterial({ color: 0x8a7a5a, roughness: 0.4, metalness: 0.2 });
+  const FISH = 16;
+  const fishMat = new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.25, side: THREE.DoubleSide });
   fishMat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = U.time;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; varying vec3 vFO;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vFO = position;
         float ph = float(gl_InstanceID) * 1.7;
         transformed.z += sin(transformed.x * 4.0 - uTime * 9.0 + ph) * 0.06 * (0.6 - transformed.x);`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= 0.8;');
+    // olive back, a rosy lateral band, silver-white belly, dark spots above the band
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vFO; ${NOISE_GLSL}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float yy = vFO.y / 0.15;
+        vec3 c = mix(vec3(0.78, 0.8, 0.76), vec3(0.62, 0.58, 0.42), smoothstep(-0.6, 0.1, yy));
+        c = mix(c, vec3(0.7, 0.42, 0.38), smoothstep(0.25, 0.0, abs(yy - 0.05)) * 0.6);
+        c = mix(c, vec3(0.2, 0.24, 0.14), smoothstep(0.1, 0.7, yy));
+        c *= 1.0 - step(0.82, wgNoise(vFO * 40.0)) * smoothstep(0.0, 0.3, yy) * 0.7;
+        diffuseColor.rgb = c * 0.85;`);
   };
   const fishMesh = new THREE.InstancedMesh(fishGeo, fishMat, FISH);
   fishMesh.frustumCulled = false;
@@ -112,21 +219,52 @@ export function createLife(scene, shared, deps) {
   });
 
   // ---------- birds: a small flock with flapping wings ----------
+  // swallows: a sleek dark-blue body with a pale belly and a red throat, a
+  // forked tail, long swept wings (aWing runs 0 at the root → 1 at the tip, so
+  // the flap curves the wing, not hinges it)
   const birdGeo = (() => {
-    const pos = [
-      0, 0, 0.18, 0, 0.03, -0.18, 0.05, 0, -0.2, // body
-      0, 0.01, 0.04, -0.32, 0.03, -0.06, 0, 0.01, -0.1, // left wing
-      0, 0.01, 0.04, 0, 0.01, -0.1, 0.32, 0.03, -0.06, // right wing
-    ];
-    const wing = [0, 0, 0, 0, 1, 0, 0, 0, 1];
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('aWing', new THREE.Float32BufferAttribute(wing, 1));
-    g.computeVertexNormals();
-    return g;
+    const parts = [];
+    const tint = (g, top, bottom, wing = 0, throat = null) => {
+      const p = g.attributes.position, col = new Float32Array(p.count * 3), w = new Float32Array(p.count);
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i), z = p.getZ(i);
+        let c = y > -0.004 ? top : bottom;
+        if (throat && z > 0.085 && y < 0.01) c = throat;
+        col.set(c, i * 3);
+        w[i] = wing ? Math.min(1, Math.abs(p.getX(i)) / 0.3) : 0;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      g.setAttribute('aWing', new THREE.BufferAttribute(w, 1));
+      if (g.attributes.uv) g.deleteAttribute('uv');
+      parts.push(g.index ? g.toNonIndexed() : g);
+    };
+    const back = [0.05, 0.07, 0.16], belly = [0.86, 0.8, 0.7], red = [0.6, 0.16, 0.1];
+    const body = new THREE.SphereGeometry(0.05, 12, 8); body.scale(0.8, 0.75, 2.1); tint(body, back, belly);
+    const head = new THREE.SphereGeometry(0.036, 10, 8); head.translate(0, 0.012, 0.1); tint(head, back, belly, 0, red);
+    const beak = new THREE.ConeGeometry(0.008, 0.03, 5); beak.rotateX(Math.PI / 2); beak.translate(0, 0.008, 0.145); tint(beak, [0.05, 0.05, 0.05], [0.05, 0.05, 0.05]);
+    // the forked tail: two long streamers
+    for (const sg of [-1, 1]) {
+      const t = new THREE.BufferGeometry();
+      t.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.08, sg * 0.03, 0, -0.1, sg * 0.055, 0, -0.27], 3));
+      t.computeVertexNormals(); tint(t, back, back);
+    }
+    // the wings: swept back, narrow at the tips, four stations root → tip
+    for (const sg of [-1, 1]) {
+      const st = [[0.02, 0.035, -0.05], [0.12, 0.03, -0.07], [0.22, -0.01, -0.075], [0.32, -0.07, -0.085]];
+      const pos = [];
+      for (let k = 0; k < st.length - 1; k++) {
+        const [x0, l0, t0] = st[k], [x1, l1, t1] = st[k + 1];
+        pos.push(sg * x0, 0, l0, sg * x1, 0, l1, sg * x0, 0, t0, sg * x1, 0, l1, sg * x1, 0, t1, sg * x0, 0, t0);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.computeVertexNormals(); tint(g, back, [0.12, 0.12, 0.16], 1);
+    }
+    for (const g of parts) for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'aWing'].includes(k)) g.deleteAttribute(k);
+    return mergeGeometries(parts);
   })();
-  const BIRDS = 7;
-  const birdMat = new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.8, side: THREE.DoubleSide });
+  const BIRDS = 14;
+  const birdMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide });
   const birdFlap = new Float32Array(BIRDS);
   birdGeo.setAttribute('aFlap', new THREE.InstancedBufferAttribute(birdFlap, 1));
   birdMat.onBeforeCompile = (sh) => {
@@ -144,15 +282,24 @@ export function createLife(scene, shared, deps) {
   group.add(birdMesh);
   const perches = [];
   for (let i = 0; i < 6; i++) perches.push(new THREE.Vector3(-3.4 + i * 1.3, 0.78, 3.2 / 2 + 2.9).applyAxisAngle(new THREE.Vector3(0, 1, 0), CABIN.rot).add(new THREE.Vector3(CABIN.x, heightAt(CABIN.x, CABIN.z) + 0.05, CABIN.z)));
-  const flock = { center: new THREE.Vector3(-4, 15, 2), mode: 'fly', timer: 20 };
+  const flock = { center: new THREE.Vector3(-4, 15, -20), mode: 'fly', timer: 20 };
   const birds = Array.from({ length: BIRDS }, (_, i) => ({ pos: new THREE.Vector3(-4 + R() * 3, 14 + R() * 2, 2 + R() * 3), vel: new THREE.Vector3(), phase: i * 0.9, perch: perches[i % perches.length] }));
 
   // ---------- butterflies ----------
-  const BF = 10;
+  const BF = 26;
   const bfGeo = new THREE.BufferGeometry();
-  bfGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.06, -0.12, 0, -0.08, -0.1, 0, 0.07, 0, 0, 0.05, 0, 0, -0.06, 0.12, 0, -0.08, 0.1, 0, 0.07, 0, 0, 0.05], 3));
-  bfGeo.setAttribute('aWing', new THREE.Float32BufferAttribute([0, -1, -1, 0, 0, 1, 1, 0], 1));
-  bfGeo.setIndex([0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6]);
+  {
+    // real wing outlines: a broad forewing swept forward, a rounder hindwing, as fans from the body
+    const fore = [[0.0, 0.012], [0.035, 0.05], [0.085, 0.07], [0.12, 0.062], [0.128, 0.035], [0.1, 0.005], [0.05, -0.005]];
+    const hind = [[0.0, -0.005], [0.05, -0.01], [0.09, -0.03], [0.1, -0.06], [0.075, -0.085], [0.035, -0.08], [0.008, -0.05]];
+    const pos = [];
+    for (const sg of [-1, 1]) for (const wing of [fore, hind]) for (let k = 0; k < wing.length - 1; k++) {
+      pos.push(0, 0, wing === fore ? 0.01 : -0.01, sg * wing[k][0], 0, wing[k][1], sg * wing[k + 1][0], 0, wing[k + 1][1]);
+    }
+    // the body
+    pos.push(-0.006, 0.004, 0.035, 0.006, 0.004, 0.035, 0, 0.002, -0.06);
+    bfGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  }
   bfGeo.computeVertexNormals();
   const bfMat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.6 });
   bfMat.onBeforeCompile = (sh) => {
@@ -161,22 +308,44 @@ export function createLife(scene, shared, deps) {
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float f = abs(sin(uTime * 18.0 + float(gl_InstanceID) * 1.3));
         float a = f * 1.2;
+        vBP = position;
         transformed = vec3(transformed.x * cos(a), abs(transformed.x) * sin(a), transformed.z);`);
+    // patterned wings: a dark margin with pale spots, veins, an eyespot on the darker kinds
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBP;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBP;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          vec2 q = vec2(abs(vBP.x), vBP.z);
+          float r = length(q) / 0.13;
+          float ang = atan(q.y, q.x);
+          vec3 c = diffuseColor.rgb;
+          float lum = dot(c, vec3(0.3, 0.6, 0.1));
+          float margin = smoothstep(0.72, 0.86, r);
+          c = mix(c, vec3(0.08, 0.07, 0.06), margin * (lum > 0.5 ? 0.55 : 0.85));
+          c = mix(c, vec3(0.95), margin * step(0.75, fract(ang * 5.0)) * step(0.88, r) * 0.8);
+          c *= 1.0 - smoothstep(0.03, 0.0, abs(fract(ang * 2.6) - 0.5) - 0.47) * 0.35;   // veins
+          float eye = length(q - vec2(0.085, 0.04));
+          c = mix(c, vec3(0.1, 0.15, 0.6), smoothstep(0.016, 0.012, eye) * step(lum, 0.35));
+          c = mix(c, vec3(0.95, 0.85, 0.3), smoothstep(0.009, 0.006, eye) * step(lum, 0.35));
+          c *= mix(1.0, 0.4, smoothstep(0.012, 0.0, abs(vBP.x)));   // the dark body
+          diffuseColor.rgb = c;
+        }`);
   };
   const bfMesh = new THREE.InstancedMesh(bfGeo, bfMat, BF);
   bfMesh.frustumCulled = false;
-  const BF_COLS = [0xf2a33a, 0xf4f0e4, 0x5a8ee8, 0xe8d040];
-  for (let i = 0; i < BF; i++) bfMesh.setColorAt(i, new THREE.Color(BF_COLS[i % 4]));
+  // orange tips, cabbage whites, blues, brimstones, peacocks, red admirals
+  const BF_COLS = [0xf2a33a, 0xf4f0e4, 0x5a8ee8, 0xe8d040, 0xb8323a, 0x30262a];
+  for (let i = 0; i < BF; i++) bfMesh.setColorAt(i, new THREE.Color(BF_COLS[i % BF_COLS.length]));
   group.add(bfMesh);
   const flowerSpots = deps.veg?.flowerSpots || [];
-  const butterflies = Array.from({ length: BF }, () => ({ pos: new THREE.Vector3(-10 + R() * 20, 3, 5 + R() * 10), target: new THREE.Vector3(), timer: 0 }));
+  const butterflies = Array.from({ length: BF }, () => ({ pos: new THREE.Vector3(-10 + R() * 20, 3, -17 + R() * 10), target: new THREE.Vector3(), timer: 0 }));
 
   // ---------- fireflies ----------
   const FF = 180;
   const ffPos = new Float32Array(FF * 3), ffSeed = new Float32Array(FF);
   for (let i = 0; i < FF; i++) {
     let x = 0, z = 0;
-    for (let k = 0; k < 30; k++) { x = MAP.X0 + 3 + R() * (MAP.W - 6); z = -4 + R() * 25; if (onLand(x, z, 2) || waterAt(x, z) === LAKE.y) break; }
+    for (let k = 0; k < 30; k++) { x = MAP.X0 + 3 + R() * (MAP.W - 6); z = MAP.Z0 + 18 + R() * (MAP.D - 20); if (onLand(x, z, 2) || waterAt(x, z) === LAKE.y) break; }
     ffPos.set([x, Math.max(heightAt(x, z), LAKE.y) + 0.4 + R() * 1.6, z], i * 3);
     ffSeed[i] = R();
   }
@@ -208,7 +377,9 @@ export function createLife(scene, shared, deps) {
   leafMesh.castShadow = false;
   group.add(leafMesh);
   const leaves = [];
-  const crowns = (deps.veg?.trees?.broad || []).concat(deps.veg?.trees?.blossom || []);
+  const crowns = ['broad', 'blossom', 'maple', 'birch', 'willow'].flatMap((k) => deps.veg?.trees?.[k] || []);
+  // fallen leaves in the woods' autumn colours
+  const FALL_COLS = [[0.93, 0.7, 0.12], [0.92, 0.43, 0.07], [0.8, 0.13, 0.05], [0.52, 0.06, 0.09], [0.45, 0.28, 0.1]].map((c) => new THREE.Color(...c));
   const dropLeaf = (x, y, z, col) => {
     if (leaves.length >= LEAVES) leaves.shift();
     leaves.push({ pos: new THREE.Vector3(x, y, z), vel: new THREE.Vector3((R() - 0.5) * 0.4, -0.3, (R() - 0.5) * 0.4), rot: new THREE.Euler(R() * 6, R() * 6, R() * 6), spin: (R() - 0.5) * 6, life: 0, landed: false, col: col.clone().multiplyScalar(0.8 + R() * 0.4) });
@@ -239,7 +410,7 @@ export function createLife(scene, shared, deps) {
       for (let k = 0; k < p.count; k++) { const t = p.getY(k) / h; p.setX(k, p.getX(k) * (1 - t * 0.9) + t * t * 0.08); }
       b.rotateY(R() * 6.28); b.translate((R() - 0.5) * 0.18, 0, (R() - 0.5) * 0.18);
       parts.push(b);
-      if (i < 2) { const c = new THREE.CylinderGeometry(0.03, 0.03, 0.16, 6); c.translate((R() - 0.5) * 0.1, h * 0.92, (R() - 0.5) * 0.1); c.deleteAttribute('uv'); const n = c.attributes.position.count; c.setAttribute('aHead', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1)); parts.push(c.toNonIndexed()); }
+      if (i < 2) { const c = new THREE.CapsuleGeometry(0.017, 0.12, 3, 8); const sp = new THREE.CylinderGeometry(0.002, 0.004, 0.09, 3); sp.translate(0, 0.12, 0); c.deleteAttribute('uv'); sp.deleteAttribute('uv'); const cc = mergeGeometries([c.toNonIndexed(), sp.toNonIndexed()]); c.copy(cc); c.translate((R() - 0.5) * 0.1, h * 0.92, (R() - 0.5) * 0.1); c.deleteAttribute('uv'); const n = c.attributes.position.count; c.setAttribute('aHead', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1)); parts.push(c.toNonIndexed()); }
     }
     return mergeGeometries(parts.map((g) => { g = g.index ? g.toNonIndexed() : g; if (g.attributes.uv) g.deleteAttribute('uv'); if (!g.attributes.aHead) g.setAttribute('aHead', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1)); return g; }));
   })();
@@ -259,12 +430,16 @@ export function createLife(scene, shared, deps) {
         diffuseColor.rgb = g;`);
   };
   const reedSpots = [];
-  for (let i = 0; i < 9000 && reedSpots.length < 520; i++) {
+  for (let i = 0; i < 40000 && reedSpots.length < 1300; i++) {
     const x = MAP.X0 + R() * MAP.W, z = MAP.Z0 + R() * MAP.D;
     const h = heightAt(x, z), w = waterAt(x, z);
     const nearLake = Math.abs(h - LAKE.y) < 0.25 && Math.hypot((x - LAKE.x) / LAKE.rx, (z - LAKE.z) / LAKE.rz) < 1.25;
     const nearPond = Math.abs(h - POND.y) < 0.3 && Math.hypot(x - POND.x, z - POND.z) < POND.r * 1.5;
-    if ((nearLake || nearPond) && (w === null || (w - h) < 0.35)) reedSpots.push([x, h, z]);
+    // the marsh is thick with them; the outflow has them along its slow bends
+    const nearMarsh = Math.abs(h - MARSH.y) < 0.32 && Math.hypot((x - MARSH.x) / MARSH.r, (z - MARSH.z) / (MARSH.r * 0.8)) < 1.6;
+    const of = (nearLake || nearPond || nearMarsh) ? null : polyDist(OUTFLOW, x, z, 2.2);
+    const nearOut = of && of.d > 1.0 && of.d < 2.0 && Math.abs(h - of.y) < 0.3 && R() < 0.4;
+    if ((nearLake || nearPond || nearMarsh || nearOut) && (w === null || (w - h) < 0.35)) reedSpots.push([x, h, z]);
   }
   const reeds = new THREE.InstancedMesh(reedGeo, reedMat, reedSpots.length);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3();
@@ -276,18 +451,30 @@ export function createLife(scene, shared, deps) {
   const dummy = new THREE.Object3D();
   const lerpAngle = (a, b, t) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * t; };
   const scare = (x, z, r) => {
+    critters.scare(x, z, r);
     for (const a of animals) if (Math.hypot(a.pos.x - x, a.pos.z - z) < r) { a.flee = 3 + R() * 1.5; a.fleeFrom.set(x, z); }
     for (const f of fish) if (Math.hypot(f.pos.x - x, f.pos.z - z) < r * 0.6) { f.dart = 1.2; f.heading = Math.atan2(f.pos.z - z, f.pos.x - x); }
     for (const b of birds) if (Math.hypot(b.pos.x - x, b.pos.z - z) < r * 1.4) { flock.mode = 'fly'; flock.timer = 15; b.vel.y += 4; }
     for (const bf of butterflies) if (bf.pos.distanceTo(v3.set(x, bf.pos.y, z)) < r) bf.timer = 0;
   };
 
+  // the bears' den: lying-up spots at the back of the cave, one per bear
+  const denSpot = (a) => {
+    const k = animals.filter((b) => b.kind === 'bear').indexOf(a);
+    const off = [-0.8, 0.7, 0.1][k % 3], back = CAVE.L - 1.1 - (k % 2) * 0.7;
+    const fx = Math.sin(CAVE.dir), fz = Math.cos(CAVE.dir);
+    return [CAVE.x - back * fx + off * fz, CAVE.z - back * fz - off * fx];
+  };
+  // winter: from the first hard frosts until the thaw
+  const hibernating = (cs) => cs.season > 2.7 && cs.season < 3.9;
+
   let t = 0;
   return {
-    group, animals, ready, scare, dropLeaf,
-    credits: 'Deer, bears, fox, rabbits, ducks and owl: polyfork (polyfork.dev), CC BY 4.0',
+    group, animals, ready, scare, dropLeaf, critters,
+    credits: 'Deer, bears, wolves, goats, fox, hares, rabbits, frogs, ducks and owl: polyfork (polyfork.dev), CC BY 4.0',
     update(dt, cs, st) {
       t += dt;
+      critters.update(dt, cs, st);
       const night = U.night.value, sun = U.sunAmount.value;
       const raining = cs.rain > 0.4 || cs.storm > 0.3;
       // ---- rigged animals ----
@@ -316,6 +503,16 @@ export function createLife(scene, shared, deps) {
           continue;
         }
         if (a.kind === 'duck' && migrate(a, dt, cs, st)) continue;
+        // frogs: out from spring into summer, asleep in the mud the rest of the year
+        if (sp.months) {
+          const out = (cs.season > sp.months[0] || cs.season < sp.months[1]) && cs.seaTemp > 6;   // [from, to] round the turn of the year
+          a.obj.visible = out;
+          if (!out) continue;
+        }
+        // a wolf on the move sends the deer, hares and rabbits running
+        if (a.kind === 'wolf' && a.speed > 0.5) {
+          for (const b of animals) if ((b.kind === 'deer' || b.kind === 'hare' || b.kind === 'rabbit') && b.flee <= 0 && Math.hypot(b.pos.x - a.pos.x, b.pos.z - a.pos.z) < 6) { b.flee = 3 + R() * 2; b.fleeFrom.set(a.pos.x, a.pos.z); }
+        }
         a.timer -= dt;
         let mode = 'idle';
         if (a.flee > 0) {
@@ -330,9 +527,12 @@ export function createLife(scene, shared, deps) {
               const trees = deps.veg?.trees?.broad || [];
               let best = null, bd = 1e9;
               for (const [tx, tz] of trees) { const d = Math.hypot(tx - a.pos.x, tz - a.pos.z); if (d < bd && onLand(tx + 0.9, tz + 0.9)) { bd = d; best = [tx + 0.9, tz + 0.9]; } }
-              if (a.kind === 'bear') best = [CAVE.x + (R() - 0.5), CAVE.z + 2.2];
+              if (a.kind === 'bear') best = denSpot(a);
               a.target = best ? new THREE.Vector2(...best) : pickTarget(a);
               a.timer = 10;
+            } else if (a.kind === 'bear' && (night > 0.6 || hibernating(cs))) {
+              // the bears sleep in the cave, and lie up there the winter through
+              a.target = new THREE.Vector2(...denSpot(a)); a.timer = 20;
             } else if (night > 0.6 && !a.water) {
               a.target = new THREE.Vector2(a.home[0], a.home[1]); a.timer = 20;
             } else {
@@ -347,7 +547,7 @@ export function createLife(scene, shared, deps) {
           } else a.speed = 0;
         }
         const nx = a.pos.x + Math.sin(a.heading) * a.speed * dt, nz = a.pos.z + Math.cos(a.heading) * a.speed * dt;
-        if (a.water ? inLake(nx, nz) || st.ice > 0.5 && waterAt(nx, nz) === LAKE.y : onLand(nx, nz, 0.8)) { a.pos.x = nx; a.pos.z = nz; }
+        if (a.water ? inLake(nx, nz) || st.ice > 0.5 && waterAt(nx, nz) === LAKE.y : canGo(a, nx, nz)) { a.pos.x = nx; a.pos.z = nz; }
         else { a.heading += Math.PI * (0.5 + R()); a.target = null; }
         const ground = a.water ? LAKE.y - 0.12 + Math.sin(t * 1.6 + a.home[0]) * 0.02 : heightAt(a.pos.x, a.pos.z);
         a.pos.y = ground;
@@ -388,7 +588,7 @@ export function createLife(scene, shared, deps) {
       flock.timer -= dt;
       if (flock.timer < 0) { flock.mode = flock.mode === 'fly' && night < 0.5 && !raining ? 'perch' : 'fly'; flock.timer = flock.mode === 'perch' ? 12 + R() * 10 : 20 + R() * 20; }
       if (night > 0.6 || raining) flock.mode = 'perch';
-      flock.center.set(Math.sin(t * 0.07) * 14, 15 + Math.sin(t * 0.13) * 2, Math.cos(t * 0.05) * 8);
+      flock.center.set(Math.sin(t * 0.07) * 30, 15 + Math.sin(t * 0.13) * 2, Math.cos(t * 0.05) * 18);
       birds.forEach((b, i) => {
         let flap = 1;
         if (flock.mode === 'perch') {
@@ -404,15 +604,15 @@ export function createLife(scene, shared, deps) {
         birdFlap[i] = flap;
         dummy.position.copy(b.pos);
         dummy.rotation.set(0, Math.atan2(b.vel.x, b.vel.z) || 0, 0);
-        dummy.scale.setScalar(1.6);
+        dummy.scale.setScalar(1.25);
         dummy.updateMatrix();
         birdMesh.setMatrixAt(i, dummy.matrix);
       });
       birdMesh.geometry.attributes.aFlap.needsUpdate = true;
       birdMesh.instanceMatrix.needsUpdate = true;
       birdMesh.visible = night < 0.7 || flock.mode === 'perch';
-      // ---- butterflies: warm, bright, dry, spring and summer ----
-      const bfOn = sun > 0.5 && cs.seaTemp > 11 && !raining && cs.season < 2.2;
+      // ---- butterflies: the spring flowers' visitors — warm, bright, dry days ----
+      const bfOn = sun > 0.5 && cs.seaTemp > 8 && !raining && (cs.season < 1.3 || cs.season > 3.92);
       bfMesh.visible = bfOn;
       if (bfOn) butterflies.forEach((b, i) => {
         b.timer -= dt;
@@ -443,7 +643,7 @@ export function createLife(scene, shared, deps) {
         const c = crowns[Math.floor(R() * crowns.length)];
         const isBlossom = (deps.veg.trees.blossom || []).includes(c);
         if (petalFall && !autumnFall && !isBlossom) continue;
-        dropLeaf(c[0] + (R() - 0.5) * c[2] * 0.6, heightAt(c[0], c[1]) + c[2] * (0.5 + R() * 0.35), c[1] + (R() - 0.5) * c[2] * 0.6, isBlossom && petalFall ? new THREE.Color(0.98, 0.74, 0.84) : U.leafCol.value);
+        dropLeaf(c[0] + (R() - 0.5) * c[2] * 0.6, heightAt(c[0], c[1]) + c[2] * (0.5 + R() * 0.35), c[1] + (R() - 0.5) * c[2] * 0.6, isBlossom && petalFall ? new THREE.Color(0.98, 0.74, 0.84) : U.autumn.value > 0.3 ? FALL_COLS[Math.floor(R() * FALL_COLS.length)] : U.leafCol.value);
       }
       const wind = U.wind.value, ws = U.windStr.value;
       leaves.forEach((l, i) => {
