@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#fffdf8" />
+<title>Summer Afternoon — a WebGL experiment</title>
+<!-- This platform's answer to summer-afternoon.vlucendo.com (Vicente Lucendo's
+     "Summer Afternoon", a WebGL experiment): walk a straw-hat boy through a
+     procedural low-poly seaside suburb on a lazy afternoon — jump, orbit the
+     camera, find the five postcards hidden around the village. WebGL2 renderer
+     with bloom + depth of field; code: src/shared/summer/. -->
+<style>
+  :root { --bg: #fffdf8; --ink: #4a4a44; --muted: #8a887e; --line: rgba(74, 74, 68, 0.16); --panel: rgba(255, 253, 248, 0.86); --accent: #e86888; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; overflow: hidden; }
+  canvas { display: block; touch-action: none; }
+  header { position: fixed; top: 14px; left: 16px; letter-spacing: 0.14em; font-size: 12px; color: var(--muted); text-transform: uppercase; z-index: 3; }
+  header b { color: var(--ink); font-weight: 700; font-family: 'Nunito Variable', system-ui, sans-serif; letter-spacing: 0.02em; font-size: 15px; text-transform: none; }
+  #badge { position: fixed; top: 14px; right: 16px; font-size: 11px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; letter-spacing: 0.08em; z-index: 3; }
+  #ui { position: fixed; top: 44px; right: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 3; }
+  #ui button { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; backdrop-filter: blur(6px); }
+  #ui button:hover { border-color: rgba(74, 74, 68, 0.4); }
+  #ui button svg { width: 18px; height: 18px; }
+  #counter { font: 700 15px/1 'Nunito Variable', system-ui, sans-serif; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; }
+  #controls { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 16px; color: var(--muted); font-size: 12px; white-space: nowrap; backdrop-filter: blur(6px); max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis; z-index: 3; }
+  #controls b { color: var(--ink); font-weight: 600; }
+  .overlay { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(255, 253, 248, 0.72); backdrop-filter: blur(8px); z-index: 4; opacity: 0; pointer-events: none; transition: opacity 0.35s; }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+  .overlay .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 26px 32px; max-width: 460px; text-align: center; }
+  .overlay h2 { margin: 0 0 10px; font: 700 22px/1.2 'Nunito Variable', system-ui, sans-serif; }
+  .overlay p { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+  #album-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 14px 0 4px; }
+  #album-grid .slot { aspect-ratio: 3 / 4; border: 1px dashed var(--line); border-radius: 8px; display: grid; place-items: center; font-size: 10px; color: var(--muted); padding: 4px; }
+  #album-grid .slot.filled { border-style: solid; color: var(--ink); font-weight: 600; }
+  #status { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 5; transition: opacity 0.6s; }
+  #status.done { opacity: 0; pointer-events: none; }
+  #status .text { color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; font-size: 12px; }
+  body.bare header, body.bare #controls, body.bare #badge, body.bare #ui { opacity: 0; transition: opacity 0.3s; }
+</style>
+</head>
+<body>
+<main><canvas tabindex="0" aria-label="A straw-hat boy walks a sunlit low-poly village road in summer. WASD or arrows to walk, Shift to run, Space to jump, drag to orbit the camera, wheel to zoom. Five postcards are hidden around the village. M toggles sound, H hides the controls, R starts again."></canvas></main>
+<header><b>Summer Afternoon</b> / a WebGL experiment · after vlucendo</header>
+<div id="badge">starting…</div>
+<div id="ui">
+  <button id="btn-sound" type="button" aria-label="Toggle sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button>
+  <button id="btn-album" type="button" aria-label="Postcard album"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 9h16M8 13h5"/></svg></button>
+  <button id="btn-info" type="button" aria-label="About this experiment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
+  <div id="counter">0/5</div>
+</div>
+<p id="controls"><b>WASD</b>/arrows walk · <b>Shift</b> run · <b>Space</b> jump · <b>drag</b> orbit · <b>wheel</b> zoom · <b>M</b> sound · <b>H</b> hide · <b>R</b> again</p>
+<div class="overlay" id="album"><div class="panel"><h2>The album</h2><p>Five postcards from one afternoon.</p><div id="album-grid"></div></div></div>
+<div class="overlay" id="info"><div class="panel"><h2>Summer Afternoon</h2><p>This platform's answer to Vicente Lucendo's WebGL experiment of the same name: a procedural low-poly village, a straw-hat boy and five postcards, in WebGL2 with bloom and depth of field.</p><p>Code: <b>src/shared/summer/</b> · page: <b>/summer-afternoon.html</b></p></div></div>
+<div class="overlay" id="card"><div class="panel"><h2>Every afternoon kept.</h2><p>All five postcards found in <b id="card-time">0:00</b>.</p><p><b>R</b> to walk it again.</p></div></div>
+<div id="status" role="status"><span class="text">Growing the village…</span></div>
+<script type="module">
+  import { startSummer } from '/src/shared/summer/game.js';
+  startSummer().catch((error) => {
+    console.error(error);
+    document.querySelector('#status .text').textContent = `Unable to start: ${error.message}`;
+  });
+</script>
+</body>
+</html>

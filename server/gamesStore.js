@@ -185,6 +185,16 @@ export const ENGINE_GAMES = [
     howTo: 'Click the scene to look around with the mouse, WASD to walk, Shift to run. 1, 2 and 3 pick the detail level, M turns the sound on or off, H hides the text, R starts again. Best with a mouse and keyboard; the browser\'s Back button returns here.',
     genre: 'travel',
     card: { genre: 'travel', genreName: 'Walk in the rain', cover: 'rainy-woods', badge: 'NEW', calm: true }
+  },
+  {
+    id: 'official:summer-afternoon',
+    title: 'Summer Afternoon',
+    summary: 'A lazy summer afternoon in a little seaside village. Walk a straw-hat boy down sunny roads past palm trees, gardens and neighbours, jump, look around — and find the five postcards hidden around the village to keep the afternoon. After Vicente Lucendo\'s WebGL experiment "Summer Afternoon".',
+    engine: 'page',
+    page: '/summer-afternoon.html',
+    howTo: 'WASD or the arrows to walk, Shift to run, Space to jump; drag to turn the camera, the wheel to zoom. The album button (top right) shows the postcards you have found. M turns the sound on or off, H hides the text, R starts again. The browser\'s Back button returns here.',
+    genre: 'travel',
+    card: { genre: 'travel', genreName: 'Walk & find', cover: 'summer-afternoon', badge: 'NEW', calm: true }
   }
 ];
 const MAX_LEVELS = 12;

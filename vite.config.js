@@ -280,7 +280,7 @@ export default defineConfig(({ mode }) => {
       // The app, AI Arcademia's read-only report page for parents (a link that opens without the game)
       // and its voice studio (admin only: real people record the game's lines there).
       // Pendulum lab: the codevember-style experiment (src/shared/pendulum/), shipped like the rest.
-      rollupOptions: { input: { main: resolve('index.html'), 'parent-report': resolve('parent-report.html'), 'voice-studio': resolve('voice-studio.html'), 'pendulum-lab': resolve('pendulum-lab.html'), 'rainy-woods': resolve('rainy-woods.html') } },
+      rollupOptions: { input: { main: resolve('index.html'), 'parent-report': resolve('parent-report.html'), 'voice-studio': resolve('voice-studio.html'), 'pendulum-lab': resolve('pendulum-lab.html'), 'rainy-woods': resolve('rainy-woods.html'), 'summer-afternoon': resolve('summer-afternoon.html') } },
       sourcemap: true,
       chunkSizeWarningLimit: 2000
     },
