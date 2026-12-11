@@ -93,15 +93,31 @@ vec3 wgVoronoi(vec2 p) {
 // the cut face: topsoil with hanging roots, a sandy band, a thick bed of
 // rounded pebbles, clay, a darker gravel, and old brown bedrock at the floor
 export const STRATA_GLSL = /* glsl */ `
+// water-laid gravel: stones of mixed size, flattened, with irregular outlines,
+// each its own colour, set in a sandy silt with fine grit between them
+vec3 wgStone(float id) {
+  vec3 a = vec3(0.46, 0.44, 0.41), b = vec3(0.52, 0.42, 0.31), c = vec3(0.27, 0.27, 0.28), d = vec3(0.6, 0.55, 0.46);
+  vec3 col = id < 0.3 ? a : id < 0.55 ? b : id < 0.8 ? c : d;
+  return col * (0.8 + fract(id * 13.7) * 0.35);
+}
 vec3 wgPebbles(vec2 q, float scale, vec3 tint, vec3 gap, out float bump) {
-  vec3 v = wgVoronoi(q * scale);
-  float r = 0.32 + v.y * 0.14;
-  float inside = smoothstep(r + 0.03, r - 0.03, v.x);
+  vec2 w = q * scale * vec2(1.0, 1.55);
+  w += vec2(wgNoise2(q * scale * 1.7), wgNoise2(q * scale * 1.7 + 5.0)) * 0.35;   // irregular outlines
+  vec3 v = wgVoronoi(w);
+  float r = 0.28 + v.y * 0.16;
+  float sfw = length(fwidth(w));
+  float inside = smoothstep(r + 0.04 + sfw, r - 0.04 - sfw, v.x);
   float dome = sqrt(max(0.0, 1.0 - (v.x / r) * (v.x / r)));
-  vec3 stone = tint * (0.62 + v.y * 0.55) * (0.55 + 0.45 * dome);
-  stone *= 0.85 + wgNoise2(q * scale * 6.0) * 0.3;
-  bump = inside * dome * 0.6;
-  return mix(gap * (0.7 + wgNoise2(q * 30.0) * 0.4), stone, inside);
+  vec3 stone = wgStone(v.y) * mix(vec3(1.0), tint / 0.4, 0.25) * (0.7 + 0.3 * dome);
+  stone *= 0.88 + wgNoise2(q * scale * 7.0) * 0.24;
+  // the matrix: sandy silt with fine grit
+  vec3 g2 = wgVoronoi(q * scale * 3.4 + 9.0);
+  float gfw = length(fwidth(q * scale * 3.4));
+  float grit = smoothstep(0.3 + gfw, 0.18 - gfw, g2.x) * (1.0 - smoothstep(0.4, 1.2, gfw));
+  vec3 silt = mix(vec3(0.3, 0.24, 0.17), gap * 2.2, 0.3) * (0.8 + wgNoise2(q * 40.0) * 0.35);
+  silt = mix(silt, wgStone(g2.y) * 0.85, grit * 0.7);
+  bump = inside * dome * 0.6 + grit * 0.15;
+  return mix(silt, stone, inside);
 }
 vec3 wgStrata(vec3 P, float depth, float u, out float bump) {
   float wave = (wgNoise2(vec2(u * 0.08, 1.0)) - 0.5) * 1.6 + (wgNoise2(vec2(u * 0.35, 4.0)) - 0.5) * 0.35;
@@ -121,11 +137,11 @@ vec3 wgStrata(vec3 P, float depth, float u, out float bump) {
   } else if (y > -0.35) {
     c = vec3(0.55, 0.38, 0.22) * (0.8 + n * 0.3);       // the sandy band
   } else if (y > -2.9) {
-    float b; c = wgPebbles(q, 1.35, vec3(0.42, 0.4, 0.38), vec3(0.11, 0.09, 0.07), b); bump = b;
+    float b; c = wgPebbles(q, 3.1, vec3(0.42, 0.4, 0.38), vec3(0.11, 0.09, 0.07), b); bump = b;
   } else if (y > -3.5) {
     c = vec3(0.33, 0.24, 0.16) * (0.8 + n * 0.35);       // clay
   } else if (y > -5.2) {
-    float b; c = wgPebbles(q + 11.0, 2.3, vec3(0.3, 0.29, 0.28), vec3(0.08, 0.07, 0.06), b); bump = b * 0.7;
+    float b; c = wgPebbles(q + 11.0, 4.6, vec3(0.3, 0.29, 0.28), vec3(0.08, 0.07, 0.06), b); bump = b * 0.7;
   } else {
     c = vec3(0.2, 0.15, 0.11) * (0.75 + n * 0.35);
     c *= 0.85 + smoothstep(0.4, 0.6, wgNoise2(vec2(u * 0.6, P.y * 6.0))) * 0.25;  // streaks
@@ -295,7 +311,7 @@ function makeGroundMaterial(U) {
         float bumpH = mix(n3 * 0.25 + n4 * 0.1, 0.0, rockM) + pathM * n4 * 0.2;
         if (vSide > 0.5) {
           float sb; col = wgStrata(P, vTop - P.y, abs(Nw.x) > 0.5 ? P.z : P.x, sb);
-          bumpH = sb;
+          bumpH = sb * 0.22 * (1.0 - smoothstep(0.03, 0.12, fw));   // gentle, and gone where a pixel spans a stone
           rockM = 1.0;
         }
         vec4 fld = texture2D(uField, (P.xz - uFieldBox.xy) / uFieldBox.zw);
