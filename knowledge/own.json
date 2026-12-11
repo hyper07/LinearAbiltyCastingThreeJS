@@ -966,6 +966,21 @@
         "claycanyon"
       ],
       "path": "src/shared/claycanyon/game.js"
+    },
+    {
+      "id": "own.weatherglass",
+      "kind": "module",
+      "title": "Weatherglass: a Claude artifact copied verbatim — a living landscape sealed in a glass terrarium",
+      "summary": "/weatherglass.html: the platform's copy of claude.ai/artifact/3bhygX763cPdpcHQYmfrPk (\"Weatherglass\", 1.5 MB self-contained module, no imports, copied document-verbatim under a platform head). A miniature voxel island — mountains, waterfall, river, lake, blossom trees, pines — sealed in a brass-and-glass box on a wooden base; hand tool grabs and flings clouds, holds still to squeeze rain, shakes for lightning, drags the sun; wind sweeps the land, cloud condenses, fog brushes mist into the valley, wipe clears the condensation off the glass; a clock, a weather dial (temperature, condition, season) and a five-tool dock; the seasons turn. Registered in vite.config.js as `weatherglass`. The one page on the shelf that is a copy rather than a rebuild.",
+      "tags": [
+        "threejs",
+        "webgl2",
+        "toy",
+        "weather",
+        "artifact-copy",
+        "procedural"
+      ],
+      "path": "weatherglass.html"
     }
   ]
 }
