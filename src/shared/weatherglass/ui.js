@@ -9,7 +9,7 @@
 import { SEASON_NAMES } from './climate.js';
 
 const TOOLS = [
-  { id: 'hand', key: '1', letter: 'h', label: 'Hand', hint: 'Pick up a cloud and throw it · hold it still and it rains · hold it 3 seconds for lightning · or move the sun',
+  { id: 'hand', key: '1', letter: 'h', label: 'Hand', hint: 'Pick up a cloud and throw it · hold it and it rains or snows · 3 seconds and lightning strikes · or move the sun',
     icon: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-6.5V4a1.5 1.5 0 0 1 3 0v8m0-6.5a1.5 1.5 0 0 1 3 0V13m0-4.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.8-2.4L3.5 15a1.6 1.6 0 0 1 2.4-2l2.1 2"/>' },
   { id: 'wind', key: '2', letter: 'w', label: 'Wind', hint: 'Drag over the island to make the wind blow',
     icon: '<path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h7"/>' },

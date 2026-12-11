@@ -3,7 +3,8 @@
 // cabin, case, sky, climate, clouds and mist — and runs the hands: the
 // camera (orbit, pan, zoom, an idle drift, a shake on lightning) and the
 // five tools.
-//   hand  — grab and fling clouds; hold one still to squeeze out rain; shake
+//   hand  — grab and fling clouds; hold one and it rains or snows, and after
+//           three seconds it fires lightning (shaking still charges it); shake
 //           it to charge a storm; drag the sun or moon to turn the time;
 //           click water to splash it; brush a tree to rustle it, press one
 //           to shake off snow, leaves, petals or dust, drag across it to bend it
@@ -410,15 +411,14 @@ export function startWeatherglass(canvas) {
       if (state.time < before) state.moonPhase = (state.moonPhase + 1 / 29.5) % 1;
     }
 
-    // squeezing a held cloud: holding it still wrings out rain
+    // a held cloud is squeezed: it rains (or snows, below freezing) while you hold it,
+    // harder when you hold it still — and it charges for a bolt meanwhile (clouds.js)
     if (drag.mode === 'cloud' && drag.cloud) {
       const sp = Math.hypot(drag.cloud.vel.x, drag.cloud.vel.z);
       drag.still = sp < 1.2 ? drag.still + dt : 0;
-      if (drag.still > 0.2) {
-        drag.cloud.squeeze = Math.min(1.5, drag.cloud.squeeze + 0.55 * dt);
-        if (drag.cloud.squeeze > 0.3) ui.done('squeeze');
-        if (Math.random() < dt * 2) audio.squish?.();
-      }
+      drag.cloud.squeeze = Math.min(1.5, drag.cloud.squeeze + (drag.still > 0.2 ? 0.6 : 0.4) * dt);
+      if (drag.cloud.squeeze > 0.3) ui.done('squeeze');
+      if (drag.still > 0.2 && Math.random() < dt * 2) audio.squish?.();
     }
     if (drag.mode === 'grow' && drag.cloud) {
       drag.cloud.size = Math.min(1.8, drag.cloud.size + dt * (0.25 + climate.state.humidity * 0.6));

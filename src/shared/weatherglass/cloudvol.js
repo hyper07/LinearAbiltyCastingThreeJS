@@ -130,16 +130,22 @@ const FRAG = /* glsl */ `
   vec3 nq(vec3 p) { return (p - uCenter) + uSeed; }
 
   // the body: the blended puffs, eaten at the edge by the big billow noise,
-  // a flat (or, when raining, ragged and lowered) base and a lumpy lid
+  // a rounded, lumpy base (ragged and lowered in rain) and a lumpy lid
   float body(vec3 p, float sd, vec3 q, out vec4 n1) {
     float e = uShape.z;
     float cov = smoothstep(e, -e * 1.6, sd);
     n1 = texture(uNoise, q * 0.34 + vec3(0.0, -uTime * 0.012, 0.0));
     float hf = heightIn(p.y);
     float d = lin01(cov, (1.0 - n1.r) * mix(0.6, 0.78, hf), 1.0);
-    float soft = uLook2.z * mix(0.05, 0.3, uLook2.y);
-    float baseY = uShape.x + (n1.a - 0.5) * soft * 2.2 * uLook2.y;
-    d *= smoothstep(baseY - soft * 0.4, baseY + soft, p.y);
+    // the underside is not a cut: a shallow, lumpy bowl that rounds up toward the
+    // cloud's edges (a cumulus base is level only in the middle), torn and lowered in rain
+    vec3 halfB = (uBoxMax - uBoxMin) * 0.5;
+    vec2 rq = (p.xz - uCenter.xz) / max(halfB.xz * 0.8, vec2(0.3));
+    float rim = clamp(dot(rq, rq), 0.0, 1.0);
+    float span = max(uLook2.w - uShape.x, 0.2);
+    float soft = uLook2.z * mix(0.16, 0.3, uLook2.y);
+    float baseY = uShape.x + rim * rim * span * 0.4 + (n1.a - 0.5) * soft * (1.6 + uLook2.y * 0.8);
+    d *= smoothstep(baseY - soft * 0.7, baseY + soft * 1.3, p.y);
     float lid = uShape.y - n1.g * 0.2;
     d *= smoothstep(lid, lid - 0.24, p.y);
     return d;

@@ -147,7 +147,8 @@ export function createClouds(scene, shared, climate, hooks) {
 
   function merge(a, b) {
     const vol = a.size ** 3 + b.size ** 3;
-    const keep = a.size >= b.size ? a : b, gone = keep === a ? b : a;
+    // the cloud in your hand always survives a merge (else it would vanish from your grip)
+    const keep = a.grabbed ? a : b.grabbed ? b : a.size >= b.size ? a : b, gone = keep === a ? b : a;
     const off = gone.pos.clone().sub(keep.pos).divideScalar(K * Math.cbrt(vol));
     for (const p of gone.puffs.slice(0, 6)) keep.puffs.push({ x: p.x * gone.size / keep.size * 0.7 + off.x, y: p.y, z: p.z * 0.7 + off.z, r: p.r * 0.85 });
     keep.puffs = keep.puffs.slice(0, 13);
@@ -212,7 +213,11 @@ export function createClouds(scene, shared, climate, hooks) {
         c.storm += (stormy - c.storm) * Math.min(1, dt * 0.3);
         if (c.storm > 0.6) { c.charge += dt * 0.12 * c.storm; }
         // held in the hand, a cloud charges up: crackling after a second, a bolt at three
-        if (c.grabbed) c.charge += dt / HOLD_TO_STRIKE;
+        if (c.grabbed) {
+          c.charge += dt / HOLD_TO_STRIKE;
+          // and it darkens into a thundercloud as it charges
+          c.storm = Math.max(c.storm, Math.min(0.85, c.charge * 0.9));
+        }
         if (!c.grabbed && c.storm < 0.1) c.charge = Math.max(0, c.charge - dt * 0.035);
         // a charged cloud crackles: flickers of light inside it, coming faster as the
         // charge builds, each with a zap when you hold it — then the strike
@@ -307,7 +312,7 @@ export function createClouds(scene, shared, climate, hooks) {
           const sizeU = Math.max(0.25, c.size * c.scale);
           const edge = 0.22 + 0.1 * sizeU;
           u.uCount.value = vn;
-          const baseY = lo.y + (hi.y - lo.y) * 0.2;
+          const baseY = lo.y + (hi.y - lo.y) * 0.1;
           u.uShape.value.set(baseY, Math.min(lid, hi.y + 0.4), edge, 0.3 + 0.12 * sizeU);
           u.uLook.value.set(Math.min(1, Math.max(0, c.water - 0.35) * 0.9 + c.squeeze * 0.25), c.storm, 1, c.hover || 0);
           u.uLook2.value.set(Math.min(1, c.scale * 1.2), Math.min(1, (c.rate || 0) * 0.8), sizeU, hi.y);
