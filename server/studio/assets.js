@@ -3,7 +3,8 @@
  * its licence and credit (docs/game-studio.md, "Assets and licences").
  *
  *   character    our own character presets (plush, pixel, toon) — Gamory originals, CC0
- *   model        3D models from the downloaded library (library/catalog.json): CC0, CC BY 4.0
+ *   model        3D models from the downloaded library (library/catalog.json) and all of polyfork's
+ *                low-poly models fetched into library/polyfork/ (knowledge/polyfork.json): CC0, CC BY 4.0
  *                (credit added automatically), MIT/Apache-2.0 — never "free to use but not to
  *                redistribute", share-alike, or anything without a stated free licence
  *   background   biome backdrops (ours) and ground textures (ambientCG, CC0)
@@ -14,8 +15,8 @@
  * sfx:<sound> · bgm:<track>. Players' own saved characters (chr:) and store items (mkt:) are
  * resolved by server/studio/index.js, which knows who owns what.
  */
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { ASSET_ID, BIOMES, SFX_EVENTS, biomeName, bodyColors } from '../../src/shared/studio/spec.js';
 import { SOUND_INFO } from '../../src/shared/studio/sfx.js';
 
@@ -46,20 +47,68 @@ export const CHARACTER_PRESETS = [
 
 const OWN = { licence: 'CC0 (Gamory original)', author: 'Gamory', url: null };
 
+/** A model this light runs well on low-GPU computers (old laptops, Chromebooks, phones) even in numbers. */
+export const LOW_GPU_TRIANGLES = 1500;
+
+/** polyfork's flags (knowledge/polyfork.json) as browser tags. */
+const POLY_TAGS = { s: ['rigged', 'animated'], l: ['walking'], r: ['posable'], n: ['night-lights'] };
+
+/** polyfork's free low-poly models whose GLB is in library/polyfork/, as browser entries (CC BY 4.0, credited). */
+export function polyforkModels(indexFile, libraryRoot) {
+  let index, have;
+  try {
+    index = JSON.parse(readFileSync(indexFile, 'utf8'));
+    have = new Set(readdirSync(join(libraryRoot, 'polyfork')).filter((f) => f.endsWith('.glb')).map((f) => f.slice(0, -4)));
+  } catch {
+    return [];
+  }
+  const col = Object.fromEntries(index.columns.map((c, i) => [c, i]));
+  const out = [];
+  for (const r of index.models) {
+    const id = r[col.id], type = r[col.type], flags = r[col.flags] ?? '', tris = r[col.triangles] ?? 0;
+    if (r[col.gone] || !have.has(id) || !ID_RE.test(`lib:model/polyfork/${id}`)) continue;
+    const kit = r[col.kit] ? index.kits[r[col.kit]]?.title ?? null : null;
+    const light = tris > 0 && tris <= LOW_GPU_TRIANGLES;
+    out.push({
+      id: `lib:model/polyfork/${id}`,
+      kind: type === 'character' || type === 'animal' ? 'character' : 'model',
+      name: String(r[col.title] ?? id).slice(0, 80),
+      category: type,
+      tags: [type, 'polyfork', 'low-poly', ...[...flags].flatMap((f) => POLY_TAGS[f] ?? []), ...(light ? ['low-gpu'] : []),
+        ...(kit ? kit.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && w !== 'kit') : [])].slice(0, 14),
+      kit,
+      file: `polyfork/${id}.glb`,
+      licence: 'CC-BY-4.0',
+      author: 'polyfork.dev',
+      url: `https://polyfork.dev/asset/${id}`,
+      thumb: `https://polyfork.dev/files/${id}/renders/hero.png`,
+      animated: flags.includes('s'),
+      triangles: tris,
+      size: r[col.size] ?? null,
+      lowGpu: light
+    });
+  }
+  return out;
+}
+
 /**
  * @param {{ libraryRoot: string, publicDir: string }} options
  */
-export function createAssetCatalog({ libraryRoot, publicDir }) {
+export function createAssetCatalog({ libraryRoot, publicDir, polyforkIndex = join(dirname(libraryRoot), 'knowledge', 'polyfork.json') }) {
   let library = null;
   let libraryStamp = 0;
   let bgm = null;
   const loadLibrary = () => {
     const file = join(libraryRoot, 'catalog.json');
+    const mtime = (f) => { try { return statSync(f).mtimeMs; } catch { return 0; } };
+    const stamp = mtime(file) + mtime(polyforkIndex) + mtime(join(libraryRoot, 'polyfork'));
+    if (library && stamp === libraryStamp) return library;
+    libraryStamp = stamp;
+    // polyfork's models stand on their own: they work without the rest of the library
+    const poly = polyforkModels(polyforkIndex, libraryRoot);
+    const polyIds = new Set(poly.map((m) => m.id));
     try {
-      const stamp = statSync(file).mtimeMs;
-      if (library && stamp === libraryStamp) return library;
       const c = JSON.parse(readFileSync(file, 'utf8'));
-      libraryStamp = stamp;
       const models = (c.models ?? [])
         .filter((m) => isFreeLicence(m.license) && m.file && /\.(glb|gltf)$/i.test(m.file) && ID_RE.test(`lib:model/${m.id}`))
         .map((m) => ({
@@ -73,14 +122,17 @@ export function createAssetCatalog({ libraryRoot, publicDir }) {
           author: m.author ?? m.source ?? 'unknown',
           url: m.url ?? null,
           animated: Boolean(m.animations?.length),
-          triangles: m.triangles ?? 0
-        }));
+          triangles: m.triangles ?? 0,
+          lowGpu: (m.triangles ?? 0) > 0 && m.triangles <= LOW_GPU_TRIANGLES
+        }))
+        .filter((m) => !polyIds.has(m.id))   // polyfork's own index names them better
+        .concat(poly);
       const textures = (c.materials ?? [])
         .filter((t) => isFreeLicence(t.license) && t.maps?.color && ID_RE.test(`lib:texture/${t.id}`))
         .map((t) => ({ id: `lib:texture/${t.id}`, kind: 'texture', name: t.name, tags: t.tags ?? [], file: t.maps.color, licence: t.license, author: t.source === 'ambientcg' ? 'ambientCG' : t.source ?? 'unknown', url: t.source === 'ambientcg' ? 'https://ambientcg.com' : null }));
       library = { models, textures };
     } catch {
-      library = { models: [], textures: [] };
+      library = { models: poly, textures: [] };
     }
     return library;
   };
@@ -127,16 +179,19 @@ export function createAssetCatalog({ libraryRoot, publicDir }) {
 
   return {
     KINDS: ['character', 'model', 'background', 'sfx', 'music'],
-    libraryInstalled: () => existsSync(join(libraryRoot, 'catalog.json')),
+    libraryInstalled: () => existsSync(join(libraryRoot, 'catalog.json')) || loadLibrary().models.length > 0,
     tracks: () => loadBgm(),
     /** One tab, searched and paged: { items, total }. */
-    list({ kind = 'character', q = '', tag = '', offset = 0, limit = 48 } = {}) {
+    list({ kind = 'character', q = '', tag = '', light = false, offset = 0, limit = 48 } = {}) {
       const words = String(q ?? '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
       const t = String(tag ?? '').toLowerCase();
       const all = ofKind(kind).filter((a) => {
         const hay = `${a.name} ${(a.tags ?? []).join(' ')} ${a.author}`.toLowerCase();
-        return words.every((w) => hay.includes(w)) && (!t || (a.tags ?? []).some((x) => String(x).toLowerCase() === t));
+        return words.every((w) => hay.includes(w)) && (!t || (a.tags ?? []).some((x) => String(x).toLowerCase() === t)) &&
+          (!light || a.file == null || a.lowGpu);   // own presets, sounds and backdrops are always light
       });
+      // light first in the 3D tabs, so a low-GPU maker sees what runs best before scrolling
+      if (light && (kind === 'model' || kind === 'character')) all.sort((a, b) => (a.triangles || 0) - (b.triangles || 0));
       const start = Math.max(0, Number(offset) || 0);
       const n = Math.max(1, Math.min(96, Number(limit) || 48));
       return { items: all.slice(start, start + n).map((a) => ({ ...a, licenceLabel: FREE_LICENCES[a.licence]?.label ?? a.licence })), total: all.length };

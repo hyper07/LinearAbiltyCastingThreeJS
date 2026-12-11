@@ -61,7 +61,16 @@ beside each page). `loadModel` falls back to polyfork's CDN when a file is missi
 
 Pure helpers for node and tests: `src/shared/polyfork/catalog.js` (`catalogFrom(json)`).
 
-## 4. Rules
+## 4. In Game Studio (free for everyone)
+
+Every fetched polyfork model is in the Studio's **🧺 Free assets** browser on every plan, Free
+included (`server/studio/assets.js`, `polyforkModels`): props, buildings and vehicles under 3D models,
+and rigged people and animals under Characters. Each has polyfork's picture, its triangle count and the
+CC BY 4.0 credit, which **Use in my game** adds to the game's Credits. **🪶 Light models for low-GPU
+computers** narrows the list to models of 1,500 triangles or fewer, lightest first. Building for old
+laptops or Chromebooks in code? Use `cat.search(q, { maxTriangles: 1500 })` and `scatter` the same way.
+
+## 5. Rules
 
 - **Credit every model a page shows**, visibly, with its page link and "CC BY 4.0" (our standing rule
   for free assets): put `credits(ids)` into the game's Credits panel.
@@ -80,7 +89,7 @@ Pure helpers for node and tests: `src/shared/polyfork/catalog.js` (`catalogFrom(
 - **Check the frames.** Screenshot the scene (Playwright, `--use-angle=metal`) and look before
   reporting, as the `3dviz` and `game-visuals` skills ask.
 
-## 5. Where things are
+## 6. Where things are
 
 - `knowledge/polyfork.json`: the index. Columns `id, title, type, kit, triangles, flags, size, mass, gone`;
   `kits` holds title, parts, planned and complete. It's written by `scripts/library/polyfork-index.mjs`.

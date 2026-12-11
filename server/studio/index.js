@@ -228,7 +228,7 @@ export function createStudio({ getDb, repo = resolve('.'), gamesDir, libraryRoot
           }), true;
         }
         if (m === 'GET' && parts[0] === 'assets') {
-          return send(200, assets.list({ kind: query.get('kind') ?? 'character', q: query.get('q') ?? '', tag: query.get('tag') ?? '', offset: query.get('offset'), limit: query.get('limit') })), true;
+          return send(200, assets.list({ kind: query.get('kind') ?? 'character', q: query.get('q') ?? '', tag: query.get('tag') ?? '', light: query.get('light') === '1', offset: query.get('offset'), limit: query.get('limit') })), true;
         }
         if (m === 'GET' && parts[0] === 'store' && parts.length <= 2) {
           if (parts.length === 2) {

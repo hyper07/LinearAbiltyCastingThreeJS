@@ -142,9 +142,17 @@ the credit to `data/assets.json`, which the game shows under **Esc → Credits**
 | Characters | Our character presets (plush, pixel, toon) | CC0, Gamory originals |
 | Characters | Rigged/creature models from the downloaded library | CC0 or CC BY 4.0 (credited) |
 | 3D models | Props, trees, buildings… from `library/catalog.json` | CC0, CC BY 4.0, MIT, Apache-2.0 |
+| 3D models, Characters | All of polyfork's 4,082 low-poly models fetched into `library/polyfork/` (props, buildings, vehicles; rigged people and animals in Characters), named and tagged from `knowledge/polyfork.json` with their kit, triangle count and polyfork's picture | CC BY 4.0 (credited) |
 | Backgrounds | Biome backdrops (ours); ground textures (ambientCG) | CC0 |
 | Sound effects | 16 synthesized sounds (`src/shared/studio/sfx.js`) | CC0, Gamory originals |
 | Music | The platform's tracks (`public/audio/bgm`) | MIT, generated with ACE-Step 1.5 |
+
+Every asset here is free on **every plan**, Free included: a plan limits public games, chat
+changes and space, never which free assets a game may use. **🪶 Light models for low-GPU
+computers** (remembered per browser) keeps the 3D tabs to models of 1,500 triangles or fewer
+(`LOW_GPU_TRIANGLES` in `server/studio/assets.js`), lightest first, so a game built on an old
+laptop or a Chromebook, or meant for one, stays smooth with many props; every card shows its
+triangle count.
 
 Never offered: anything "free to use but not to redistribute" (e.g. Mixamo), share-alike
 licences, avatars under a vendor's terms, or anything without a stated free licence. The
@@ -152,7 +160,7 @@ library itself is downloaded (`npm run library:fetch`, never committed); on a se
 the model and texture tabs are empty and the rest works. Players' own characters (`chr:`) and
 store items they own (`mkt:`) can be used too; a store item carries its terms.
 
-Asset ids: `own:character/<preset>`, `own:backdrop/<biome>`, `lib:model/<id>`,
+Asset ids: `own:character/<preset>`, `own:backdrop/<biome>`, `lib:model/<id>` (polyfork's: `lib:model/polyfork/<id>`),
 `lib:texture/<id>`, `sfx:<sound>`, `bgm:<track>`, `chr:<id>`, `mkt:<listing>`.
 
 ## Characters

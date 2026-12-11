@@ -63,6 +63,8 @@ export class AssetBrowser {
     if (code) page._lastGame = code;
     this.kind = 'character';
     this.q = '';
+    // low-GPU computers (old laptops, Chromebooks) remember their choice
+    this.light = (() => { try { return localStorage.getItem('studio.lightAssets') === '1'; } catch { return false; } })();
     this.root = el('div', { class: 'st-assets' });
   }
 
@@ -83,12 +85,20 @@ export class AssetBrowser {
         this.fetch();
       }, 250);
     });
+    const lightBox = el('input', { type: 'checkbox', 'aria-label': 'Light models only' });
+    lightBox.checked = this.light;
+    lightBox.addEventListener('change', () => {
+      this.light = lightBox.checked;
+      try { localStorage.setItem('studio.lightAssets', this.light ? '1' : '0'); } catch { /* private mode */ }
+      this.fetch();
+    });
+    const light = el('label', { class: 'st-note', title: 'Models of 1,500 triangles or fewer, lightest first: they run smoothly on low-GPU computers, even many at once.' }, lightBox, ' 🪶 Light models for low-GPU computers');
     this.grid = el('div', { class: 'st-cards st-cards--4' });
     this.more = el('div', { class: 'st-row' });
     this.root.replaceChildren(
       el('div', { class: 'st-row st-row--between' }, el('h2', { text: 'Free assets' }), search),
-      el('p', { class: 'st-note', text: 'Only assets anyone may use in a game they share: CC0, CC BY (credited for you), MIT/Apache, and Gamory’s own. Each shows its licence and who made it.' }),
-      tabs, this.grid, this.more);
+      el('p', { class: 'st-note', text: 'Only assets anyone may use in a game they share, free on every plan: CC0, CC BY (credited for you), MIT/Apache, and Gamory’s own — including over 4,000 low-poly models from polyfork. Each shows its licence and who made it.' }),
+      tabs, light, this.grid, this.more);
     return this.fetch();
   }
 
@@ -99,7 +109,7 @@ export class AssetBrowser {
     }
     let got;
     try {
-      got = await studio.assets({ kind: this.kind, q: this.q, offset, limit: 32 });
+      got = await studio.assets({ kind: this.kind, q: this.q, ...(this.light ? { light: 1 } : {}), offset, limit: 32 });
     } catch (error) {
       return this.page.fail(error);
     }
@@ -125,6 +135,11 @@ export class AssetBrowser {
       } catch {
         /* no WebGL: the card still works */
       }
+    } else if (a.thumb) {
+      // polyfork's own render of the model; the live 3D preview still opens on hover
+      still.src = a.thumb;
+      still.addEventListener('error', () => still.remove());
+      slot.prepend(still);
     } else if (a.kind === 'texture' && a.file) {
       still.src = libraryUrl(a.file);
       slot.prepend(still);
@@ -143,6 +158,7 @@ export class AssetBrowser {
     const node = el('div', { class: 'st-card st-card--asset' },
       a.kind === 'sfx' || a.kind === 'music' ? el('div', { class: 'st-card__sound', text: a.kind === 'sfx' ? '🔊' : '🎵' }) : slot,
       el('span', { class: 'st-card__name', text: a.name }),
+      a.triangles ? el('span', { class: 'st-card__blurb', text: `${a.triangles.toLocaleString()} triangles${a.lowGpu ? ' · 🪶 light' : ''}${a.animated ? ' · animated' : ''}` }) : null,
       el('span', { class: 'st-licence', title: a.licence, text: a.licenceLabel ?? a.licence }),
       el('span', { class: 'st-card__blurb' }, a.url ? el('a', { href: a.url, target: '_blank', rel: 'noopener noreferrer', text: a.author }) : a.author),
       el('div', { class: 'st-row' }, play, button('Use in my game', () => useInGame(this.page, a), { kind: 'small' })));
