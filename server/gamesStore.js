@@ -235,6 +235,16 @@ export const ENGINE_GAMES = [
     howTo: 'Pick a tool at the bottom (or press 1 to 5): Hand to grab clouds and the sun, Wind, Cloud, Fog and Wipe. Drag the background to look around, scroll to zoom. U hides the controls, M turns the sound on or off, R resets the weather. The browser\'s Back button returns here.',
     genre: 'travel',
     card: { genre: 'travel', genreName: 'Weather toy', cover: 'pocket-weather', badge: 'NEW', calm: true }
+  },
+  {
+    id: 'official:lantern-tide',
+    title: 'Lantern Tide',
+    summary: 'Dusk is falling over a chain of chalk-cliff islands and every lighthouse has gone dark. Sail a little catboat from island to island and relight them all before night: read the wind on the compass, trim the sail, ride the waves and weather a squall. When the last one is lit, their beams sweep the sea.',
+    engine: 'page',
+    page: '/lantern-tide.html',
+    howTo: 'Click Play. W A S D or the arrows to sail and steer; you cannot sail straight into the wind, and you go fastest with the wind across the boat. Hold Space to trim the sail. Sail through the ring by a lighthouse to light it; glowing floats give a burst of speed. C changes the camera (drag to look around), H shows how to play, M turns the sound on or off. On a phone, use the stick and the trim button. ← Back at the top returns here.',
+    genre: 'travel',
+    card: { genre: 'travel', genreName: 'Sailing', cover: 'lantern-tide', badge: 'NEW', calm: true }
   }
 ];
 const MAX_LEVELS = 12;

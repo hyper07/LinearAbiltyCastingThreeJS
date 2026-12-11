@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#2a3566" />
+<title>Lantern Tide — relight the lighthouses before night</title>
+<!-- Lantern Tide: sail a small catboat round a chalk-cliff archipelago and
+     relight six dark lighthouses before full night. Built on the toon sea kit
+     (src/shared/toonsea/), game code in src/shared/lanterntide/. WebGL2;
+     every mesh, cloud and sound is procedural. -->
+<style>
+  :root { --ink: #13233b; --cream: #f4ead2; --mustard: #e2a72e; --teal: #2d5f63; --panel: rgba(19, 35, 59, 0.72); --line: rgba(244, 234, 210, 0.22); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #2a3566; color: var(--cream); font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; outline: none; }
+  .serif { font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; }
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 3; transition: opacity 0.5s; }
+  #hud.off { opacity: 0; }
+  #brand { position: absolute; top: 14px; left: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 9px 14px 10px; backdrop-filter: blur(6px); }
+  #brand b { display: block; font: 700 17px/1.1 'Iowan Old Style', Palatino, Georgia, serif; letter-spacing: 0.02em; }
+  #pips { display: flex; gap: 7px; margin-top: 7px; }
+  .pip { width: 16px; height: 22px; position: relative; }
+  .pip::before { content: ''; position: absolute; left: 3px; right: 3px; top: 5px; bottom: 3px; border: 2px solid rgba(244, 234, 210, 0.55); border-radius: 4px; }
+  .pip::after { content: ''; position: absolute; left: 6px; top: 0; width: 4px; height: 4px; border-radius: 50%; border: 2px solid rgba(244, 234, 210, 0.55); }
+  .pip i { position: absolute; left: 6px; top: 10px; width: 4px; height: 7px; border-radius: 50% 50% 40% 40%; background: rgba(244, 234, 210, 0.18); }
+  .pip.lit::before { border-color: var(--mustard); background: rgba(226, 167, 46, 0.25); box-shadow: 0 0 10px rgba(255, 200, 90, 0.8); }
+  .pip.lit i { background: #fff2c8; box-shadow: 0 0 6px #ffd27a; }
+  #clock { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); width: min(380px, 46vw); text-align: center; }
+  #clock .track { height: 10px; border-radius: 99px; background: linear-gradient(90deg, #f5c4a6, #c2e4f1 18%, #c2e4f1 48%, #ff965a 80%, #584c98 93%, #0a112e); border: 1px solid var(--line); position: relative; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  #clock .mark { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff4d6; border: 2px solid var(--ink); left: 0; }
+  #clockText { display: inline-block; margin-top: 6px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px; }
+  #speed { position: absolute; left: 16px; bottom: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 10px 16px 11px; min-width: 150px; backdrop-filter: blur(6px); }
+  #speed b { font: 800 30px/1 system-ui, sans-serif; }
+  #speed small { margin-left: 4px; opacity: 0.7; letter-spacing: 0.1em; text-transform: uppercase; font-size: 11px; }
+  #pos { display: block; margin-top: 4px; font-size: 12.5px; letter-spacing: 0.06em; }
+  #pos.irons { color: #9fd6ff; }
+  #tags { display: flex; gap: 6px; margin-top: 6px; }
+  .tag { font: 700 10.5px/1 system-ui, sans-serif; letter-spacing: 0.12em; padding: 4px 7px; border-radius: 99px; border: 1px solid var(--line); opacity: 0.35; }
+  .tag.on { opacity: 1; background: var(--mustard); color: var(--ink); border-color: var(--mustard); }
+  #compassHost { position: absolute; right: 18px; bottom: 18px; }
+  #toast { position: absolute; left: 50%; top: 17%; transform: translate(-50%, 8px); font: 700 18px/1.2 'Iowan Old Style', Palatino, Georgia, serif; letter-spacing: 0.02em; color: var(--cream); background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 11px 24px; opacity: 0; transition: opacity 0.5s, transform 0.5s; white-space: nowrap; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #corner { position: absolute; top: 14px; right: 16px; display: flex; gap: 8px; pointer-events: auto; }
+  #corner button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--cream); font: 700 15px/1 system-ui, sans-serif; cursor: pointer; backdrop-filter: blur(6px); }
+  #corner button:hover { border-color: var(--mustard); }
+  #touch { position: fixed; inset: auto 0 0 0; height: 190px; z-index: 4; pointer-events: none; display: none; }
+  body.touch #touch { display: block; }
+  body.touch #speed { bottom: 200px; }
+  #stick { position: absolute; left: 24px; bottom: 24px; width: 136px; height: 136px; border-radius: 50%; background: rgba(19, 35, 59, 0.5); border: 2px solid var(--line); pointer-events: auto; touch-action: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: var(--cream); opacity: 0.85; }
+  #trimBtn { position: absolute; right: 170px; bottom: 40px; width: 92px; height: 92px; border-radius: 50%; border: 2px solid var(--mustard); background: rgba(226, 167, 46, 0.3); color: var(--cream); font: 800 15px/1 system-ui, sans-serif; letter-spacing: 0.1em; pointer-events: auto; touch-action: none; }
+  #trimBtn.on { background: var(--mustard); color: var(--ink); }
+  .screen { position: fixed; inset: 0; z-index: 6; display: flex; align-items: center; padding: 0 7vw; background: linear-gradient(90deg, rgba(14, 20, 46, 0.78), rgba(14, 20, 46, 0.35) 46%, rgba(14, 20, 46, 0) 70%); transition: opacity 0.7s; }
+  .screen.hide { opacity: 0; pointer-events: none; }
+  .card { max-width: 470px; }
+  .card h1 { margin: 0; font: 400 clamp(46px, 7vw, 84px)/0.95 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; letter-spacing: -0.01em; color: #fff3da; text-shadow: 0 3px 24px rgba(255, 170, 90, 0.35); }
+  .card h1 em { font-style: italic; color: var(--mustard); }
+  .card h2 { margin: 0 0 6px; font: 400 clamp(34px, 5vw, 56px)/1 'Iowan Old Style', Palatino, Georgia, serif; color: #fff3da; }
+  .card p { font-size: 16.5px; line-height: 1.5; margin: 16px 0 22px; color: #f1e4c6; max-width: 430px; }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .play { font: 800 17px/1 system-ui, sans-serif; letter-spacing: 0.08em; color: var(--ink); background: var(--mustard); border: 0; border-radius: 99px; padding: 15px 34px; cursor: pointer; box-shadow: 0 6px 24px rgba(226, 167, 46, 0.45); }
+  .play:hover { background: #f0b941; }
+  .play:focus-visible, .seg button:focus-visible { outline: 2px solid #fff3da; outline-offset: 3px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; background: rgba(19, 35, 59, 0.55); }
+  .seg span { padding: 0 10px 0 14px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.75; align-self: center; }
+  .seg button { font: 600 13px/1 system-ui, sans-serif; color: var(--cream); background: none; border: 0; padding: 10px 13px; cursor: pointer; }
+  .seg button.on { background: var(--cream); color: var(--ink); }
+  .keys { margin-top: 22px; font-size: 12.5px; opacity: 0.8; }
+  .keys kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line); background: rgba(255,255,255,.08); font: 600 11.5px ui-monospace, Menlo, monospace; text-align: center; }
+  .stats { display: flex; gap: 24px; margin: 18px 0 24px; }
+  .stats div { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.85; }
+  .stats b { display: block; font: 700 28px/1.1 'Iowan Old Style', Palatino, Georgia, serif; letter-spacing: 0; text-transform: none; color: #fff3da; }
+  .credits { margin-top: 18px; font-size: 12.5px; color: #e9dcc0; max-width: 460px; }
+  .credits summary { cursor: pointer; letter-spacing: 0.1em; text-transform: uppercase; font-size: 11px; opacity: 0.8; }
+  .credits p { font-size: 12.5px; margin: 8px 0 6px; }
+  .credits ul { margin: 0; padding-left: 18px; max-height: 150px; overflow: auto; columns: 2; column-gap: 18px; }
+  .credits a { color: #ffd77a; }
+  #credits { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 11px; color: rgba(244, 234, 210, 0.7); z-index: 7; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,.5); pointer-events: none; }
+  body.playing #credits { opacity: 0; }
+  #status { position: fixed; inset: 0; display: grid; place-items: center; background: #2a3566; z-index: 9; transition: opacity 0.6s; pointer-events: none; }
+  #status.done { opacity: 0; }
+  #status span { letter-spacing: 0.14em; text-transform: uppercase; font-size: 12px; color: #c8bfd8; }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Lantern Tide: a sailing game. Steer with A and D or the arrow keys, W full sail, S ease the sail, hold Space to trim, C changes the camera, H shows how to play, M mutes."></canvas>
+
+<div id="hud" class="off">
+  <div id="brand"><b>Lantern Tide</b><div id="pips"></div></div>
+  <div id="clock"><div class="track"><div class="mark" id="clockMark"></div></div><span id="clockText">Night falls in 8:00</span></div>
+  <div id="speed"><b id="kn">0.0</b><small>knots</small><span id="pos">Beam reach</span><div id="tags"><span class="tag" id="tagTrim">TRIM</span><span class="tag" id="tagGlow">GLOW</span></div></div>
+  <div id="compassHost"></div>
+  <div id="toast"></div>
+  <div id="corner"><button id="btnCam" title="Camera (C)" aria-label="Change camera (C)">◎</button><button id="btnMute" title="Sound (M)" aria-label="Mute (M)">♪</button><button id="btnHelp" title="How to play (H)" aria-label="How to play (H)">?</button></div>
+</div>
+
+<div id="touch"><div id="stick"><div id="knob"></div></div><button id="trimBtn">TRIM</button></div>
+
+<section id="title" class="screen">
+  <div class="card">
+    <h1 class="serif">Lantern <em>Tide</em></h1>
+    <p>The island lights went dark at dawn. Sail the chalk-cliff archipelago and relight all six lighthouses before night falls.</p>
+    <div class="row">
+      <button class="play" id="play">SET SAIL</button>
+      <div class="seg" id="qualitySeg" role="group" aria-label="Graphics quality"><span>Quality</span><button data-q="auto">Auto</button><button data-q="high">High</button><button data-q="low">Low</button></div>
+    </div>
+    <div class="keys"><kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> trim · <kbd>C</kbd> camera · <kbd>H</kbd> how to play</div>
+    <details class="credits"><summary>Credits</summary>
+      <p>Ocean techniques after Robin Payot's Three.js ocean project (MIT) — reimplemented, no assets used. Chalk and rock shading from our Pocket Weather. 3D models from <a href="https://polyfork.dev" target="_blank" rel="noopener">polyfork.dev</a>, CC BY 4.0:</p>
+      <ul id="modelCredits"><li>polyfork models (list loading…)</li></ul>
+    </details>
+  </div>
+</section>
+
+<section id="end" class="screen hide">
+  <div class="card">
+    <h2 id="endTitle" class="serif">All six lights burn</h2>
+    <p id="endText"></p>
+    <div class="stats"><div><b id="stLit">6 / 6</b>lighthouses</div><div><b id="stTime">5:12</b>at sea</div><div><b id="stBobs">7</b>glow-bobs</div></div>
+    <button class="play" id="again">SAIL AGAIN</button>
+  </div>
+</section>
+
+<div id="credits">Ocean techniques after Robin Payot's Three.js ocean project (MIT) · 3D models: polyfork.dev (CC BY 4.0, see Credits) · clouds and sound procedural</div>
+<div id="status"><span>Charting the archipelago…</span></div>
+
+<script type="module">
+  import { startLanternTide } from '/src/shared/lanterntide/game.js';
+  startLanternTide().catch((error) => {
+    console.error(error);
+    document.querySelector('#status span').textContent = `Unable to start: ${error.message}`;
+  });
+</script>
+</body>
+</html>

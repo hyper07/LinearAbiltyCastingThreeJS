@@ -107,7 +107,7 @@ const PHOTO_COVERS = new Set([
   // Taken by scripts/covers.mjs (run it again to refresh them).
   'breachline', 'bastion', 'gravepurge2d', 'seoul', 'shardfront', 'stock-market', 'work-life', 'lanternwood', 'stoneball', 'gloamreach', 'wyldhunt', 'kithvale', 'kindlewatch', 'snowpuff', 'arcademia',
   // Games on a page of their own (engine 'page').
-  'rainy-woods', 'summer-afternoon', 'pendulum-lab', 'bayline', 'claycanyon', 'pocket-weather'
+  'rainy-woods', 'summer-afternoon', 'pendulum-lab', 'bayline', 'claycanyon', 'pocket-weather', 'lantern-tide'
 ]);
 
 /**
