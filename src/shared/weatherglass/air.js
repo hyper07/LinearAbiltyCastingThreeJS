@@ -225,17 +225,31 @@ export function createAir(scene, shared) {
   const bits = [];
   /** A cloud of powder snow (kind 'snow') or dust and needles ('dust') from a crown. */
   function burst(x, y, z, radius, kind, n) {
+    const snow = kind === 'snow';
     for (let i = 0; i < n && bits.length < BURST; i++) {
       const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * radius;
-      const snow = kind === 'snow';
-      bits.push({
-        x: x + Math.cos(a) * r, y: y + (Math.random() - 0.4) * radius * 1.4, z: z + Math.sin(a) * r,
-        vx: Math.cos(a) * (0.6 + Math.random() * 1.6), vy: snow ? 0.3 - Math.random() * 1.2 : -0.6 - Math.random() * 1.2, vz: Math.sin(a) * (0.6 + Math.random() * 1.6),
-        size: snow ? (Math.random() < 0.8 ? 0.04 + Math.random() * 0.07 : 0.12 + Math.random() * 0.1) : 0.018 + Math.random() * 0.026, grow: snow ? 0.25 : 0,
-        age: 0, life: snow ? 2.2 + Math.random() * 1.6 : 1.6 + Math.random() * 1.2,
-        c: snow ? [0.96, 0.97, 1.0] : (Math.random() < 0.5 ? [0.36, 0.3, 0.2] : [0.22, 0.3, 0.16]),
-        alpha: snow ? 0.55 + Math.random() * 0.3 : 0.9, snow,
-      });
+      const px = x + Math.cos(a) * r, py = y + (Math.random() - 0.45) * radius * 1.3, pz = z + Math.sin(a) * r;
+      if (snow) {
+        // mostly fine flakes, a few wet clumps that drop straight, and a thin
+        // veil of powder that drifts and thins out — no big glowing puffs
+        const k = Math.random(), clump = k > 0.9, veil = k < 0.12;
+        const out = clump ? 0.15 : 0.25 + Math.random() * 0.55;
+        bits.push({
+          x: px, y: py, z: pz,
+          vx: Math.cos(a) * out, vy: clump ? -1.2 - Math.random() * 1.0 : -0.15 - Math.random() * 0.45, vz: Math.sin(a) * out,
+          size: clump ? 0.035 + Math.random() * 0.03 : veil ? 0.07 + Math.random() * 0.06 : 0.012 + Math.random() * 0.02,
+          grow: veil ? 0.35 : 0, age: 0, life: clump ? 1.4 + Math.random() * 0.6 : veil ? 1.2 + Math.random() * 0.8 : 2.4 + Math.random() * 1.8,
+          c: [0.92, 0.94, 0.98], alpha: clump ? 0.85 : veil ? 0.1 + Math.random() * 0.06 : 0.75 + Math.random() * 0.2,
+          snow: true, clump, veil,
+        });
+      } else {
+        bits.push({
+          x: px, y: py, z: pz,
+          vx: Math.cos(a) * (0.6 + Math.random() * 1.6), vy: -0.6 - Math.random() * 1.2, vz: Math.sin(a) * (0.6 + Math.random() * 1.6),
+          size: 0.018 + Math.random() * 0.026, grow: 0, age: 0, life: 1.6 + Math.random() * 1.2,
+          c: Math.random() < 0.5 ? [0.36, 0.3, 0.2] : [0.22, 0.3, 0.16], alpha: 0.9, snow: false,
+        });
+      }
     }
   }
   function updateBursts(dt, ambient) {
@@ -245,10 +259,12 @@ export function createAir(scene, shared) {
       b.age += dt;
       if (b.age > b.life) { bits.splice(i, 1); continue; }
       sample(b.x, b.z, tmpA);
-      const drag = b.snow ? 1.6 : 0.8;
+      const drag = b.clump ? 0.4 : b.snow ? 1.6 : 0.8;
       b.vx += (tmpA.x + ambient.x - b.vx) * drag * dt;
       b.vz += (tmpA.z + ambient.y - b.vz) * drag * dt;
-      b.vy = b.snow ? Math.max(b.vy - dt * 0.4, -0.9) + Math.sin(b.age * 4 + i) * dt : b.vy - dt * 2.5;
+      if (b.clump) b.vy -= dt * 4.0;                                                     // wet clumps fall like stones
+      else if (b.snow) b.vy = Math.max(b.vy - dt * 0.5, -0.75) + Math.sin(b.age * 3 + i) * dt * 0.6;   // flakes flutter down
+      else b.vy -= dt * 2.5;
       b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
       const g = Math.max(heightAt(b.x, b.z), waterAt(b.x, b.z) ?? -99);
       if (b.y < g + 0.02) { b.y = g + 0.02; b.vy = 0; b.vx *= 0.5; b.vz *= 0.5; b.age = Math.max(b.age, b.life - 0.5); }

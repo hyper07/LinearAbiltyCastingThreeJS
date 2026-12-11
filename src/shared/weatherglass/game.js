@@ -167,6 +167,7 @@ export function startWeatherglass(canvas) {
     return best;
   }
   const tmpHit = new THREE.Vector3();
+  const snowLoad = new Map();   // tree id → snow left on its boughs
   function shakeTree(tr, strength) {
     air.addShake(tr.x, tr.z, strength, tr.r * 1.3 + 0.8);
     const cs = climate.state, s = cs.season;
@@ -174,8 +175,16 @@ export function startWeatherglass(canvas) {
     const frosty = shared.uniforms.frost.value > 0.45;
     const n = Math.round(strength * 10);
     if (snowy || frosty) {
-      // snow (or rime on a frosty night) shaken loose from the boughs
-      air.burst(tr.x, tr.y + tr.r * 0.3, tr.z, tr.r * 0.9, 'snow', Math.round(strength * (snowy ? 170 : 80)));
+      // snow (or rime on a frosty night) shaken loose from the boughs. Each tree
+      // holds only so much: the first touch lets most of it go, later touches a
+      // little, and the load builds back slowly (faster while it is snowing).
+      const now = performance.now() / 1000, rec = snowLoad.get(tr.t) ?? { load: 1, at: now };
+      const refill = 0.012 + shared.uniforms.snow.value * 0.02 + (cs.rain ?? 0) * 0.05;
+      rec.load = Math.min(1, rec.load + (now - rec.at) * refill); rec.at = now;
+      const take = rec.load * Math.min(1, strength * 0.8);
+      rec.load -= take; snowLoad.set(tr.t, rec);
+      const n = Math.round(take * (snowy ? 70 : 30) * (0.6 + tr.r * 0.25));
+      if (n > 0) air.burst(tr.x, tr.y + tr.r * 0.25, tr.z, tr.r * 0.85, 'snow', n);
     } else if (tr.kind === 'blossom' && shared.uniforms.blossom.value > 0.3) {
       for (let i = 0; i < n * 1.4; i++) life.dropLeaf(tr.x + (Math.random() - 0.5) * tr.r * 1.4, tr.y + (Math.random() - 0.3) * tr.r, tr.z + (Math.random() - 0.5) * tr.r * 1.4, new THREE.Color(0.98, 0.74, 0.84));
     } else if (tr.kind !== 'pine' && s > 1.45 && s < 2.75 && shared.uniforms.leafAmount.value > 0.1) {

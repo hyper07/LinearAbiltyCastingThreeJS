@@ -162,26 +162,86 @@ export function createSky(scene, R, shared) {
   stars.frustumCulled = false;
   group.add(stars);
 
-  // ---- aurora: three folding curtains under the lid ----
-  const auroraMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uTime: U.time, uAmt: U.aurora },
-    vertexShader: `uniform float uTime; varying vec2 vUv; varying float vK;
-      void main() { vUv = uv; vec3 p = position; p.z += sin(p.x * 0.18 + uTime * 0.25) * 2.2 + sin(p.x * 0.05 - uTime * 0.1) * 3.0; vK = p.z;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
-    fragmentShader: /* glsl */ `uniform float uTime, uAmt; varying vec2 vUv; varying float vK; ${NOISE_GLSL}
-      void main() {
-        float rays = wgNoise2(vec2(vUv.x * 60.0 + vK * 0.3, uTime * 0.25)) * 0.6 + wgNoise2(vec2(vUv.x * 160.0, uTime * 0.6)) * 0.4;
-        float base = smoothstep(0.0, 0.15, vUv.y) * smoothstep(1.0, 0.35, vUv.y);
-        float hang = smoothstep(0.2, 0.8, wgNoise2(vec2(vUv.x * 4.0 - uTime * 0.05, 1.0)));
-        vec3 c = mix(vec3(0.15, 1.0, 0.55), vec3(0.65, 0.3, 1.0), smoothstep(0.45, 0.95, vUv.y));
-        gl_FragColor = vec4(c * rays * base * hang * uAmt * 1.4, 1.0);
-      }`,
-  });
+  // ---- aurora: folded curtains of light in the island's own sky, under the case top ----
+  // Each curtain is a tall ribbon whose path folds slowly in depth. Light is
+  // emitted along vertical field-line rays: a sharp green lower edge where the
+  // particles stop (with a pink fringe when it is active), fading upward into a
+  // dim red-violet top. Where a fold is seen edge-on the line of sight crosses
+  // more of the sheet, so it glows brighter; brightness waves and the rays
+  // themselves drift along the curtain.
+  const AUR_VS = /* glsl */ `uniform float uTime, uSeed, uWidth, uHeight, uBase, uZ, uAmp;
+    varying vec3 vW; varying float vU, vV, vFold, vEnd;
+    float fold(float x, float t) {
+      return sin(x * 0.075 + uSeed + t * 0.045) * uAmp
+           + sin(x * 0.2 + uSeed * 2.1 - t * 0.08) * uAmp * 0.45
+           + sin(x * 0.45 + uSeed * 3.7 + t * 0.12) * uAmp * 0.16;
+    }
+    float dfold(float x, float t) {
+      return cos(x * 0.075 + uSeed + t * 0.045) * uAmp * 0.075
+           + cos(x * 0.2 + uSeed * 2.1 - t * 0.08) * uAmp * 0.45 * 0.2
+           + cos(x * 0.45 + uSeed * 3.7 + t * 0.12) * uAmp * 0.16 * 0.45;
+    }
+    void main() {
+      float x = position.x * uWidth, v = position.y + 0.5;
+      float t = uTime;
+      // the lower edge sways up and down along the curtain and the height varies,
+      // so it reads as a hanging ribbon, not a strip
+      float sway = sin(x * 0.06 + uSeed * 1.3 + t * 0.03) * 2.2 + sin(x * 0.17 - uSeed + t * 0.05) * 0.8;
+      float tall = uHeight * (0.8 + 0.25 * sin(x * 0.04 + uSeed * 0.7 - t * 0.02));
+      vec3 p = vec3(x, uBase + sway + v * tall, uZ + fold(x, t) - v * tall * 0.18);
+      vec4 w = modelMatrix * vec4(p, 1.0);
+      vec3 n = normalize((modelMatrix * vec4(-dfold(x, t), 0.0, 1.0, 0.0)).xyz);
+      float ndv = abs(dot(n, normalize(cameraPosition - w.xyz)));
+      vFold = mix(0.55, 2.3, pow(1.0 - ndv, 3.0));
+      vU = x; vV = v; vW = w.xyz;
+      vEnd = smoothstep(0.0, 0.14, 0.5 - abs(position.x));
+      gl_Position = projectionMatrix * viewMatrix * w;
+    }`;
+  const AUR_FS = /* glsl */ `uniform float uTime, uAmt, uSeed, uBright; varying vec3 vW; varying float vU, vV, vFold, vEnd; ${NOISE_GLSL}
+    void main() {
+      float t = uTime, u = vU, h = vV;
+      // the lower edge wanders a little along the curtain
+      float edge = 0.03 + 0.05 * wgNoise2(vec2(u * 0.06 + uSeed, t * 0.025));
+      float above = h - edge;
+      // activity: bright patches and dark gaps that travel along the curtain, breathing
+      float a1 = wgNoise2(vec2(u * 0.022 - t * 0.04, uSeed * 1.7));
+      float a2 = wgNoise2(vec2(u * 0.07 + t * 0.09, uSeed * 2.9));
+      float act = smoothstep(0.3, 0.85, a1 * 0.7 + a2 * 0.3);
+      act *= 0.8 + 0.2 * sin(t * 0.4 + u * 0.02 + uSeed * 4.0);
+      // rays: irregular vertical striations, sharper where it is active, sliding along
+      float r1 = wgNoise2(vec2(u * 0.9 + t * 0.25, h * 0.35 + uSeed));
+      float r2 = wgNoise2(vec2(u * 3.1 - t * 0.55, h * 0.8 + uSeed * 3.1));
+      float rr = clamp(r1 * 0.65 + r2 * 0.35, 0.0, 1.0);
+      float rays = mix(0.55, pow(rr, 3.0) * 3.2 + 0.08, 0.35 + 0.65 * act);
+      // vertical profile: a sharp bright lower edge, decaying upward; rays stretch further when active
+      float body = smoothstep(0.0, 0.018, above) * exp(-max(above, 0.0) * mix(3.6, 1.9, act * rr));
+      float core = smoothstep(0.0, 0.012, above) * exp(-max(above, 0.0) * 14.0);
+      float top = smoothstep(0.35, 0.7, h) * smoothstep(1.0, 0.75, h);
+      float fringe = smoothstep(-0.006, 0.004, above) * smoothstep(0.022, 0.0, above) * smoothstep(0.55, 0.95, act);
+      vec3 col = vec3(0.1, 1.0, 0.36) * body * rays
+               + vec3(0.55, 1.0, 0.7) * core * act * 1.4                  // the hot lower edge
+               + vec3(0.05, 0.45, 0.22) * body * 0.25                     // diffuse glow between the rays
+               + vec3(0.6, 0.06, 0.32) * top * (0.2 + 0.6 * rr) * 0.45   // faint high red
+               + vec3(1.0, 0.25, 0.6) * fringe * 1.2;                     // pink lower fringe
+      col *= act * vFold * vEnd * smoothstep(0.0, 0.02, h);
+      gl_FragColor = vec4(col * uAmt * uBright, 1.0);
+    }`;
   const aurora = new THREE.Group();
-  for (let i = 0; i < 3; i++) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(CASE.X * 1.7, 7, 120, 1), auroraMat);
-    m.position.set((i - 1) * 3, CASE.TOP - 6 - i * 0.8, -CASE.Z * 0.55 + i * 3.5);
+  // they stay inside the island's footprint (|x| < CASE.X, |z| < CASE.Z) and under CASE.TOP
+  const CURTAINS = [
+    // seed, width, height, base y, z, fold amplitude, brightness
+    [0.3, 110, 12, 29, -24, 6, 1.1],
+    [2.7, 96, 10, 31, -33, 5, 0.75],
+    [8.4, 116, 13, 27, -13, 5, 0.5],
+  ];
+  for (const [seed, w, h, base, z, amp, bright] of CURTAINS) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 360, 24), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { uTime: U.time, uAmt: U.aurora, uSeed: { value: seed }, uWidth: { value: w }, uHeight: { value: h },
+        uBase: { value: base }, uZ: { value: z }, uAmp: { value: amp }, uBright: { value: bright } },
+      vertexShader: AUR_VS, fragmentShader: AUR_FS,
+    }));
+    m.frustumCulled = false; m.renderOrder = -1;
     aurora.add(m);
   }
   group.add(aurora);
@@ -218,6 +278,7 @@ export function createSky(scene, R, shared) {
     nightTop: new THREE.Color(0.05, 0.07, 0.13), nightHor: new THREE.Color(0.1, 0.13, 0.2),
     stormTop: new THREE.Color(0.22, 0.24, 0.27), stormHor: new THREE.Color(0.38, 0.4, 0.42),
   };
+  const AURORA_LIGHT = new THREE.Color(0.25, 0.85, 0.5);
   const tmp = new THREE.Vector3(), sunPos = new THREE.Vector3(), moonPos = new THREE.Vector3();
   let bakeTimer = 0, lastBake = -1;
 
@@ -281,6 +342,8 @@ export function createSky(scene, R, shared) {
       // the aurora and the rainbow
       U.aurora.value += ((state.auroraOn ? 1 : 0) - U.aurora.value) * Math.min(1, dt * 0.4);
       aurora.visible = U.aurora.value > 0.01;
+      // its green light falls faintly on the snow
+      if (aurora.visible) R.hemi.color.lerp(AURORA_LIGHT, Math.min(0.5, U.aurora.value * U.night.value * 0.35));
       U.rainbow.value += ((state.rainbowOn ? 1 : 0) - U.rainbow.value) * Math.min(1, dt * 0.5);
       rainbow.visible = U.rainbow.value > 0.01;
       if (rainbow.visible) {
