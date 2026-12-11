@@ -42,7 +42,7 @@ export const RIVER = smoothLine([
 export const STREAM = smoothLine([[-5.4, -19.5, 11.0], [-4.6, -17.2, 10.85], [-3.6, -15.2, 10.7], [-3.2, -13.6, 10.6]]);
 export const BRIDGE = { x: 0.9, z: 0.4, rot: -0.15 };
 // the footpath: cabin door → bridge → lake shore
-export const PATH = smoothLine([[-14.4, 7.6], [-10.5, 6.4], [-6.8, 4.2], [-3.4, 2.0], [-0.6, 0.6], [2.6, -0.2], [6.0, 0.6], [9.0, 2.2]]);
+export const PATH = smoothLine([[-15.1, 9.3], [-14.2, 11.0], [-11.2, 9.0], [-6.8, 4.2], [-3.4, 2.0], [-0.6, 0.6], [2.6, -0.2], [6.0, 0.6], [9.0, 2.2]]);
 
 function segDist(px, pz, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az;

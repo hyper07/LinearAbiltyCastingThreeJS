@@ -33,13 +33,17 @@ const TiltShift = {
 };
 
 const Finish = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.32 }, uGrain: { value: 0.035 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.2 }, uGrain: { value: 0.03 }, uSat: { value: 1.12 }, uNight: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse; uniform float uTime, uVig, uGrain; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float uTime, uVig, uGrain, uSat, uNight; varying vec2 vUv;
     float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
       vec4 c = texture2D(tDiffuse, vUv);
+      float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+      // by moonlight the eye loses colour and leans blue
+      c.rgb = mix(vec3(l), c.rgb, uSat - uNight * 0.5);
+      c.rgb = mix(c.rgb, c.rgb * vec3(0.82, 0.95, 1.18), uNight * 0.6);
       vec2 q = vUv - 0.5;
       c.rgb *= 1.0 - uVig * smoothstep(0.25, 0.85, dot(q, q) * 2.2);
       c.rgb += (h(vUv * 917.0 + fract(uTime * 7.13)) - 0.5) * uGrain;

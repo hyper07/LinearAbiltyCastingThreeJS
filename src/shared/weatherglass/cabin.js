@@ -38,13 +38,13 @@ function cabinMaterial(U) {
         vCN = normalize(mat3(modelMatrix) * objectNormal);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         uniform float uGlow, uSnow, uWet, uTime; varying float vKind; varying vec3 vCW; varying vec3 vCN; varying vec3 vCL;
-        float gRough; vec3 gEmit;
+        float gRough; vec3 gEmit; float gShingle;
         ${NOISE_GLSL} ${VORONOI_GLSL}`)
       .replace('#include <map_fragment>', `
         vec3 P = vCL; vec3 N = normalize(vCN);
         float k = floor(vKind + 0.5);
         float n1 = wgNoise(vCW * 6.0), n2 = wgNoise(vCW * 22.0);
-        vec3 c = vec3(0.5); gRough = 0.85; gEmit = vec3(0.0);
+        vec3 c = vec3(0.5); gRough = 0.85; gEmit = vec3(0.0); gShingle = 0.0;
         if (k == 0.0) {        // log: bark-brown with long grain
           float grain = wgNoise(vec3(vCW.x * 0.8 + vCW.z * 0.8, vCW.y * 30.0, 0.0) * vec3(1.0, 1.0, 1.0));
           c = vec3(0.36, 0.23, 0.13) * (0.7 + grain * 0.35 + n2 * 0.12);
@@ -55,12 +55,13 @@ function cabinMaterial(U) {
           c = vec3(0.4, 0.27, 0.16) * (0.75 + wgNoise(vec3(vCW.x * 9.0, vCW.y * 0.6, vCW.z * 9.0)) * 0.35);
           c *= 0.85 + step(0.92, fract((vCW.x + vCW.z) * 3.0)) * -0.35 + 0.35 * 0.0;
         } else if (k == 2.0) { // cedar shingles: offset rows, each its own shade
-          vec2 q = vec2(dot(vCW.xz, vec2(0.94, 0.34)) * 4.0, vCW.y * 7.0);
+          vec2 q = vec2(vCL.x * 4.2, vCL.y * 6.5);   // rows run along the ridge, in the cabin's own frame
           float row = floor(q.y); q.x += row * 0.5;
           float id = wgHash2(vec2(floor(q.x), row));
-          c = mix(vec3(0.26, 0.17, 0.12), vec3(0.42, 0.3, 0.2), id) * (0.8 + n2 * 0.25);
-          float edge = smoothstep(0.08, 0.0, fract(q.y)) + smoothstep(0.05, 0.0, abs(fract(q.x) - 0.5) - 0.45);
-          c *= 1.0 - edge * 0.45;
+          c = mix(vec3(0.3, 0.24, 0.2), vec3(0.46, 0.38, 0.3), id) * (0.8 + n2 * 0.25);
+          float edge = smoothstep(0.1, 0.0, fract(q.y)) + smoothstep(0.05, 0.0, abs(fract(q.x) - 0.5) - 0.45);
+          c *= 1.0 - edge * 0.5;
+          gShingle = 0.0;
           c = mix(c, vec3(0.2, 0.28, 0.12), smoothstep(0.7, 0.85, wgNoise(vCW * 1.5)) * 0.4);  // moss
           float up = smoothstep(0.3, 0.7, N.y);
           c = mix(c, vec3(0.9, 0.93, 0.97), uSnow * up);
@@ -75,7 +76,9 @@ function cabinMaterial(U) {
         } else if (k == 6.0) { // window glass: dark by day, warm by night
           c = vec3(0.05, 0.06, 0.07); gRough = 0.1;
           float flick = 0.9 + 0.1 * sin(uTime * 7.0 + vCW.x * 3.0) * sin(uTime * 3.1);
-          gEmit = vec3(1.0, 0.62, 0.28) * uGlow * 2.6 * flick;
+          // a warm room behind the glass: brighter at the centre, a curtain edge
+          float cur = smoothstep(0.02, 0.12, abs(fract(vCW.x * 1.6 + vCW.z * 1.6) - 0.5));
+          gEmit = vec3(1.0, 0.48, 0.16) * uGlow * 1.25 * flick * (0.7 + 0.3 * cur);
         } else if (k == 7.0) { c = vec3(0.22, 0.22, 0.24); gRough = 0.4;
         } else if (k == 8.0) { c = vec3(0.15, 0.3, 0.08) * (0.7 + n2 * 0.6);
         } else if (k == 9.0) { c = mix(vec3(0.9, 0.3, 0.25), vec3(0.95, 0.85, 0.3), step(0.5, wgHash2(floor(vCW.xz * 12.0))));
@@ -87,7 +90,9 @@ function cabinMaterial(U) {
         c *= 1.0 - uWet * 0.3 * step(k, 5.0);
         diffuseColor.rgb = c;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(gRough, 0.35, uWet * 0.6);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gEmit;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gEmit;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if (gShingle > 99.0) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec2 dh = vec2(dFdx(gShingle), dFdy(gShingle)) * 0.6; normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2)); }`);
   };
   return m;
 }
@@ -203,7 +208,8 @@ export function createCabin(scene, shared) {
   for (let i = 0; i < 7; i++) {
     const x = -3.4 + i * 1.3, z = D / 2 + 2.9 + Math.sin(i) * 0.1;
     const post = new THREE.CylinderGeometry(0.05, 0.06, 0.75, 5); post.translate(x, 0.37, z); parts.push(tag(post, 0));
-    if (i < 6) for (const y of [0.3, 0.6]) { const rail = new THREE.CylinderGeometry(0.035, 0.035, 1.35, 5); rail.rotateZ(Math.PI / 2); rail.translate(x + 0.65, y, z); parts.push(tag(rail, 0)); }
+    // (a gap at the gate where the path runs)
+    if (i < 6 && i !== 3) for (const y of [0.3, 0.6]) { const rail = new THREE.CylinderGeometry(0.035, 0.035, 1.35, 5); rail.rotateZ(Math.PI / 2); rail.translate(x + 0.65, y, z); parts.push(tag(rail, 0)); }
   }
 
   const geo = mergeGeometries(parts);

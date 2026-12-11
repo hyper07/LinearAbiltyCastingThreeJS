@@ -15,8 +15,8 @@ export const FIELD = { W: 124, D: 88 }; // two cells per unit
 const C = (r, g, b) => new THREE.Color(r, g, b);
 // spring, summer, autumn, winter
 const SEASONS = [
-  { temp: 12, hum: 0.5, breeze: 0.3, grassA: C(0.085, 0.19, 0.04), grassB: C(0.2, 0.33, 0.07), dry: 0.1, leaf: C(0.22, 0.36, 0.08), pine: C(0.12, 0.21, 0.1), flowers: 1 },
-  { temp: 24, hum: 0.42, breeze: 0.2, grassA: C(0.075, 0.16, 0.035), grassB: C(0.19, 0.29, 0.06), dry: 0.4, leaf: C(0.13, 0.25, 0.06), pine: C(0.1, 0.19, 0.09), flowers: 0.75 },
+  { temp: 12, hum: 0.5, breeze: 0.3, grassA: C(0.085, 0.19, 0.04), grassB: C(0.2, 0.33, 0.07), dry: 0.1, leaf: C(0.3, 0.46, 0.13), pine: C(0.12, 0.21, 0.1), flowers: 1 },
+  { temp: 24, hum: 0.42, breeze: 0.2, grassA: C(0.075, 0.16, 0.035), grassB: C(0.19, 0.29, 0.06), dry: 0.4, leaf: C(0.2, 0.34, 0.1), pine: C(0.1, 0.19, 0.09), flowers: 0.75 },
   { temp: 10, hum: 0.56, breeze: 0.45, grassA: C(0.16, 0.14, 0.05), grassB: C(0.36, 0.3, 0.1), dry: 0.85, leaf: C(0.6, 0.27, 0.06), pine: C(0.1, 0.18, 0.1), flowers: 0.12 },
   { temp: -7, hum: 0.62, breeze: 0.4, grassA: C(0.17, 0.15, 0.1), grassB: C(0.3, 0.27, 0.17), dry: 0.9, leaf: C(0.34, 0.22, 0.1), pine: C(0.09, 0.16, 0.11), flowers: 0 },
 ];

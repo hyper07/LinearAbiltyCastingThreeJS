@@ -121,7 +121,7 @@ const FRAG = /* glsl */ `
       foam = max(foam, smoothstep(0.82, 0.95, streak) * 0.35);
     #endif
     col = mix(col, vec3(0.92, 0.95, 0.96) * (0.08 + 0.92 * sunL), foam * 0.85 * (1.0 - uIce));
-    float alpha = mix(0.55, 0.96, smoothstep(0.05, 1.3, depth));
+    float alpha = mix(0.68, 0.96, smoothstep(0.05, 1.0, depth));
     alpha = max(alpha, F);
     alpha = max(alpha, foam * 0.9);
     // ice: milky blue with cracks and a soft sheen
@@ -131,7 +131,7 @@ const FRAG = /* glsl */ `
     ice += uSunCol * pow(max(dot(R, uSunDir), 0.0), 30.0) * 0.4 * uSunAmt;
     col = mix(col, ice, uIce);
     alpha = mix(alpha, 0.97, uIce);
-    col += vec3(0.02, 0.03, 0.05) * uNight;
+    col *= 1.0 - uNight * 0.45;   // a dark mirror at night: only the moon and the sky's faint glow
     gl_FragColor = vec4(col, alpha);
   }`;
 

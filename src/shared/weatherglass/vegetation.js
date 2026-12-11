@@ -52,13 +52,13 @@ function windy(mat, U, bend, amount = 1, extra = {}) {
 
 function tuftGeometry(R) {
   const blades = [];
-  const n = 7;
+  const n = 9;
   for (let b = 0; b < n; b++) {
-    const a = R() * Math.PI * 2, r = R() * 0.09;
-    const h = 0.1 + R() * 0.13, w = 0.016 + R() * 0.01;
-    const lean = 0.03 + R() * 0.06, la = R() * Math.PI * 2;
+    const a = R() * Math.PI * 2, r = R() * 0.1;
+    const h = 0.2 + R() * 0.24, w = 0.012 + R() * 0.009;
+    const lean = 0.04 + R() * 0.1, la = R() * Math.PI * 2;
     const pos = [], hh = [], idx = [];
-    const SEG = 2;
+    const SEG = 3;
     for (let s = 0; s <= SEG; s++) {
       const t = s / SEG, ww = w * (1 - t * 0.92);
       const bx = Math.cos(a) * r + Math.cos(la) * lean * t * t, bz = Math.sin(a) * r + Math.sin(la) * lean * t * t;
@@ -192,13 +192,17 @@ function coreMaterial(U, blossom, birch) {
 
 function leafTexture() {
   const c = document.createElement('canvas');
-  c.width = c.height = 128;
+  c.width = c.height = 256;
   const g = c.getContext('2d');
   const R = rng(5);
-  g.clearRect(0, 0, 128, 128);
-  for (let i = 0; i < 22; i++) {
-    const x = 18 + R() * 92, y = 18 + R() * 92, a = R() * Math.PI, s = 7 + R() * 9;
-    const v = 200 + R() * 55;
+  g.clearRect(0, 0, 256, 256);
+  g.scale(2, 2);
+  // a spray of leaves on twigs: shades vary leaf to leaf so a card reads as a cluster
+  g.strokeStyle = 'rgba(90,80,70,0.9)'; g.lineWidth = 1.4;
+  for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(64, 64); g.lineTo(64 + Math.cos(k * 1.7) * 46, 64 + Math.sin(k * 1.7) * 46); g.stroke(); }
+  for (let i = 0; i < 34; i++) {
+    const x = 14 + R() * 100, y = 14 + R() * 100, a = R() * Math.PI, s = 6 + R() * 8;
+    const v = 150 + R() * 105;
     g.fillStyle = `rgb(${v},${v},${v})`;
     g.save(); g.translate(x, y); g.rotate(a);
     g.beginPath(); g.ellipse(0, 0, s, s * 0.48, 0, 0, Math.PI * 2); g.fill();
@@ -263,7 +267,8 @@ export function createVegetation(scene, shared) {
         #ifdef USE_COLOR
           g *= vColor.rgb;
         #endif
-        g *= mix(0.55, 1.3, vH);
+        g *= mix(0.35, 1.45, vH * vH);
+        g += vec3(0.06, 0.07, 0.02) * smoothstep(0.7, 1.0, vH);   // tips catch the light
         g = mix(g, vec3(0.86, 0.9, 0.95), vFld.y * smoothstep(0.2, 0.9, vH) * 0.9 + uFrost * vH * 0.4);
         g *= 1.0 - vFld.x * 0.3;
         diffuseColor.rgb = g;`)
@@ -271,8 +276,10 @@ export function createVegetation(scene, shared) {
   });
   const grass = new THREE.InstancedMesh(tuft, grassMat, spots.length);
   spots.forEach(([x, z], i) => {
-    const sc = 0.8 + R() * 0.5 + (noise2(x * 0.5, z * 0.5) - 0.4) * 0.9;
-    place(grass, i, x, heightAt(x, z) - 0.02, z, Math.max(0.5, sc));
+    // tussocks: tall in drifts, short where the ground is trodden or thin
+    const tall = noise2(x * 0.28 + 5, z * 0.28 - 3);
+    const sc = (0.7 + R() * 0.45) * (0.75 + tall * 0.9);
+    place(grass, i, x, heightAt(x, z) - 0.02, z, Math.max(0.45, sc));
     const b = 0.85 + R() * 0.3;
     grass.setColorAt(i, color.setRGB(b * (0.95 + R() * 0.1), b, b * (0.9 + R() * 0.15)));
   });
@@ -282,23 +289,24 @@ export function createVegetation(scene, shared) {
 
   // ----- wildflowers: little heads on stalks, in drifts -----
   const flowerGeo = (() => {
-    const stalk = new THREE.CylinderGeometry(0.006, 0.008, 0.2, 3); stalk.translate(0, 0.1, 0);
+    const stalk = new THREE.CylinderGeometry(0.006, 0.009, 0.4, 3); stalk.translate(0, 0.2, 0);
     paint(stalk, [0.18, 0.35, 0.1], 0);
-    const head = new THREE.IcosahedronGeometry(0.045, 0); head.translate(0, 0.21, 0);
+    const head = new THREE.CylinderGeometry(0.05, 0.02, 0.025, 7); head.translate(0, 0.41, 0);
     const hc = new Float32Array(head.attributes.position.count * 3).fill(1);
     head.setAttribute('color', new THREE.BufferAttribute(hc, 3));
     head.setAttribute('aLeaf', new THREE.BufferAttribute(new Float32Array(head.attributes.position.count).fill(1), 1));
-    return mergeGeometries([stalk.toNonIndexed(), head].map((g) => { g.deleteAttribute('uv'); return g; }));
+    return mergeGeometries([stalk.toNonIndexed(), head.toNonIndexed()].map((g) => { g.deleteAttribute('uv'); return g; }));
   })();
   const flowerSpots = [];
-  for (let i = 0; i < 4200 && flowerSpots.length < 1700; i++) {
+  for (let i = 0; i < 12000 && flowerSpots.length < 4200; i++) {
     const x = MAP.X0 + R() * MAP.W, z = MAP.Z0 + R() * MAP.D;
-    if (noise2(x * 0.22 + 4, z * 0.22) < 0.55) continue;
+    if (noise2(x * 0.22 + 4, z * 0.22) < 0.45) continue;
     if (rockiness(x, z) > 0.3 || !free(x, z, { path: 0.7, cabin: 3, water: 0.5 })) continue;
     flowerSpots.push([x, z]);
   }
-  const FLOWER_COLS = [[0.95, 0.82, 0.2], [0.96, 0.96, 0.93], [0.45, 0.55, 0.95], [0.92, 0.45, 0.6], [0.95, 0.55, 0.2]];
-  const flowerMat = windy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), U, 'clamp(position.y * 4.5, 0.0, 1.0)', 1.0, {
+  // buttercup, daisy, cornflower, poppy, violet, aster
+  const FLOWER_COLS = [[0.98, 0.8, 0.12], [0.97, 0.97, 0.94], [0.25, 0.42, 0.98], [0.95, 0.12, 0.1], [0.55, 0.3, 0.85], [0.9, 0.5, 0.85]];
+  const flowerMat = windy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), U, 'clamp(position.y * 2.4, 0.0, 1.0)', 1.0, {
     uniforms: { uFlowers: U.flowers },
     vpars: 'uniform float uFlowers; attribute float aLeaf;',
     vbody: 'transformed *= mix(1.0, uFlowers, aLeaf); transformed.y *= mix(0.2, 1.0, uFlowers);',
@@ -306,7 +314,7 @@ export function createVegetation(scene, shared) {
   const flowers = new THREE.InstancedMesh(flowerGeo, flowerMat, flowerSpots.length);
   flowerSpots.forEach(([x, z], i) => {
     place(flowers, i, x, heightAt(x, z), z, 0.8 + R() * 0.5);
-    const c = FLOWER_COLS[Math.floor(noise2(x * 0.3, z * 0.3) * 4.99 + R() * 0.8) % FLOWER_COLS.length];
+    const c = FLOWER_COLS[Math.floor(noise2(x * 0.3, z * 0.3) * 5.99 + R() * 1.2) % FLOWER_COLS.length];
     flowers.setColorAt(i, color.setRGB(...c));
   });
   flowers.castShadow = false;
@@ -319,6 +327,7 @@ export function createVegetation(scene, shared) {
   const add = (kind, x, z, size) => { trees[kind].push([x, z, size]); taken.push([x, z, size * 0.5]); };
   for (let i = 0; i < 6000; i++) {
     const x = MAP.X0 + R() * MAP.W, z = MAP.Z0 + R() * MAP.D;
+    { const fx = x - CABIN.x, fz = z - CABIN.z; if (Math.hypot(fx, fz) < 9 && fx * Math.sin(CABIN.rot) + fz * Math.cos(CABIN.rot) > 0) continue; }
     const h = heightAt(x, z), rk = rockiness(x, z);
     if (!free(x, z, { path: 1.4, cabin: 4.4, water: 1.0 })) continue;
     const forest = noise2(x * 0.12 + 2, z * 0.12 - 5);
@@ -341,9 +350,13 @@ export function createVegetation(scene, shared) {
     }
   }
   // a few placed with intent: blossoms by the cabin and the pond, birches by the pond, the island's two trees
-  for (const [x, z, sz] of [[-11.8, 9.8, 2.6], [-20.5, 10.2, 2.3], [-6.5, 7.2, 2.5], [4.5, -3.4, 2.4], [-24.5, 4.2, 2.2], [8.5, -4.8, 2.2]]) if (free(x, z, { path: 1, cabin: 4, water: 0.8 })) add('blossom', x, z, sz);
+  for (const [x, z, sz] of [[-11.2, 4.2, 2.6], [-22.6, 9.6, 2.3], [-6.5, 7.2, 2.5], [4.5, -3.4, 2.4], [-24.5, 4.2, 2.2], [8.5, -4.8, 2.2]]) if (free(x, z, { path: 1, cabin: 4, water: 0.8 })) add('blossom', x, z, sz);
   for (const [x, z, sz] of [[-26.2, 17.8, 2.9], [-24.8, 18.6, 3.2], [-19.4, 17.4, 2.7], [-27.6, 12.6, 3]]) if (free(x, z, { path: 1, cabin: 3, water: 0.6 })) add('birch', x, z, sz);
   add('broad', ISLE.x + 0.2, ISLE.z - 0.3, 2.3);
+  // hero oaks: one behind the cabin, one over the meadow path
+  add('broad', CABIN.x + 3.0, CABIN.z - 4.6, 4.8);
+  add('broad', CABIN.x - 4.8, CABIN.z - 3.4, 4.2);
+  add('broad', -4.5, 10.5, 4.4);
   add('pine', ISLE.x - 0.9, ISLE.z + 0.6, 2.2);
 
   // ----- pines: a trunk, and tiers of drooping bough cards drawn with needles -----
@@ -487,7 +500,7 @@ export function createVegetation(scene, shared) {
       const lobeList = [];
       for (let l = 0; l < lobes; l++) {
         const a = R() * 6.28, d = l ? sz * (0.2 + R() * 0.14) : 0;
-        lobeList.push([x + Math.cos(a) * d, crownY + (l ? (R() - 0.3) * sz * 0.2 : sz * 0.06), z + Math.sin(a) * d, sz * (kind === 'birch' ? 0.24 : 0.34) * (0.8 + R() * 0.35)]);
+        lobeList.push([x + Math.cos(a) * d, crownY + (l ? (R() - 0.3) * sz * 0.22 : sz * 0.08), z + Math.sin(a) * d, sz * (kind === 'birch' ? 0.27 : 0.4) * (0.8 + R() * 0.35)]);
       }
       lobesAll.push(...lobeList);
       for (let k = 0; k < perTree; k++) {
@@ -495,7 +508,7 @@ export function createVegetation(scene, shared) {
         const u = R() * 2 - 1, th = R() * 6.28, rr = lr * (0.6 + 0.45 * Math.cbrt(R()));
         const sx = Math.sqrt(1 - u * u) * Math.cos(th), sy = u * 0.8, sz2 = Math.sqrt(1 - u * u) * Math.sin(th);
         e.set(R() * 6.28, R() * 6.28, R() * 6.28); q.setFromEuler(e);
-        const cs = sz * (kind === 'birch' ? 0.17 : 0.2) * (0.75 + R() * 0.5);
+        const cs = sz * (kind === 'birch' ? 0.2 : 0.26) * (0.75 + R() * 0.5);
         m4.compose(v.set(lx + sx * rr, ly + sy * rr, lz + sz2 * rr), q, s.set(cs, cs, cs));
         cards.setMatrixAt(ci, m4);
         const inner = (rr / lr - 0.6) / 0.45; // 0 deep inside the lobe → 1 on its skin

@@ -125,7 +125,7 @@ export function startWeatherglass(canvas) {
     R.camera.lookAt(orbit.target);
     // the sharp band of the tilt-shift widens as the camera pulls back
     const zoom = THREE.MathUtils.clamp((orbit.dist - 44) / 130, 0, 1);
-    R.setTilt(0.47, 0.17 + zoom * 0.1, 6.5 - zoom * 2);
+    R.setTilt(0.47, 0.22 + zoom * 0.08, 5 - zoom * 1.5);
   }
   const snapCamera = () => { orbit.yaw = goal.yaw; orbit.pitch = goal.pitch; orbit.dist = goal.dist; orbit.target.copy(goal.target); applyCamera(); };
   snapCamera();

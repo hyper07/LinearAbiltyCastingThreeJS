@@ -178,10 +178,10 @@ export function createSky(scene, R, shared) {
 
   // ---- the light rig, per time of day ----
   const C = {
-    noonSun: new THREE.Color(1.0, 0.96, 0.88), goldSun: new THREE.Color(1.0, 0.62, 0.32), moon: new THREE.Color(0.55, 0.65, 0.95),
+    noonSun: new THREE.Color(1.0, 0.96, 0.88), goldSun: new THREE.Color(1.0, 0.62, 0.32), moon: new THREE.Color(0.62, 0.78, 1.0),
     dayTop: new THREE.Color(0.36, 0.56, 0.8), dayHor: new THREE.Color(0.78, 0.84, 0.86),
     goldTop: new THREE.Color(0.42, 0.42, 0.6), goldHor: new THREE.Color(1.0, 0.66, 0.42),
-    nightTop: new THREE.Color(0.02, 0.03, 0.07), nightHor: new THREE.Color(0.06, 0.08, 0.14),
+    nightTop: new THREE.Color(0.05, 0.07, 0.13), nightHor: new THREE.Color(0.1, 0.13, 0.2),
     stormTop: new THREE.Color(0.22, 0.24, 0.27), stormHor: new THREE.Color(0.38, 0.4, 0.42),
   };
   const tmp = new THREE.Vector3(), sunPos = new THREE.Vector3(), moonPos = new THREE.Vector3();
@@ -216,7 +216,7 @@ export function createSky(scene, R, shared) {
       } else {
         L.position.copy(moonPos).normalize().multiplyScalar(110);
         L.color.copy(C.moon);
-        L.intensity = 1.25 * moonUp * (1 - cover * 0.6) * (0.55 + 0.45 * Math.abs(Math.cos(state.moonPhase * Math.PI * 2)));
+        L.intensity = 1.9 * moonUp * (1 - cover * 0.6) * (0.6 + 0.4 * Math.abs(Math.cos(state.moonPhase * Math.PI * 2)));
       }
       L.intensity += state.flash * 2.5;
       shared.uniforms.sunDir.value.copy(L.position).normalize();
@@ -228,7 +228,7 @@ export function createSky(scene, R, shared) {
       U.skyTop.value.copy(top); U.skyHorizon.value.copy(hor);
       R.hemi.color.copy(top).lerp(hor, 0.4);
       R.hemi.groundColor.setRGB(0.25, 0.2, 0.15).multiplyScalar(0.3 + day * 0.7);
-      R.hemi.intensity = 0.12 + day * 0.14 + U.night.value * 0.22;
+      R.hemi.intensity = 0.12 + day * 0.14 + U.night.value * 0.4;
       R.envMat.uniforms.uTop.value.copy(top);
       R.envMat.uniforms.uHorizon.value.copy(hor);
       R.envMat.uniforms.uSunDir.value.copy(shared.uniforms.sunDir.value);
@@ -236,10 +236,11 @@ export function createSky(scene, R, shared) {
       bakeTimer += dt;
       const key = Math.round(t * 200) + Math.round(storm * 10) * 1000;
       if (bakeTimer > 0.4 && key !== lastBake) { R.bakeSky(); bakeTimer = 0; lastBake = key; }
-      R.scene.environmentIntensity = 0.12 + day * 0.28;
+      R.scene.environmentIntensity = 0.12 + day * 0.28 + U.night.value * 0.25;
       // exposure opens up at night and at golden hour, like the eye does
       R.renderer.toneMappingExposure = 0.95 + U.night.value * 0.55 + gold * 0.15;
       R.bloom.strength = 0.3 + U.night.value * 0.25 + state.flash * 0.3;
+      R.finish.uniforms.uNight.value = U.night.value;
 
       // the aurora and the rainbow
       U.aurora.value += ((state.auroraOn ? 1 : 0) - U.aurora.value) * Math.min(1, dt * 0.4);

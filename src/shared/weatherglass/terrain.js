@@ -255,7 +255,7 @@ function makeGroundMaterial(U) {
         col = mix(col, sand, vMask.g * (1.0 - rockM * 0.6));
         float depth = max(0.0, uLakeY - P.y);
         float under = vMask.b;
-        vec3 bed = mix(sand * 0.75, vec3(0.28, 0.3, 0.24), smoothstep(0.2, 1.4, depth));
+        vec3 bed = mix(sand * 0.55, vec3(0.11, 0.12, 0.08), smoothstep(0.05, 0.7, depth));
         bed *= 0.85 + step(0.72, wgNoise(P * 6.0)) * 0.25;
         col = mix(col, bed, under);
         float c1 = wgNoise(vec3(P.xz * 1.6, uTime * 0.55)), c2 = wgNoise(vec3(P.xz * 1.6 + 7.3, uTime * 0.55 + 3.0));
