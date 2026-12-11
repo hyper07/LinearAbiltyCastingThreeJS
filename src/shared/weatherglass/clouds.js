@@ -14,6 +14,7 @@ import { MAP, heightAt, waterAt } from './world.js';
 import { CASE } from './case.js';
 import { createCloudVolumes, MAX_PUFFS_GPU } from './cloudvol.js';
 import { createPrecip, SLOTS } from './precip.js';
+import { createLightning } from './lightning.js';
 
 export const CLOUD_Y = 30;
 const K = 5.2;               // the original's units → ours
@@ -87,66 +88,8 @@ export function createClouds(scene, shared, climate, hooks) {
   // ---- rain, snow and hail: see precip.js ----
   const precip = createPrecip(scene, shared, climate);
 
-  // ---- lightning: branched bolts as glowing ribbons ----
-  const boltMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uA: { value: 0 } },
-    vertexShader: 'attribute float aW; varying float vW; void main() { vW = aW; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform float uA; varying float vW; void main() { float core = smoothstep(0.35, 0.0, abs(vW)); float glow = smoothstep(1.0, 0.0, abs(vW)); gl_FragColor = vec4(vec3(0.8, 0.86, 1.0) * (core * 2.2 + glow * 0.35), (core + glow * 0.3) * uA); }',
-  });
-  const bolts = [0, 1, 2].map(() => {
-    const m = new THREE.Mesh(new THREE.BufferGeometry(), boltMat.clone());
-    m.frustumCulled = false; m.visible = false; m.renderOrder = 9;
-    group.add(m);
-    return { mesh: m, life: 0, strokes: 0, next: 0, start: new THREE.Vector3(), end: new THREE.Vector3() };
-  });
-  const flashLight = new THREE.PointLight(0xcfdcff, 0, 70, 1.4);
-  group.add(flashLight);
-
-  function boltGeometry(a, b, camera) {
-    const pts = [];
-    const build = (p0, p1, depth, width, branch) => {
-      // recursive midpoint displacement
-      const seg = [p0, p1];
-      for (let it = 0; it < 6; it++) {
-        const next = [seg[0]];
-        for (let i = 1; i < seg.length; i++) {
-          const m = seg[i - 1].clone().add(seg[i]).multiplyScalar(0.5);
-          const len = seg[i - 1].distanceTo(seg[i]);
-          m.x += (R() - 0.5) * len * 0.45; m.z += (R() - 0.5) * len * 0.45; m.y += (R() - 0.5) * len * 0.1;
-          next.push(m, seg[i]);
-        }
-        seg.splice(0, seg.length, ...next);
-      }
-      pts.push({ seg, width });
-      if (depth < 2) for (let k = 0; k < 3 - depth; k++) {
-        const i = 4 + Math.floor(R() * (seg.length * 0.6));
-        const from = seg[Math.min(seg.length - 1, i)];
-        const to = from.clone().add(new THREE.Vector3((R() - 0.5) * 9, -(4 + R() * 8), (R() - 0.5) * 9));
-        build(from, to, depth + 1, width * 0.5, true);
-      }
-    };
-    build(a, b, 0, 0.32, false);
-    const pos = [], w = [], idx = [];
-    const camDir = new THREE.Vector3();
-    for (const { seg, width } of pts) {
-      const base = pos.length / 3;
-      for (let i = 0; i < seg.length; i++) {
-        const p = seg[i], q = seg[Math.min(seg.length - 1, i + 1)], o = seg[Math.max(0, i - 1)];
-        const t = q.clone().sub(o).normalize();
-        camDir.copy(camera.position).sub(p).normalize();
-        const side = t.clone().cross(camDir).normalize().multiplyScalar(width * 1.2);
-        pos.push(p.x + side.x, p.y + side.y, p.z + side.z, p.x - side.x, p.y - side.y, p.z - side.z);
-        w.push(1, -1);
-        if (i < seg.length - 1) { const a2 = base + i * 2; idx.push(a2, a2 + 1, a2 + 2, a2 + 1, a2 + 3, a2 + 2); }
-      }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('aW', new THREE.Float32BufferAttribute(w, 1));
-    g.setIndex(idx);
-    return g;
-  }
+  // ---- lightning: leader, return strokes, afterglow, scorch and sparks (lightning.js) ----
+  const lightning = createLightning(scene, shared);
 
   // ---- the visible clouds: one ray-marched volume per cloud ----
   const vols = createCloudVolumes(U);
@@ -195,17 +138,10 @@ export function createClouds(scene, shared, climate, hooks) {
   function strike(c, camera) {
     // the tallest thing near the cloud: a peak, a tall tree, or the water
     const target = hooks.strikeTarget(c.pos.x, c.pos.z);
-    const b = bolts.find((x) => x.life <= 0) || bolts[0];
-    b.start.set(c.pos.x + (R() - 0.5) * radiusOf(c) * 0.5, c.pos.y - radiusOf(c) * 0.3, c.pos.z);
-    b.end.copy(target);
-    b.mesh.geometry.dispose();
-    b.mesh.geometry = boltGeometry(b.start, b.end, camera);
-    b.mesh.visible = true;
-    b.life = 0.85; b.strokes = 3 + Math.floor(R() * 2); b.next = 0;
+    const start = new THREE.Vector3(c.pos.x + (R() - 0.5) * radiusOf(c) * 0.5, c.pos.y - radiusOf(c) * 0.3, c.pos.z);
+    lightning.fire(start, target, 0.8 + c.size * 0.25);
     c.glow = 1;
-    shared.state.flash = 1;
-    flashLight.position.copy(b.end).add(new THREE.Vector3(0, 3, 0));
-    hooks.onStrike?.(b.end, c);
+    hooks.onStrike?.(target, c);
   }
 
   function merge(a, b) {
@@ -381,18 +317,9 @@ export function createClouds(scene, shared, climate, hooks) {
       U.rainLocal.value = Math.min(1, st.rain);
       hooks.onShowers?.(raining.filter((c) => c.snowFrac < 0.5).map((c) => [c.pos.x, c.pos.z, radiusOf(c) * 0.85, c.rate]));
 
-      // ---- bolts: return strokes flicker, then fade ----
-      for (const b of bolts) {
-        if (b.life <= 0) continue;
-        b.life -= dt;
-        b.next -= dt;
-        if (b.next <= 0 && b.strokes > 0) { b.strokes--; b.next = 0.085 + R() * 0.12; shared.state.flash = Math.max(shared.state.flash, 0.8); }
-        const flick = b.next > 0.05 ? 1 : 0.35;
-        b.mesh.material.uniforms.uA.value = Math.max(0, Math.min(1, b.life * 2)) * flick;
-        if (b.life <= 0) b.mesh.visible = false;
-      }
-      flashLight.intensity = shared.state.flash * 90;
-      shared.state.flash = Math.max(0, shared.state.flash - dt * 3.5);
+      // ---- lightning: the flash follows the strokes ----
+      const fl = lightning.update(dt, camera);
+      shared.state.flash = Math.max(fl, shared.state.flash - dt * 3.5);
       U.flash = U.flash || { value: 0 };
       U.flash.value = shared.state.flash;
       puffs.material.uniforms.uFlash.value = shared.state.flash;

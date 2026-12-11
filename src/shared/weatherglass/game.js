@@ -90,20 +90,27 @@ export function startWeatherglass(canvas) {
   const clouds = createClouds(R.scene, shared, climate, {
     strikeTarget(x, z) {
       // the tallest thing near: a pine, a peak, else the ground (or the water)
+      // lightning takes the shortest way down: the tallest tree near, a peak, a crag
       let best = null, bestH = -1;
-      for (const [tx, tz, sz] of veg.trees.pine) {
-        const d = Math.hypot(tx - x, tz - z);
-        if (d < 9) { const h = heightAt(tx, tz) + sz * 1.1 - d * 0.15; if (h > bestH) { bestH = h; best = new THREE.Vector3(tx, heightAt(tx, tz) + sz * 1.05, tz); } }
+      for (const kind of ['pine', 'broad', 'maple', 'birch', 'willow', 'blossom']) for (const t of veg.trees[kind] || []) {
+        const [tx, tz, sz, slim] = t, d = Math.hypot(tx - x, tz - z);
+        if (d > 9) continue;
+        const top = heightAt(tx, tz) + sz * (kind === 'pine' ? 1.1 * (slim < 1 ? 1.28 : 1) : 1.0);
+        if (top - d * 0.15 > bestH) { bestH = top - d * 0.15; best = new THREE.Vector3(tx, top, tz); best.tree = { kind, x: tx, z: tz, sz, y: top, r: sz * 0.5, t }; }
       }
-      const gx = x + (Math.random() - 0.5) * 4, gz = z + (Math.random() - 0.5) * 4;
-      const gh = Math.max(heightAt(gx, gz), waterAt(gx, gz) ?? -99);
-      if (!best || gh > bestH) best = new THREE.Vector3(gx, gh, gz);
+      for (let k = 0; k < 14; k++) {
+        const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 8;
+        const gx = x + Math.cos(a) * r, gz = z + Math.sin(a) * r;
+        const gh = Math.max(heightAt(gx, gz), waterAt(gx, gz) ?? -99);
+        if (gh - r * 0.15 > bestH + 0.3) { bestH = gh - r * 0.15; best = new THREE.Vector3(gx, gh, gz); }
+      }
       return best;
     },
     onStrike(p) {
       const d = p.distanceTo(R.camera.position) / K;
       setTimeout(() => audio.thunder(), (0.12 + d * 0.025) * 1000);
       if (waterAt(p.x, p.z) !== null) water.ripple(p.x, p.z, 2);
+      if (p.tree) shakeTree(p.tree, 1.2);
       life.scare(p.x, p.z, 16);
       camShake = 0.6;
     },
