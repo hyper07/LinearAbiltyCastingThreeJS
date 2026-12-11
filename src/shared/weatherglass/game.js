@@ -423,6 +423,7 @@ export function startWeatherglass(canvas) {
     climate.update(dt, { time: state.time, night: shared.uniforms.night.value, sun: shared.uniforms.sunAmount.value, clock: time, elev: L.elev });
     const cs = climate.state;
     air.update(dt, R.camera, climate.state);
+    water.update(dt);
     clouds.update(dt, R.camera);
     Object.assign(state, { storm: cs.storm, cloudCover: cs.cloudCover, auroraOn: cs.auroraOn, rainbowOn: cs.rainbowOn, cold: cs.cold, ice: cs.lakeIce });
     state.dusk = 1 - THREE.MathUtils.smoothstep(L.elev, -0.02, 0.18);

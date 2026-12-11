@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import { NOISE_GLSL, rng } from './noise.js';
+import { VORONOI_GLSL } from './terrain.js';
 import { MAP, LAKE, POND, POOL, RIVER, STREAM, FALLS, FALL, heightAt, waterAt, polyDist } from './world.js';
 
 const MAX_RIPPLES = 12;
@@ -54,6 +55,7 @@ const FRAG = /* glsl */ `
   #include <common>
   #include <logdepthbuf_pars_fragment>
   ${NOISE_GLSL}
+  ${VORONOI_GLSL}
   float waves(vec2 p) {
     #ifdef FLOW
       vec2 q = vec2(vFlow.y * 6.0, vFlow.x * 1.4 - uTime * uFlowSpeed);
@@ -124,13 +126,27 @@ const FRAG = /* glsl */ `
     float alpha = mix(0.68, 0.96, smoothstep(0.05, 1.0, depth));
     alpha = max(alpha, F);
     alpha = max(alpha, foam * 0.9);
-    // ice: milky blue with cracks and a soft sheen
-    float crack = smoothstep(0.03, 0.0, abs(wgNoise2(p * 1.7) - 0.5)) * 0.5 + smoothstep(0.02, 0.0, abs(wgNoise2(p * 4.3 + 2.0) - 0.5)) * 0.3;
-    vec3 ice = mix(vec3(0.62, 0.74, 0.82), vec3(0.86, 0.92, 0.96), wgNoise2(p * 0.8)) * (0.1 + 0.9 * sunL);
-    ice += vec3(1.0) * crack * 0.25;
-    ice += uSunCol * pow(max(dot(R, uSunDir), 0.0), 30.0) * 0.4 * uSunAmt;
+    // ice: plates of frosted blue-white ice split by a network of cracks (big
+    // plates, finer cracks inside them), clear dark patches of black ice, snow
+    // drifted across it by the wind, and a sheen that catches the sun and moon
+    vec2 wq = p + vec2(wgNoise2(p * 0.7), wgNoise2(p * 0.7 + 9.0)) * 0.6;   // wobbly crack lines
+    vec3 v1 = wgVoronoi(wq * 0.42);
+    vec3 v2 = wgVoronoi(wq * 1.25 + 4.0);
+    float crack = smoothstep(0.05, 0.0, v1.z - v1.x) + smoothstep(0.035, 0.0, v2.z - v2.x) * 0.45 * step(0.35, v1.y);
+    float plate = v1.y;
+    float frost = wgNoise2(p * 1.3 + plate * 7.0) * 0.6 + wgNoise2(p * 5.0) * 0.4;
+    float black = smoothstep(0.62, 0.8, wgNoise2(p * 0.35 + 3.0)) * (1.0 - smoothstep(0.0, 0.5, depth < 0.2 ? 1.0 : 0.0));
+    vec3 iceAlb = mix(vec3(0.64, 0.76, 0.84), vec3(0.85, 0.91, 0.95), frost) * (0.92 + plate * 0.12);
+    iceAlb = mix(iceAlb, vec3(0.16, 0.24, 0.3), black * 0.75);
+    float drift = smoothstep(0.5, 0.72, wgNoise2(p * vec2(0.5, 1.4) + 1.7) * 0.7 + wgNoise2(p * 2.6) * 0.3);
+    iceAlb = mix(iceAlb, vec3(0.93, 0.95, 0.98), drift * (0.35 + 0.65 * min(1.0, uIce * 1.2)) * 0.85);
+    iceAlb *= 1.0 - crack * 0.55 * (1.0 - drift * 0.7);
+    float iceLit = 0.2 + 0.5 * sunL;
+    vec3 ice = iceAlb * iceLit + sky * (0.1 + F * 0.3) * (1.0 - drift * 0.6);
+    ice += uSunCol * (pow(max(dot(R, uSunDir), 0.0), 40.0) * 0.5 + pow(max(dot(R, uSunDir), 0.0), 400.0) * 2.0 * step(0.75, wgHash2(floor(p * 60.0)))) * (0.3 + 0.7 * uSunAmt) * (1.0 - drift);
+    ice *= 1.0 + uNight * 0.9;    // the ice keeps a pale glow under the moon, unlike open water
     col = mix(col, ice, uIce);
-    alpha = mix(alpha, 0.97, uIce);
+    alpha = mix(alpha, 0.98, uIce);
     col *= 1.0 - uNight * 0.45;   // a dark mirror at night: only the moon and the sky's faint glow
     gl_FragColor = vec4(col, alpha);
   }`;
@@ -340,7 +356,7 @@ export function createWater(scene, shared) {
         vec3 c = vec3(0.85, 0.9, 0.94) * fallLight(vec3(0.0, 1.0, 0.0));
         // frozen: a snowy ice mound under the curtain
         float iceA = smoothstep(1.0, 0.6, r + (wgNoise2(vW.xz * 2.4) - 0.5) * 0.3) * 0.95;
-        c = mix(c, vec3(0.82, 0.9, 0.96) * fallLight(vec3(0.0, 1.0, 0.0)), uFrozen);
+        c = mix(c, vec3(0.7, 0.8, 0.88) * fallLight(vec3(0.0, 1.0, 0.0)) * 0.8, uFrozen);
         a = mix(a, iceA, uFrozen);
         if (a < 0.01) discard;
         gl_FragColor = vec4(c, a);
@@ -350,6 +366,54 @@ export function createWater(scene, shared) {
   plunge.position.set(FALL.x, POOL.y + 0.03, FALL.z1 + 0.35);
   plunge.renderOrder = 4;
   group.add(plunge);
+
+  // icicles: along the lip and down both sides of the slot; each grows in its turn
+  // as the falls freeze, and shrinks back when they thaw
+  const icicles = (() => {
+    const g = new THREE.ConeGeometry(1, 1, 8, 3, false);
+    g.rotateX(Math.PI);            // point down
+    g.translate(0, -0.5, 0);       // the base at the origin
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {   // a little lumpy, like dripped ice
+      const y = pos.getY(i), k = 1 + Math.sin(y * 23.0) * 0.12;
+      pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * k);
+    }
+    g.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({ color: 0xdcecf6, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.86, emissive: 0x16283a });
+    const RI = rng(99), list = [];
+    const h = FALL.y0 - FALL.y1, dz = FALL.z1 - FALL.z0;
+    for (let i = 0; i < 22; i++) {   // the lip, out onto the rocks either side of the sheet
+      const w = (i / 21) * 2 - 1, half = FALL.w0 * 0.5 + 1.3;
+      list.push({ x: FALL.x + w * half, y: FALL.y0 + 0.02, z: FALL.z0 + 0.12, len: 0.5 + RI() * 1.6 * (1 - Math.abs(w) * 0.4), r: 0.07 + RI() * 0.07, delay: RI() * 0.35 });
+    }
+    for (let i = 0; i < 14; i++) {   // the slot's sides, at random heights
+      const u = 0.08 + RI() * 0.55, side = i % 2 ? 1 : -1;
+      const half = (FALL.w0 + (FALL.w1 - FALL.w0) * u) * 0.5 + 0.35 + RI() * 0.5;
+      list.push({ x: FALL.x + side * half, y: FALL.y0 - h * u * u + 0.1, z: FALL.z0 + dz * u - 0.1, len: 0.35 + RI() * 0.9, r: 0.05 + RI() * 0.06, delay: 0.1 + RI() * 0.5 });
+    }
+    const mesh = new THREE.InstancedMesh(g, mat, list.length);
+    mesh.castShadow = false; mesh.renderOrder = 4; mesh.visible = false;
+    mesh.userData.list = list;
+    return mesh;
+  })();
+  group.add(icicles);
+  let frost = 0;
+  const im = new THREE.Matrix4(), iq = new THREE.Quaternion(), ip = new THREE.Vector3(), isc = new THREE.Vector3();
+  function updateIcicles(dt) {
+    const target = S.fallsFrozen.value;
+    frost += (target - frost) * Math.min(1, dt * (target > frost ? 0.25 : 0.4));
+    icicles.visible = frost > 0.02;
+    if (!icicles.visible) return;
+    icicles.userData.list.forEach((c, i) => {
+      const a = Math.max(0, Math.min(1, (frost - c.delay) / (1 - c.delay)));
+      ip.set(c.x, c.y, c.z);
+      iq.setFromAxisAngle(isc.set(Math.sin(i * 7.1), 0, Math.cos(i * 3.3)).normalize(), Math.sin(i * 2.7) * 0.08);
+      isc.set(c.r * (0.4 + 0.6 * a), Math.max(1e-4, c.len * a * a), c.r * (0.4 + 0.6 * a));
+      im.compose(ip, iq, isc);
+      icicles.setMatrixAt(i, im);
+    });
+    icicles.instanceMatrix.needsUpdate = true;
+  }
 
   // spray at the foot: small soft puffs that rise, drift and fade
   const R = rng(77);
@@ -441,7 +505,9 @@ export function createWater(scene, shared) {
 
   let rippleIdx = 0;
   return {
-    group, uniforms: U, ripples,
+    group, uniforms: U, ripples, icicles,
+    /** Per frame: the icicles grow and melt with the falls' frost. */
+    update(dt) { updateIcicles(dt); },
     /** Where it is raining (x, z, radius, rate), so rings fall only there. */
     setShowers(list) { U.uShowers.value.forEach((v, i) => { const s = list[i]; if (s) v.set(s[0], s[1], s[2], Math.min(1, s[3])); else v.set(0, 0, 1, 0); }); },
     /** Drop a ripple at x, z (a fish, a stone, a raindrop on the pool). */

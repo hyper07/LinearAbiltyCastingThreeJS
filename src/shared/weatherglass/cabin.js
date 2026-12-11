@@ -404,10 +404,13 @@ export function createCabin(scene, shared) {
       hearth.intensity = U.windowGlow.value * 3.5 * (0.9 + 0.1 * Math.sin(t * 9) * Math.sin(t * 3.3));
       lamp.intensity = U.windowGlow.value * 1.6;
       U.smoke.value = 0.45 + state.cold * 0.4 + state.dusk * 0.25;
-      // the boat rides the lake: bob, rock with the wind, swing on its rope
+      // the boat rides the lake: bob, rock with the wind, swing on its rope; when
+      // the lake freezes it is held fast in the ice, sitting a little low
       const w = U.windStr.value;
-      boat.position.set(boatHome.x + Math.sin(t * 0.3) * 0.15 * (0.5 + w), boatHome.y + Math.sin(t * 1.3) * 0.03 * (1 + w * 2) - (state.ice > 0.5 ? 0.02 : 0), boatHome.z + Math.sin(t * 0.21) * 0.25 * (0.3 + w));
-      boat.rotation.set(Math.sin(t * 1.1) * 0.04 * (1 + w * 3), Math.sin(t * 0.25) * 0.15 * (0.3 + w), Math.sin(t * 1.7 + 1) * 0.03 * (1 + w * 3));
+      const free = 1 - Math.min(1, Math.max(0, (state.ice - 0.3) / 0.4));
+      const sway = (v) => v * free;
+      boat.position.set(boatHome.x + sway(Math.sin(t * 0.3) * 0.15 * (0.5 + w)), boatHome.y + sway(Math.sin(t * 1.3) * 0.03 * (1 + w * 2)) + (1 - free) * 0.09, boatHome.z + sway(Math.sin(t * 0.21) * 0.25 * (0.3 + w)));
+      boat.rotation.set(sway(Math.sin(t * 1.1) * 0.04 * (1 + w * 3)) + (1 - free) * 0.03, sway(Math.sin(t * 0.25) * 0.15 * (0.3 + w)) + (1 - free) * 0.12, sway(Math.sin(t * 1.7 + 1) * 0.03 * (1 + w * 3)) - (1 - free) * 0.04);
       const a = new THREE.Vector3(JL - 0.3, 0.05, 0.5), b = boat.position.clone().add(new THREE.Vector3(-1.2, 0.05, 0).applyEuler(boat.rotation));
       const p = rope.geometry.attributes.position;
       for (let i = 0; i < 12; i++) {
