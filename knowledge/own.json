@@ -896,6 +896,23 @@
       "path": "src/shared/pendulum/main.js"
     },
     {
+      "id": "own.shared.recruit",
+      "kind": "module",
+      "title": "Haruni Recruit: the voxel office with speech-bubble hotspots — after haru-ni.net/recruit",
+      "summary": "src/shared/recruit/ + /recruit.html: the office floor of haru-ni's tower, found by probing their world.glb (the room is x 16–25, z −16…−8, floor y 12.6, furniture merged into the town mesh): a dollhouse-corner overview camera, four projected speech-bubble bubbles (働き方 / 数字 / スタッフ / 募集要項) that fly the camera and open bilingual section cards, drag-look + wheel-dolly offsets about a damped base pose, and an office soundscape (room tone, keyboard clacks, paper, chime). Shares public/haruni/world.glb + draco with /haruni.html; createSky/createLights imported from src/shared/haruni/world.js.",
+      "tags": [
+        "threejs",
+        "webgl2",
+        "voxel",
+        "glb",
+        "draco",
+        "hotspots",
+        "corporate",
+        "haruni"
+      ],
+      "path": "src/shared/recruit/game.js"
+    },
+    {
       "id": "own.shared.woods",
       "kind": "module",
       "title": "Rainy Woods: an ambient first-person walk in the rain with a seven-wisp hunt \u2014 after rainyworlds.com",
