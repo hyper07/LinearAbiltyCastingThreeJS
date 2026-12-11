@@ -1,4 +1,4 @@
-// The controls around the case: the tool dock (1–5 or H W C F G), the time
+// The controls around the case: the tool dock (1–4 or H W C F), the time
 // panel (play/pause, the clock, the hour's name, a sun arc you can drag or
 // click to glide to a time), the climate panel (temperature with a
 // thermometer you can drag warmer or colder, the condition, and a season
@@ -17,8 +17,6 @@ const TOOLS = [
     icon: '<path d="M7 18a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 9.5a4.25 4.25 0 0 1 .5 8.5z"/><path d="M19 3v4M17 5h4"/>' },
   { id: 'fog', key: '4', letter: 'f', label: 'Fog', hint: 'Paint mist over the valleys',
     icon: '<path d="M3 9c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/><path d="M3 14c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/><path d="M5 19c2-1.2 4-1.2 6 0s4 1.2 6 0"/>' },
-  { id: 'wipe', key: '5', letter: 'g', label: 'Wipe', hint: 'Rub the misted glass clear',
-    icon: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 15c2-4 5-6 8-7"/><path d="M9 19c2-3 5-5 9-6"/>' },
 ];
 
 const COACH = [

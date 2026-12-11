@@ -39,7 +39,8 @@ const COMMON = /* glsl */ `
   uniform sampler2D uHeight, uField;
   uniform vec4 uMapBox;          // x0, z0, w, d (cloud units)
   uniform vec2 uCaseXZ;          // inner half extents of the glass (cloud units)
-  uniform vec2 uWindV;           // wind velocity (cloud units / s)
+  uniform vec2 uWindV;           // ambient wind velocity (cloud units / s)
+  uniform sampler2D uAir; uniform vec4 uAirBox;  // the local air (world units)
   uniform vec3 uLightDir, uLightCol, uSkyTop, uSkyHor;
   ${NOISE_GLSL}
   vec2 mapUv(vec2 xz) { return clamp((xz - uMapBox.xy) / uMapBox.zw, 0.0, 1.0); }
@@ -50,6 +51,8 @@ const COMMON = /* glsl */ `
   float snowAt(float y) { return 1.0 - smoothstep(-${MELT.toFixed(2)}, ${MELT.toFixed(2)}, tempAt(y)); }
   // a frozen layer only a few tenths thick under the base reads as rain all the way
   float snowVis(vec4 col) { return smoothstep(0.6, 2.0, col.x - col.z); }
+  // the wind a particle feels at xz: the breeze plus the local air of the wind tool
+  vec2 windAt(vec2 xz) { vec4 a = texture2D(uAir, clamp((xz * uK - uAirBox.xy) / uAirBox.zw, 0.0, 1.0)); return uWindV + a.xy / uK * 0.7; }
   float drift(float t) { return ${DRIFT.toFixed(1)} * (1.0 - exp(-t / ${DRIFT.toFixed(1)})); }
   // col = (top, y1, y2, bottom), prof = (v snow, v rain, t to y1, t through the melt)
   float fallDist(float tau, vec4 col, vec4 prof, out float v) {
@@ -104,11 +107,12 @@ const FALL_VERT = /* glsl */ `
 
     vec2 xz = uSrc.xy + disk(sd.xy, uSrc.z);
     float dr = drift(tP);
-    xz += uWindV * dr - uMisc.zw * min(tP, 1.2);
+    vec2 wv = windAt(xz + uWindV * dr);
+    xz += wv * dr - uMisc.zw * min(tP, 1.2);
     float fl = snow * (0.045 + 0.075 * sd.x);
     float f1 = 1.1 + 0.9 * sd.z, f2 = 0.9 + 1.1 * sd.w, ph = sd.y * 40.0;
     xz += fl * vec2(sin(tP * f1 + ph), cos(tP * f2 + ph * 1.3));
-    vec3 vel = vec3(uWindV.x, 0.0, uWindV.y) * exp(-tP / ${DRIFT.toFixed(1)});
+    vec3 vel = vec3(wv.x, 0.0, wv.y) * exp(-tP / ${DRIFT.toFixed(1)});
     vel.y = -v;
     vel.xz += fl * vec2(f1 * cos(tP * f1 + ph), -f2 * sin(tP * f2 + ph * 1.3));
 
@@ -205,7 +209,7 @@ const SHEET_VERT = /* glsl */ `
     float y = mix(col.x, col.w, position.y);
     float d = col.x - y;
     float tf = fallTime(d, col, prof);
-    vec2 xz = base + right.xz * position.x * halfW + uWindV * drift(tf) - run.xy * min(tf, 1.2);
+    vec2 xz = base + right.xz * position.x * halfW + windAt(base) * drift(tf) - run.xy * min(tf, 1.2);
     vW = vec3(xz.x, y, xz.y);
     gl_Position = projectionMatrix * viewMatrix * vec4(vW * uK, 1.0);
     vLocal = vec2(position.x, d);
@@ -264,7 +268,7 @@ const SPLASH_VERT = /* glsl */ `
                     wgHash2(vec2(ci * 0.71, aSeed.x * 37.1)), wgHash2(vec2(aSeed.y * 13.9, ci * 2.17)));
     vec2 xz = src.xy + disk(rnd.xy, src.z);
     float tf = max(0.0, col.x - floorInfo(xz).x) / ${V_RAIN.toFixed(2)};
-    xz += uWindV * drift(tf) - col.zw * min(tf, 1.2);
+    xz += windAt(xz) * drift(tf) - col.zw * min(tf, 1.2);
     if (inCase(xz, 0.02) < 0.5) { cull(); return; }
     vec2 fi = floorInfo(xz);
     float water = fi.y > 0.5 ? 1.0 - uIce : 0.0;
@@ -358,7 +362,7 @@ const HAIL_VERT = /* glsl */ `
     vec2 xz = src.xy + vec2(cos(a), sin(a)) * src.z * 0.8 * sqrt(rnd.x);
     vec2 f0 = floorInfo(xz);
     float tLand = max(0.05, (col.x - f0.x) / ${HAIL_V.toFixed(2)});
-    xz += uWindV * min(t, tLand) * 0.35 - col.yz * min(t, tLand) * 0.5;
+    xz += windAt(xz) * min(t, tLand) * 0.35 - col.yz * min(t, tLand) * 0.5;
     if (inCase(xz, 0.02) < 0.5) return vec4(0.0);
     float size = mix(0.02, 0.038, aSeed.w * aSeed.w), scale = size, y;
     if (t < tLand) {
@@ -494,6 +498,7 @@ export function createPrecip(scene, shared, climate) {
     uHeight: { value: shared.heightTex }, uField: U.field, uMapBox: { value: new THREE.Vector4(MAP.X0 / K, MAP.Z0 / K, MAP.W / K, MAP.D / K) },
     uCaseXZ: { value: new THREE.Vector2((CASE.X - 0.4) / K, (CASE.Z - 0.4) / K) }, uWindV: { value: new THREE.Vector2() },
     uLightDir: U.sunDir, uLightCol: U.sunCol, uSkyTop: U.skyTop, uSkyHor: U.skyHorizon, uPixel: { value: 0.001 },
+    uAir: U.air, uAirBox: U.airBox,
   };
   const slots = Array.from({ length: SLOTS }, (_, i) => new Slot(i));
   const quad = (g) => { g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };

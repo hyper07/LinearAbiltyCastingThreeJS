@@ -249,8 +249,9 @@ export function createClouds(scene, shared, climate, hooks) {
           const ax = (c.target.x - c.pos.x) * 48 - c.vel.x * 10.5, az = (c.target.z - c.pos.z) * 48 - c.vel.z * 10.5;
           c.vel.x += ax * dt; c.vel.z += az * dt;
         } else {
-          c.vel.x += (st.wind.x * st.windStr * 2.2 - c.vel.x) * dt * 0.25;
-          c.vel.z += (st.wind.y * st.windStr * 2.2 - c.vel.z) * dt * 0.25;
+          const a = hooks.airAt ? hooks.airAt(c.pos.x, c.pos.z) : { x: 0, z: 0 };
+          c.vel.x += (st.wind.x * st.windStr * 2.2 + a.x * 0.7 - c.vel.x) * dt * (0.25 + Math.min(1.2, Math.hypot(a.x, a.z) * 0.08));
+          c.vel.z += (st.wind.y * st.windStr * 2.2 + a.z * 0.7 - c.vel.z) * dt * (0.25 + Math.min(1.2, Math.hypot(a.x, a.z) * 0.08));
         }
         c.vel.y += (CLOUD_Y + (c.size - 1) * 1.5 - c.pos.y) * dt * 0.8 - c.vel.y * dt;
         c.pos.addScaledVector(c.vel, dt);

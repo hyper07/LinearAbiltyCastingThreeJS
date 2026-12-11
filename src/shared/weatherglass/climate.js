@@ -81,6 +81,12 @@ export function createClimate(shared, panes) {
 
   return {
     state: st, tempAt, snowFracAt, SEASON_NAMES,
+    /** Snow lying at x, z (0 none … 1+ deep). */
+    snowAt(x, z) {
+      const i = Math.min(FIELD.W - 1, Math.max(0, Math.floor((x - MAP.X0) / MAP.W * FIELD.W)));
+      const j = Math.min(FIELD.D - 1, Math.max(0, Math.floor((z - MAP.Z0) / MAP.D * FIELD.D)));
+      return snow[j * FIELD.W + i];
+    },
     sample(x, z) { const k = cell(x, z); return k < 0 ? { wet: 0, snow: 0, fog: 0 } : { wet: wet[k], snow: snow[k], fog: fog[k] }; },
     /** Precipitation landing on a disc: rain wets, snow settles (by the temperature there). */
     deposit(x, z, r, amount) {

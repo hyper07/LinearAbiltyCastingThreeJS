@@ -5,12 +5,12 @@
 // five tools.
 //   hand  — grab and fling clouds; hold one still to squeeze out rain; shake
 //           it to charge a storm; drag the sun or moon to turn the time;
-//           click water to splash it
-//   wind  — sweep across the land to blow
+//           click water to splash it; brush a tree to rustle it, press one
+//           to shake off snow, leaves, petals or dust, drag across it to bend it
+//   wind  — sweep across the land: the air moves only where you sweep
 //   cloud — press in the sky to condense a cloud; hold to grow it, drag to
 //           stretch it
 //   fog   — brush mist into the valleys
-//   wipe  — wipe the condensation off the glass
 
 import * as THREE from 'three';
 import { createRender } from './render.js';
@@ -27,6 +27,7 @@ import { createLife } from './life.js';
 import { createWeatherAudio } from './audio.js';
 import { createWeatherUI, createCameraPad } from './ui.js';
 import { createCameraRig } from './camera.js';
+import { createAir } from './air.js';
 import { LAKE, heightAt, waterAt } from './world.js';
 
 const K = 5.2;
@@ -39,7 +40,7 @@ export function createShared() {
       grassDry: { value: new THREE.Color(0.55, 0.5, 0.25) }, lakeY: { value: LAKE.y }, peakSnow: { value: 0.35 },
       sunAmount: { value: 1 }, wind: { value: new THREE.Vector2(0.8, 0.3) }, windStr: { value: 0.35 },
       glassFrost: { value: 0 }, humidity: { value: 0.45 }, cloudCover: { value: 0.1 }, aurora: { value: 0 }, rainbow: { value: 0 },
-      windowGlow: { value: 0 }, smoke: { value: 0.5 }, field: { value: null }, fieldBox: { value: new THREE.Vector4() }, flash: { value: 0 }, gold: { value: 0 }, keyI: { value: 1 },
+      windowGlow: { value: 0 }, smoke: { value: 0.5 }, field: { value: null }, fieldBox: { value: new THREE.Vector4() }, flash: { value: 0 }, gold: { value: 0 }, keyI: { value: 1 }, air: { value: null }, airBox: { value: new THREE.Vector4(-31, -22, 62, 44) },
       rainLocal: { value: 0 }, ice: { value: 0 }, night: { value: 0 }, fallsFrozen: { value: 0 },
       pineCol: { value: new THREE.Color(0.11, 0.2, 0.1) }, flowers: { value: 1 }, leafCol: { value: new THREE.Color(0.17, 0.3, 0.08) }, leafAmount: { value: 1 }, blossom: { value: 1 },
       sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(1, 0.95, 0.85) },
@@ -75,12 +76,13 @@ export function startWeatherglass(canvas) {
   const terrain = createTerrain(R.scene, shared);
   const water = createWater(R.scene, shared);
   const veg = createVegetation(R.scene, shared);
+  const air = createAir(R.scene, shared);
   const glassCase = createCase(R.scene, R.renderer, shared);
   const sky = createSky(R.scene, R, shared);
   const cabin = createCabin(R.scene, shared);
   const climate = createClimate(shared, glassCase.panes);
   const fog = createFog(R.scene, shared);
-  const life = createLife(R.scene, shared, { veg, water });
+  const life = createLife(R.scene, shared, { veg, water, air });
   const audio = createWeatherAudio();
   let camShake = 0;
   const clouds = createClouds(R.scene, shared, climate, {
@@ -104,6 +106,7 @@ export function startWeatherglass(canvas) {
       camShake = 0.6;
     },
     onMerge() { audio.click(); },
+    airAt(x, z) { return air.sample(x, z); },
     onShowers(list) { water.setShowers(list); },
   });
 
@@ -135,6 +138,44 @@ export function startWeatherglass(canvas) {
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, R.camera);
   };
+  // ---------- trees: the crown under a ray, and what touching one does ----------
+  const treeSphere = new THREE.Sphere();
+  function pickTree(r) {
+    let best = null, bestT = Infinity;
+    for (const kind of ['pine', 'broad', 'blossom', 'birch']) for (const t of veg.trees[kind] || []) {
+      const [x, z, sz] = t, g = heightAt(x, z);
+      const parts = kind === 'pine' ? [[0.42, 0.34], [0.78, 0.22]] : [[kind === 'birch' ? 0.78 : 0.66, kind === 'birch' ? 0.38 : 0.55]];
+      for (const [hy, hr] of parts) {
+        treeSphere.center.set(x, g + sz * hy, z); treeSphere.radius = sz * hr;
+        if (r.intersectSphere(treeSphere, hit)) { const d = hit.distanceTo(r.origin); if (d < bestT) { bestT = d; best = { kind, x, z, sz, y: g + sz * hy, r: sz * hr, t }; } }
+      }
+    }
+    if (best && groundHit(r, tmpHit) && tmpHit.distanceTo(r.origin) < bestT - 1.5) return null;   // the ground is in front
+    return best;
+  }
+  const tmpHit = new THREE.Vector3();
+  function shakeTree(tr, strength) {
+    air.addShake(tr.x, tr.z, strength, tr.r * 1.3 + 0.8);
+    const cs = climate.state, s = cs.season;
+    const snowy = climate.snowAt(tr.x, tr.z) > 0.06 || shared.uniforms.snow.value > 0.15;
+    const frosty = shared.uniforms.frost.value > 0.45;
+    const n = Math.round(strength * 10);
+    if (snowy || frosty) {
+      // snow (or rime on a frosty night) shaken loose from the boughs
+      air.burst(tr.x, tr.y + tr.r * 0.3, tr.z, tr.r * 0.9, 'snow', Math.round(strength * (snowy ? 170 : 80)));
+    } else if (tr.kind === 'blossom' && shared.uniforms.blossom.value > 0.3) {
+      for (let i = 0; i < n * 1.4; i++) life.dropLeaf(tr.x + (Math.random() - 0.5) * tr.r * 1.4, tr.y + (Math.random() - 0.3) * tr.r, tr.z + (Math.random() - 0.5) * tr.r * 1.4, new THREE.Color(0.98, 0.74, 0.84));
+    } else if (tr.kind !== 'pine' && s > 1.45 && s < 2.75 && shared.uniforms.leafAmount.value > 0.1) {
+      for (let i = 0; i < n * 1.2; i++) life.dropLeaf(tr.x + (Math.random() - 0.5) * tr.r * 1.4, tr.y + (Math.random() - 0.3) * tr.r, tr.z + (Math.random() - 0.5) * tr.r * 1.4, shared.uniforms.leafCol.value);
+    } else {
+      air.burst(tr.x, tr.y, tr.z, tr.r * 0.8, 'dust', Math.round(strength * 34));
+      if (tr.kind !== 'pine' && shared.uniforms.leafAmount.value > 0.3 && strength > 0.6) for (let i = 0; i < 3; i++) life.dropLeaf(tr.x + (Math.random() - 0.5) * tr.r, tr.y, tr.z + (Math.random() - 0.5) * tr.r, shared.uniforms.leafCol.value);
+    }
+    life.scare(tr.x, tr.z, 4 + strength * 4);
+    audio.rustle?.(strength);
+  }
+  let hoverTree = null, hoverAt = 0;
+
   const onPlaneY = (y) => { plane.set(new THREE.Vector3(0, 1, 0), -y); return ray.ray.intersectPlane(plane, hit); };
 
   function applyTool(e) {
@@ -176,6 +217,14 @@ export function startWeatherglass(canvas) {
         ui.done('grab');
         return;
       }
+      const tr = pickTree(ray.ray);
+      if (tr) {
+        drag.mode = 'tree'; drag.tree = tr;
+        shakeTree(tr, 1);
+        if (groundHit(ray.ray, hit)) drag.lastWorld.copy(hit);
+        ui.hintOnce('tree', 'Drag across a tree to bend it in the wind');
+        return;
+      }
       if (groundHit(ray.ray, hit)) {
         life.scare(hit.x, hit.z, 3.5);
         if (waterAt(hit.x, hit.z) !== null) { water.ripple(hit.x, hit.z, 1.2); audio.splash?.(); drag.mode = 'wake'; return; }
@@ -197,7 +246,19 @@ export function startWeatherglass(canvas) {
   });
 
   canvas.addEventListener('pointermove', (e) => {
-    if (!drag.on) return;
+    if (!drag.on) {
+      // brushing over a tree with the hand rustles it
+      const now = performance.now();
+      if (ui.tool === 'hand' && now - hoverAt > 90) {
+        hoverAt = now;
+        setRay(e);
+        const tr = pickTree(ray.ray);
+        if (tr && (!hoverTree || hoverTree.t !== tr.t)) shakeTree(tr, 0.35);
+        hoverTree = tr;
+        canvas.style.cursor = tr ? 'grab' : '';
+      }
+      return;
+    }
     const now = performance.now();
     const dtp = Math.max(1, now - drag.lastTime) / 1000;
     const dx = e.clientX - drag.last.x, dy = e.clientY - drag.last.y;
@@ -245,12 +306,24 @@ export function startWeatherglass(canvas) {
       if (groundHit(ray.ray, hit)) {
         const d = hit.clone().sub(drag.lastWorld);
         const len = Math.hypot(d.x, d.z);
-        if (len > 0.3) {
-          const st = climate.state;
-          st.wind.set(d.x / len, d.z / len);
-          st.gust = Math.min(1.6, st.gust + Math.min(9, len / dtp * 0.9 / K) * 0.06);
-          audio.wind(Math.min(1, 0.3 + st.gust * 0.5));
-          if (st.gust > 0.5) ui.done('wind');
+        if (len > 0.15) {
+          // push the air only where the hand goes, as fast as it moves
+          const sp = Math.min(30, len / dtp * 0.9);
+          const steps = Math.max(1, Math.ceil(len / 1.5));
+          for (let i = 1; i <= steps; i++) air.splat(drag.lastWorld.x + d.x * i / steps, drag.lastWorld.z + d.z * i / steps, d.x / len * sp, d.z / len * sp, 4.2, 0.55);
+          audio.wind(Math.min(1, 0.2 + sp / 30));
+          if (sp > 8) ui.done('wind');
+        }
+        drag.lastWorld.copy(hit);
+      }
+    } else if (drag.mode === 'tree') {
+      setRay(e);
+      if (groundHit(ray.ray, hit)) {
+        const d = hit.clone().sub(drag.lastWorld), len = Math.hypot(d.x, d.z);
+        if (len > 0.1) {
+          const sp = Math.min(26, len / dtp * 0.8), tr = drag.tree;
+          air.splat(tr.x, tr.z, d.x / len * sp, d.z / len * sp, tr.r + 1.5, 0.7);
+          if (Math.random() < 0.15) air.addShake(tr.x, tr.z, 0.5, tr.r + 0.8);
         }
         drag.lastWorld.copy(hit);
       }
@@ -349,6 +422,7 @@ export function startWeatherglass(canvas) {
     const L = sky.update(dt, state, R.camera);
     climate.update(dt, { time: state.time, night: shared.uniforms.night.value, sun: shared.uniforms.sunAmount.value, clock: time, elev: L.elev });
     const cs = climate.state;
+    air.update(dt, R.camera, climate.state);
     clouds.update(dt, R.camera);
     Object.assign(state, { storm: cs.storm, cloudCover: cs.cloudCover, auroraOn: cs.auroraOn, rainbowOn: cs.rainbowOn, cold: cs.cold, ice: cs.lakeIce });
     state.dusk = 1 - THREE.MathUtils.smoothstep(L.elev, -0.02, 0.18);
@@ -371,5 +445,5 @@ export function startWeatherglass(canvas) {
   snapCamera();
   frame();
   document.querySelector('#badge').textContent = `WebGL2 · three r${THREE.REVISION}`;
-  return { R, shared, terrain, water, veg, glassCase, sky, cabin, climate, clouds, fog, life, state, orbit: goal, rig, applyCamera: snapCamera, scene: R.scene, ui, reset, clearSkies };
+  return { R, shared, terrain, water, veg, glassCase, sky, cabin, climate, clouds, fog, life, state, orbit: goal, rig, air, applyCamera: snapCamera, scene: R.scene, ui, reset, clearSkies };
 }

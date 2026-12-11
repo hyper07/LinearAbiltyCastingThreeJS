@@ -163,10 +163,13 @@ export function createCase(scene, renderer, shared) {
   const brass = brassMaterial(env), wood = woodMaterial(env);
   const { X, Z, BOTTOM, TOP } = CASE;
 
-  // ---- brass frame ----
+  // ---- brass frame (hidden: the island is shown open, without its case) ----
+  const frame = new THREE.Group();
+  frame.visible = false;
+  group.add(frame);
   const bar = (sx, sy, sz, x, y, z, r = 0.12) => {
     const m = new THREE.Mesh(new RoundedBoxGeometry(sx, sy, sz, 2, r), brass);
-    m.position.set(x, y, z); m.castShadow = true; group.add(m); return m;
+    m.position.set(x, y, z); m.castShadow = true; frame.add(m); return m;
   };
   const T = 0.55;
   for (const y of [BOTTOM + 0.4, TOP]) {
@@ -179,7 +182,7 @@ export function createCase(scene, renderer, shared) {
   for (const sx of [X, -X]) for (const sz of [Z, -Z]) {
     bar(T * 1.3, H, T * 1.3, sx, BOTTOM + H / 2, sz, 0.2);
     const fin = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.42, 0], [0.42, 0.18], [0.24, 0.32], [0.34, 0.62], [0.2, 0.9], [0.08, 1.2], [0, 1.25]].map(([a, b]) => new THREE.Vector2(a, b)), 16), brass);
-    fin.position.set(sx, TOP + 0.25, sz); group.add(fin);
+    fin.position.set(sx, TOP + 0.25, sz); frame.add(fin);
   }
   // mullions at a third of the long sides, as on a real case
   for (const sx of [-X / 3, X / 3]) bar(T * 0.7, H, T * 0.7, sx, BOTTOM + H / 2, -Z, 0.12);
@@ -209,7 +212,10 @@ export function createCase(scene, renderer, shared) {
   gauge.position.set(14, BOTTOM - 1.75, Z + 1.75);
   group.add(gauge);
 
-  // ---- glass panes, each with its own condensation canvas ----
+  // ---- glass panes, each with its own condensation canvas (hidden with the frame) ----
+  const glass = new THREE.Group();
+  glass.visible = false;
+  group.add(glass);
   const panes = [];
   const pane = (w, h, x, y, z, ry, rx = 0, name) => {
     const cv = document.createElement('canvas');
@@ -221,7 +227,7 @@ export function createCase(scene, renderer, shared) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glassMaterial(env, tex, U));
     m.position.set(x, y, z); m.rotation.set(rx, ry, 0);
     m.renderOrder = 20;
-    group.add(m);
+    glass.add(m);
     const p = { name, mesh: m, canvas: cv, ctx, tex, w, h };
     panes.push(p);
     return p;
@@ -234,7 +240,9 @@ export function createCase(scene, renderer, shared) {
   pane(2 * X, 2 * Z, 0, TOP, 0, 0, -Math.PI / 2, 'top');
 
   return {
-    group, panes, env, gauge,
+    group, panes, env, gauge, frame, glass,
+    /** Show or hide the brass frame and the glass. */
+    setOpen(open) { frame.visible = glass.visible = !open; },
     /** Point the gauge's needles: temperature °C (-20..40) and humidity 0..1. */
     setGauge(temp, hum) {
       const t = THREE.MathUtils.clamp((temp + 20) / 60, 0, 1);

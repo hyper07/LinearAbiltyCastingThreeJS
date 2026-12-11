@@ -8,6 +8,7 @@
 // season — green, blossom pink, autumn copper, bare.
 
 import * as THREE from 'three';
+import { AIR_GLSL } from './air.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NOISE_GLSL, rng, noise2 } from './noise.js';
 import { MAP, CABIN, LAKE, ISLE, POND, BRIDGE, CAVE, heightAt, waterAt, rockiness, pathDist, polyDist, RIVER } from './world.js';
@@ -16,18 +17,29 @@ import { ROCK_GLSL, BUMP_GLSL } from './terrain.js';
 // world-space wind displacement; k is how much this vertex bends (0 root → 1 tip)
 export const WIND_GLSL = /* glsl */ `
 uniform float uTime, uWindStr; uniform vec2 uWind;
+${AIR_GLSL}
+// how far a point bends: the ambient breeze with travelling gusts and flutter,
+// plus the local air of the wind tool, plus a shiver where a plant was shaken
 vec3 wgWind(vec3 wp, float k) {
   float gust = 0.5 + 0.5 * sin(dot(wp.xz, uWind) * 0.42 - uTime * 2.1);
   float fl = sin(uTime * 3.7 + wp.x * 1.3 + wp.z * 0.7) * 0.5 + sin(uTime * 5.9 + wp.z * 1.7) * 0.3;
   float s = uWindStr * (0.35 + gust * 0.95) + 0.05;
-  return vec3(uWind.x, 0.0, uWind.y) * s * k + vec3(fl, 0.0, fl * 0.6) * 0.05 * k * (0.35 + uWindStr);
+  vec3 d = vec3(uWind.x, 0.0, uWind.y) * s * k + vec3(fl, 0.0, fl * 0.6) * 0.05 * k * (0.35 + uWindStr);
+  vec4 air = wgAir(wp.xz);
+  float sp = min(air.w, 30.0);
+  d += vec3(air.x, 0.0, air.y) * 0.05 * k;
+  float fl2 = sin(uTime * 9.0 + wp.x * 2.1 + wp.y * 1.7) * 0.6 + sin(uTime * 13.0 + wp.z * 2.3) * 0.4;
+  d += vec3(fl2, 0.0, fl2 * 0.7) * 0.012 * k * sp;
+  float ph = uTime * 15.0 + wp.x * 0.7 + wp.z * 1.1;
+  d += vec3(sin(ph), 0.0, cos(ph * 1.13)) * air.z * 0.24 * k;
+  return d;
 }`;
 
 /** Bend an instanced material with the wind: `bend` is a GLSL expression for k. */
 function windy(mat, U, bend, amount = 1, extra = {}) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uTime: U.time, uWind: U.wind, uWindStr: U.windStr, uSnow: U.snow, ...extra.uniforms });
+    Object.assign(sh.uniforms, { uTime: U.time, uWind: U.wind, uWindStr: U.windStr, uSnow: U.snow, uAir: U.air, uAirBox: U.airBox, ...extra.uniforms });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${WIND_GLSL}\nuniform float uSnow;\n${extra.vpars || ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>

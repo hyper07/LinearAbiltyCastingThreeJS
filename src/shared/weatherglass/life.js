@@ -245,7 +245,7 @@ export function createLife(scene, shared, deps) {
   })();
   const reedMat = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide });
   reedMat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uTime: U.time, uWind: U.wind, uWindStr: U.windStr, uDry: U.dry, uSnow: U.snow });
+    Object.assign(sh.uniforms, { uTime: U.time, uWind: U.wind, uWindStr: U.windStr, uDry: U.dry, uSnow: U.snow, uAir: U.air, uAirBox: U.airBox });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${WIND_GLSL}\nattribute float aHead; varying float vHead; varying float vRY;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vHead = aHead; vRY = position.y;
@@ -284,7 +284,7 @@ export function createLife(scene, shared, deps) {
 
   let t = 0;
   return {
-    group, animals, ready, scare,
+    group, animals, ready, scare, dropLeaf,
     credits: 'Deer, bears, fox, rabbits, ducks and owl: polyfork (polyfork.dev), CC BY 4.0',
     update(dt, cs, st) {
       t += dt;
@@ -447,8 +447,9 @@ export function createLife(scene, shared, deps) {
       const wind = U.wind.value, ws = U.windStr.value;
       leaves.forEach((l, i) => {
         if (!l.landed) {
-          l.vel.x += (wind.x * ws * 2 - l.vel.x) * dt * 0.8 + Math.sin(t * 3 + i) * dt * 0.6;
-          l.vel.z += (wind.y * ws * 2 - l.vel.z) * dt * 0.8 + Math.cos(t * 2.6 + i) * dt * 0.6;
+          const a = deps.air ? deps.air.sample(l.pos.x, l.pos.z) : { x: 0, z: 0 };
+          l.vel.x += (wind.x * ws * 2 + a.x * 0.8 - l.vel.x) * dt * 0.8 + Math.sin(t * 3 + i) * dt * 0.6;
+          l.vel.z += (wind.y * ws * 2 + a.z * 0.8 - l.vel.z) * dt * 0.8 + Math.cos(t * 2.6 + i) * dt * 0.6;
           l.vel.y = -0.45 + Math.sin(t * 4 + i) * 0.2;
           l.pos.addScaledVector(l.vel, dt);
           l.rot.x += l.spin * dt; l.rot.z += l.spin * 0.7 * dt;

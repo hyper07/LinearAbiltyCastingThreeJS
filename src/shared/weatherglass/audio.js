@@ -82,6 +82,22 @@ export function createWeatherAudio() {
         o.start(ctx.currentTime + w); o.stop(ctx.currentTime + w + 0.75);
       }
     },
+    /** Leaves and needles brushed: a short band of filtered noise with a few crackles. */
+    rustle(v = 1) {
+      if (!ctx || muted) return;
+      const now = ctx.currentTime, dur = 0.25 + v * 0.45;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer(dur + 0.05);
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600 + Math.random() * 1800; bp.Q.value = 0.8;
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.05 + v * 0.09, now + 0.04);
+      for (let i = 1; i < 5; i++) g.gain.linearRampToValueAtTime((0.02 + Math.random() * 0.08) * v, now + dur * i / 5);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      src.connect(bp).connect(hp).connect(g).connect(master);
+      src.start(now); src.stop(now + dur + 0.05);
+    },
     click() {
       if (!ctx) return;
       const o = ctx.createOscillator(), g = ctx.createGain();
