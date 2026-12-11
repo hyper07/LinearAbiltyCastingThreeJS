@@ -133,7 +133,7 @@ export function createClouds(scene, shared, climate, hooks) {
     if (c.vol) { c.vol.visible = false; volPool.push(c.vol); c.vol = null; }
   }
 
-  const radiusOf = (c) => c.size * K * 0.95 * c.scale;
+  const radiusOf = (c) => c.size * K * 0.95 * c.scale * (1 + 0.4 * (c.hold || 0));   // a held cloud spreads, and rains wider
   const dummy = new THREE.Object3D();
 
   function strike(c, camera) {
@@ -181,6 +181,8 @@ export function createClouds(scene, shared, climate, hooks) {
       let cover = 0, stormSum = 0, rainSum = 0, snowSum = 0;
       for (const c of [...clouds]) {
         c.age += dt;
+        // how much it is spread out by the hand: eases in while held, slowly back after
+        c.hold = (c.hold || 0) + ((c.grabbed ? 1 : 0) - (c.hold || 0)) * Math.min(1, dt * (c.grabbed ? 1.2 : 0.2));
         const r = radiusOf(c);
         // grow in from nothing, shrink out when dissolving
         c.scale = c.dissolving ? Math.max(0, c.scale - dt * 0.6) : Math.min(1, c.scale + dt * 0.8);
@@ -272,11 +274,19 @@ export function createClouds(scene, shared, climate, hooks) {
       let n = 0;
       for (const c of clouds) {
         const r = c.size * K * c.scale;
-        const all = [...c.puffs];
-        // storm towers and the anvil under the lid
-        if (c.storm > 0.05) {
-          for (let k = 0; k < 4; k++) all.push({ x: (k - 1.5) * 0.35, y: 0.6 + k % 2 * 0.3 + c.storm * 0.8, z: (k % 2 - 0.5) * 0.3, r: 0.55 * c.storm });
-          for (let k = 0; k < 3; k++) all.push({ x: (k - 1) * 0.9, y: 1.5 * c.storm + 0.6, z: 0, r: 0.6 * c.storm, flat: 1 });
+        // a cloud in the hand spreads out flat and wide — a low sheet over the land —
+        // rather than towering up
+        const hold = c.hold || 0, spread = 1 + 0.5 * hold, squash = 1 - 0.35 * hold;
+        const all = hold > 0.01 ? c.puffs.map((p) => ({ ...p, x: p.x * spread, y: p.y * squash, z: p.z * spread })) : [...c.puffs];
+        if (hold > 0.05) for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2 + 0.4;
+          all.push({ x: Math.cos(a) * (0.95 + 0.3 * hold) * 1.25, y: -0.05 + (k % 2) * 0.08, z: Math.sin(a) * (0.95 + 0.3 * hold) * 0.85, r: 0.5 * hold });
+        }
+        // storm towers and the anvil under the lid (not while it is held)
+        const tower = c.storm * (1 - hold);
+        if (tower > 0.05) {
+          for (let k = 0; k < 4; k++) all.push({ x: (k - 1.5) * 0.35, y: 0.6 + k % 2 * 0.3 + tower * 0.8, z: (k % 2 - 0.5) * 0.3, r: 0.55 * tower });
+          for (let k = 0; k < 3; k++) all.push({ x: (k - 1) * 0.9, y: 1.5 * tower + 0.6, z: 0, r: 0.6 * tower, flat: 1 });
         }
         const vol = c.vol;
         let vn = 0;
