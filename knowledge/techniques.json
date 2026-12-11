@@ -2453,6 +2453,69 @@
    ],
    "from": "apartment-study",
    "path": "vendor/apartment/NOTICE.md"
+  },
+  {
+   "id": "tech.threejs-objects-effects",
+   "kind": "technique",
+   "title": "Three.js examples: 3D objects and effects",
+   "summary": "Geometry kit (shapes, extrude, CSG, terrain, text), InstancedMesh vs merge vs LOD, clipping planes with stencil caps for cut-aways, DecalGeometry for surface marks, Line2 fat lines, animation blending, physics (ammo/rapier), raymarched volumes. §2, §8.",
+   "tags": ["threejs", "examples", "objects", "geometry", "instancing", "lod", "clipping", "stencil", "decal", "lines", "physics", "volumes", "csg", "terrain"],
+   "from": "threejs-examples-study",
+   "path": "knowledge/threejs-examples-study.md"
+  },
+  {
+   "id": "tech.threejs-lighting",
+   "kind": "technique",
+   "title": "Three.js examples: lighting effects and shadows",
+   "summary": "Physical lights in lux with decay 2, RectAreaLight soft interiors, spotlight penumbra, hemisphere fill, LightProbe SH for GI bounce, IES profiles, clustered lights; shadow family: PCF, PCSS soft penumbra, VSM, CSM cascades for outdoor, contact shadows, point-light cubes. §3.",
+   "tags": ["threejs", "examples", "lighting", "shadow", "pcss", "csm", "vsm", "rectarealight", "lightprobe", "gi", "ies", "clustered", "lux", "physical"],
+   "from": "threejs-examples-study",
+   "path": "knowledge/threejs-examples-study.md"
+  },
+  {
+   "id": "tech.threejs-realistic-rendering",
+   "kind": "technique",
+   "title": "Three.js examples: realistic rendering — IBL, tone mapping, post",
+   "summary": "HDR/EXR environment maps through PMREMGenerator as scene.environment (incl. fromScene for skies), the six tone mappings and when to pick each (ACES filmic, AgX saturated, Neutral UI), selective bloom recipe (bloom layer + HalfFloat target + additive composite), GTAO/SSAO, SSR, DOF, SMAA/TAA/TRAA, 3DLUT grading, godrays, logarithmic depth for huge scenes. §4.",
+   "tags": ["threejs", "examples", "realistic", "rendering", "ibl", "hdri", "pmrem", "environment", "tonemapping", "aces", "agx", "bloom", "selective", "gtao", "ssr", "dof", "postprocessing", "lut"],
+   "from": "threejs-examples-study",
+   "path": "knowledge/threejs-examples-study.md"
+  },
+  {
+   "id": "tech.threejs-textures",
+   "kind": "technique",
+   "title": "Three.js examples: textures, channels and formats",
+   "summary": "PBR channel maps (normal/roughness/metalness/ao/emissive, channel packing), sRGB vs linear colour spaces, anisotropic filtering for glancing ground, Nearest vs Linear (pixel art), mipmaps and partial updates, KTX2/Basis + DDS compression, HDR/EXR/UltraHDR loaders, canvas/video/3D/array textures, RepeatWrapping tiling. §5.",
+   "tags": ["threejs", "examples", "textures", "maps", "normalmap", "colorspace", "srgb", "anisotropy", "mipmap", "ktx2", "basis", "hdr", "exr", "filtering", "tiling"],
+   "from": "threejs-examples-study",
+   "path": "knowledge/threejs-examples-study.md"
+  },
+  {
+   "id": "tech.threejs-materials",
+   "kind": "technique",
+   "title": "Three.js examples: materials — the MeshPhysicalMaterial kit",
+   "summary": "Surface-by-surface parameter table: transmission glass (ior/thickness/attenuation/dispersion), car paint clearcoat, chrome, sheen fabric/plush, iridescence, anisotropy brushed metal, subsurface scattering, toon gradient maps, matcap, alphaHash cut-outs, blending pitfalls, onBeforeCompile and TSL node materials, glTF KHR extension loaders. The car example is the realistic-render checklist. §6.",
+   "tags": ["threejs", "examples", "materials", "physical", "transmission", "clearcoat", "sheen", "iridescence", "anisotropy", "dispersion", "sss", "toon", "matcap", "alphahash", "car", "glass"],
+   "from": "threejs-examples-study",
+   "path": "knowledge/threejs-examples-study.md"
+  },
+  {
+   "id": "tech.threejs-refraction-water",
+   "kind": "technique",
+   "title": "Three.js examples: refraction and water",
+   "summary": "Three refraction routes: physical transmission for glass objects, cube-map refractionRatio for cheap marbles, Refactor/dudv-map or TSL screen-space for flowing planes; Water and Water2Mesh addons (scrolling normal maps + sunDirection + PMREM env), Sky addon, ocean bloom glint with exposure 0.1, GPGPU waves, caustics, Reflector mirrors. §7.",
+   "tags": ["threejs", "examples", "refraction", "water", "ocean", "transmission", "ior", "refractor", "dudv", "water2mesh", "caustics", "mirror", "sky", "glass"],
+   "from": "threejs-examples-study",
+   "path": "knowledge/threejs-examples-study.md"
+  },
+  {
+   "id": "tech.threejs-examples-site",
+   "kind": "technique",
+   "title": "How to use threejs.org/examples",
+   "summary": "The examples site is generated from files.json + tags.json; each example is one .html with an inline module script and importmap, screenshot at examples/screenshots/<name>.jpg; webgl_* vs webgpu_* twins; search by material/effect name, read the study sections for the decision, open the example only for the snippet. §1.",
+   "tags": ["threejs", "examples", "site", "files.json", "tags", "screenshots", "workflow", "reference"],
+   "from": "threejs-examples-study",
+   "path": "knowledge/threejs-examples-study.md"
   }
  ]
 }

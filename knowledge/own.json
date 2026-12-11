@@ -1,873 +1,917 @@
 {
- "records": [
-  {
-   "id": "own.pixel.art",
-   "kind": "module",
-   "title": "Pixel-art kit: ramps, auto-shaded sprites, dither, pixel-perfect canvas",
-   "summary": "shadeSprite(rows, ramps) lights and outlines a letter-map sprite (top-left light, selective outline, white hit-flash copy; scale 2 for twice the detail, scale 4 for four times: round corners and smooth nine-shade light); ramp(base) makes a hue-shifted 5-shade ramp; RAMPS ready-made; dither/bayer; pixelCanvas(screen) low-res layer at whole-number zoom; paintGround; pixelEllipse; hardAlpha.",
-   "tags": [
-    "pixel",
-    "sprite",
-    "ramp",
-    "palette",
-    "dither",
-    "bayer",
-    "outline",
-    "canvas",
-    "2d",
-    "shading"
-   ],
-   "path": "src/pixel/art.js"
-  },
-  {
-   "id": "own.pixel.fx",
-   "kind": "module",
-   "title": "Pixel effect player: any of 244 effects on a canvas or a three.js texture",
-   "summary": "playFx(id, {palette, seed, flip, angle}) loads one effect on demand and returns a player: update(dt), canvas, origin, size, done, stop(), texture(THREE). Find ids with `npm run kb -- <words>` (kind pixel-effect).",
-   "tags": [
-    "pixel",
-    "vfx",
-    "effect",
-    "particles",
-    "canvas",
-    "three",
-    "sprite",
-    "texture"
-   ],
-   "path": "src/pixel/fx.js"
-  },
-  {
-   "id": "own.sprites.bake",
-   "kind": "module",
-   "title": "Sprite baker: 3D models rendered once into 2D sprite sheets",
-   "summary": "SpriteBaker renders skinned models (soldier ranks, skeletons, robot) from a three-quarter camera into sheets — 5 directions (mirrored for 8), idle/run/walk/attack frames — plus still objects; then the 3D is let go. The classic pre-rendered sprite look at 2D cost.",
-   "tags": [
-    "sprite",
-    "sheet",
-    "bake",
-    "pre-rendered",
-    "2d",
-    "isometric",
-    "animation",
-    "three"
-   ],
-   "path": "src/squad/purge/sprites.js"
-  },
-  {
-   "id": "own.flat.real",
-   "kind": "module",
-   "title": "Realistic 2D land: photo-textured bands, cliffs, blight, depth-sorted sprites",
-   "summary": "paintLand paints a whole map once (texture bands blended on noise masks, piled-boulder cliffs, walls, scattered props); drawWorld draws shadows then everything back to front; remains() leaves bones and rubble on the land.",
-   "tags": [
-    "2d",
-    "terrain",
-    "canvas",
-    "y-sort",
-    "shadow",
-    "texture",
-    "painted",
-    "rts"
-   ],
-   "path": "src/squad/purge/flatReal.js"
-  },
-  {
-   "id": "own.audio.synth",
-   "kind": "module",
-   "title": "Synthesized game sound and adaptive music (Web Audio)",
-   "summary": "PurgeAudio: effects built from shaped noise and tones (shots, blasts, horn, bell, coins, frost) through a compressor and a short reverb; a step-sequenced score (chords, bass, melody, kick/snare/hats, arpeggio) with calm and battle beds that cross-fade on a fight level; music and sound switches.",
-   "tags": [
-    "audio",
-    "sound",
-    "music",
-    "synth",
-    "web audio",
-    "adaptive",
-    "sequencer"
-   ],
-   "path": "src/squad/purge/audio.js"
-  },
-  {
-   "id": "own.sim.rts",
-   "kind": "module",
-   "title": "Headless RTS-style simulation with rooms",
-   "summary": "Purge: fixed-step sim with spatial hash, grid A* with corner cutting, group move formations, guard camps that wake and leash, spawners, waves, bunkers, upgrades, bots; snapshot() small enough to send 10×/s; host-run rooms via MobaLink + Mirror interpolation.",
-   "tags": [
-    "rts",
-    "simulation",
-    "pathfinding",
-    "a*",
-    "netcode",
-    "snapshot",
-    "ai",
-    "waves",
-    "co-op"
-   ],
-   "path": "src/squad/purge/sim.js"
-  },
-  {
-   "id": "own.overlay",
-   "kind": "module",
-   "title": "Shared HUD overlay for 2D and 3D views",
-   "summary": "drawOverlay/pickAt/boxedIn work with any view exposing toScreen(x,y,z): health bars, names, popups, box-select, picking — so a game can have a 2D and a 3D view of one simulation.",
-   "tags": [
-    "hud",
-    "overlay",
-    "health bar",
-    "selection",
-    "picking",
-    "view"
-   ],
-   "path": "src/squad/purge/overlay.js"
-  },
-  {
-   "id": "own.covers",
-   "kind": "tool",
-   "title": "Cover-shot script: real screenshots of every game",
-   "summary": "scripts/covers.mjs opens each game in a browser, stages a good moment, hides HUD and saves an 800×450 JPEG to public/covers.",
-   "tags": [
-    "screenshot",
-    "cover",
-    "thumbnail",
-    "playwright"
-   ],
-   "path": "scripts/covers.mjs"
-  },
-  {
-   "id": "own.library",
-   "kind": "module",
-   "title": "Asset catalog: query models and materials by theme and kind",
-   "summary": "Catalog.query/pick over library/catalog.json (KayKit, Poly Haven, ambientCG, extras), with categories and themes; everything that places a model goes through it.",
-   "tags": [
-    "assets",
-    "catalog",
-    "models",
-    "materials",
-    "library"
-   ],
-   "path": "src/library/Catalog.js"
-  },
-  {
-   "id": "own.city.course",
-   "kind": "module",
-   "title": "Race courses planned on a real road graph",
-   "summary": "buildGraph + planCourse/planRun: Dijkstra with a heap over OSM roads, used-edge penalty, spur and hairpin cutting; deterministic so every player plans the same course.",
-   "tags": [
-    "roads",
-    "graph",
-    "dijkstra",
-    "course",
-    "racing",
-    "osm"
-   ],
-   "path": "games/g_cv2yrhrpv2/course.js"
-  },
-  {
-   "id": "own.people.retarget",
-   "kind": "module",
-   "title": "Animation retargeting bone by bone",
-   "summary": "Borrow one rig's idle/walk/run for another skeleton: each bone's turn from rest copied across in each skeleton's own frame.",
-   "tags": [
-    "animation",
-    "retarget",
-    "skeleton",
-    "mixamo",
-    "character"
-   ],
-   "path": "games/g_cv2yrhrpv2/people.js"
-  },
-  {
-   "id": "rule.pixel.grid",
-   "kind": "pixel-rule",
-   "title": "Pixel-perfect rendering: draw small, zoom by a whole number",
-   "summary": "Paint the world on a low-resolution canvas (K=2 detail pixels a world unit) and copy it up at an integer zoom with imageSmoothingEnabled=false. Never 2.5×: uneven scaling makes some pixels wider — the commonest reason pixel games look cheap. Round every draw position and the camera (after shake) to whole pixels.",
-   "tags": [
-    "pixel",
-    "pixel art",
-    "pixel-perfect",
-    "zoom",
-    "integer scaling",
-    "canvas",
-    "camera",
-    "shimmer"
-   ],
-   "path": "knowledge/pixel-art-guide.md"
-  },
-  {
-   "id": "rule.pixel.ramps",
-   "kind": "pixel-rule",
-   "title": "Colour ramps with hue shifting",
-   "summary": "Each material gets 5 shades, deep shadow to highlight; shadows shift towards blue-violet and highlights towards yellow instead of only darker/lighter. A palette of 24–40 colours in ramps of 4–5.",
-   "tags": [
-    "pixel",
-    "pixel art",
-    "palette",
-    "ramp",
-    "hue shift",
-    "colour",
-    "shading"
-   ],
-   "path": "knowledge/pixel-art-guide.md"
-  },
-  {
-   "id": "rule.pixel.light",
-   "kind": "pixel-rule",
-   "title": "One light source, top-left, everywhere",
-   "summary": "Top and left edges take lighter shades, bottom and right darker, on every sprite, tree and rock. The lower part of a shape is a shade darker.",
-   "tags": [
-    "pixel",
-    "pixel art",
-    "lighting",
-    "shading",
-    "consistency"
-   ],
-   "path": "knowledge/pixel-art-guide.md"
-  },
-  {
-   "id": "rule.pixel.outline",
-   "kind": "pixel-rule",
-   "title": "Selective outlines, not black",
-   "summary": "Each outline pixel is the darkest shade of the colour it touches mixed towards a deep ink; top edges get a lighter outline than bottom edges, which reads as rim light.",
-   "tags": [
-    "pixel",
-    "pixel art",
-    "outline",
-    "ink",
-    "rim light",
-    "sprite"
-   ],
-   "path": "knowledge/pixel-art-guide.md"
-  },
-  {
-   "id": "rule.pixel.dither",
-   "kind": "pixel-rule",
-   "title": "Dithering only on big shapes",
-   "summary": "A 4×4 Bayer pattern blends two shades without a new colour: add the Bayer value before choosing the shade. Use on grass, shadows and large shapes — never on small sprites, where it reads as noise.",
-   "tags": [
-    "pixel",
-    "pixel art",
-    "dither",
-    "bayer",
-    "gradient",
-    "terrain"
-   ],
-   "path": "knowledge/pixel-art-guide.md"
-  },
-  {
-   "id": "rule.pixel.silhouette",
-   "kind": "pixel-rule",
-   "title": "Silhouette first",
-   "summary": "Block the character in one flat colour: if it reads as a dark shape it reads in the game. Big heads, hats and eyes; a 1-pixel white glint in each eye. Judge at real size and speed, never zoomed in.",
-   "tags": [
-    "pixel",
-    "pixel art",
-    "silhouette",
-    "character",
-    "readability",
-    "design"
-   ],
-   "path": "knowledge/pixel-art-guide.md"
-  },
-  {
-   "id": "rule.pixel.text",
-   "kind": "pixel-rule",
-   "title": "Keep text out of the pixel layer",
-   "summary": "Damage numbers, labels and the HUD are drawn at full resolution on top (or in the DOM), so they stay sharp at any zoom.",
-   "tags": [
-    "pixel",
-    "pixel art",
-    "text",
-    "hud",
-    "ui",
-    "resolution"
-   ],
-   "path": "knowledge/pixel-art-guide.md"
-  },
-  {
-   "id": "rule.pixel.bake",
-   "kind": "pixel-rule",
-   "title": "Paint the ground once",
-   "summary": "Paint terrain, decorations, contact shadows under trees and sun patches into one big offscreen canvas at load; copy from it each frame. Painting is slow, copying is free.",
-   "tags": [
-    "pixel",
-    "pixel art",
-    "terrain",
-    "baking",
-    "offscreen",
-    "performance",
-    "ground"
-   ],
-   "path": "knowledge/pixel-art-guide.md"
-  },
-  {
-   "id": "rule.pixel.ysort",
-   "kind": "pixel-rule",
-   "title": "Y-sorting and a shadow pass",
-   "summary": "Everything that stands (trees, enemies, the player) goes in one list sorted by foot position each frame; draw all shadows first, then sprites in order, so you can walk behind a tree.",
-   "tags": [
-    "pixel",
-    "pixel art",
-    "y-sort",
-    "depth",
-    "shadow",
-    "draw order"
-   ],
-   "path": "knowledge/pixel-art-guide.md"
-  },
-  {
-   "id": "rule.pixel.feedback",
-   "kind": "pixel-rule",
-   "title": "Every action answers: flash, number, shake, particles",
-   "summary": "A hit gets a sound, a white flash (a pre-made pure-white copy of the sprite for 0.1 s), a damage number and knockback; big actions get screen shake (decaying fast) and particles; small ones get neither.",
-   "tags": [
-    "pixel",
-    "pixel art",
-    "juice",
-    "feedback",
-    "hit flash",
-    "screen shake",
-    "knockback",
-    "damage numbers",
-    "polish"
-   ],
-   "path": "knowledge/pixel-art-guide.md"
-  },
-  {
-   "id": "rule.pixel.additive",
-   "kind": "pixel-rule",
-   "title": "Additive blending for light, normal for matter",
-   "summary": "Fire, glows and flashes use globalCompositeOperation='lighter' so overlaps add to white-hot cores; smoke, dirt and debris use normal blending. Fire colour follows a particle's age: white-hot to deep red.",
-   "tags": [
-    "pixel",
-    "pixel art",
-    "additive",
-    "glow",
-    "fire",
-    "particles",
-    "blending"
-   ],
-   "path": "knowledge/pixel-art-guide.md"
-  },
-  {
-   "id": "rule.pixel.cast",
-   "kind": "pixel-rule",
-   "title": "Cast time sells power",
-   "summary": "A 0.45 s wind-up with a growing magic circle and the caster slowed makes the explosion feel earned. Area hits on a ground seen at an angle are ellipses: divide the vertical distance by ~0.6.",
-   "tags": [
-    "pixel",
-    "pixel art",
-    "skills",
-    "cast",
-    "telegraph",
-    "area",
-    "ellipse",
-    "game feel"
-   ],
-   "path": "knowledge/pixel-art-guide.md"
-  },
-  {
-   "id": "rule.pixel.grade",
-   "kind": "pixel-rule",
-   "title": "Colour grade and vignette last",
-   "summary": "Three final passes set the mood: a soft-light warm fill over the pixel layer, a slow breathing sunbeam gradient in screen mode, and a radial vignette.",
-   "tags": [
-    "pixel",
-    "pixel art",
-    "colour grade",
-    "vignette",
-    "post",
-    "mood"
-   ],
-   "path": "knowledge/pixel-art-guide.md"
-  },
-  {
-   "id": "rule.pixel.effects",
-   "kind": "pixel-rule",
-   "title": "Rules for a good pixel effect",
-   "summary": "Lines and light, not fills; hard ramp steps in colour, softness only in light and smoke; fast in, slow out with a 1–2 frame white hero frame; vary every particle; light from one side; let one-shots shrink or dither out; loops seamless; seeded, never Math.random; under 2 ms a frame.",
-   "tags": [
-    "pixel",
-    "pixel art",
-    "vfx",
-    "effect",
-    "timing",
-    "easing",
-    "particles",
-    "authoring"
-   ],
-   "path": "knowledge/pixel-art-guide.md"
-  },
-  {
-   "id": "own.pixel.post",
-   "kind": "module",
-   "title": "Pixel-art pass for 3D scenes (general palette, transparent, detail 1–4)",
-   "summary": "pixelPass(renderer, { detail: 4 }) draws any three.js scene as pixel art: inked edges, ordered dither, snapped to a 64-colour palette built from our ramps; see-through background; detail 1 chunky … 4 fine.",
-   "tags": [
-    "pixel",
-    "3d",
-    "shader",
-    "post",
-    "palette",
-    "dither",
-    "outline",
-    "toon",
-    "render",
-    "pass"
-   ],
-   "path": "src/pixel/post.js"
-  },
-  {
-   "id": "own.channels",
-   "kind": "module",
-   "title": "Channels: a maker's space, playlists, play time, badges, mistake reports",
-   "summary": "server/channelStore.js (channels, playlists, play_progress, mistake_reports; public/private with a private-link key; BADGES from stats) and src/ui/ChannelPage.js (video-channel layout: banner, tabs, shelves, play-through view). createPlayTracker counts real play time.",
-   "tags": [
-    "channel",
-    "playlist",
-    "course",
-    "chapters",
-    "achievements",
-    "badges",
-    "progress",
-    "duration",
-    "private",
-    "share",
-    "report",
-    "profile"
-   ],
-   "path": "server/channelStore.js"
-  },
-  {
-   "id": "own.library.characters",
-   "kind": "module",
-   "title": "Rigged characters: meshopt loader, shared-rig clips, retargeting, VRM expressions",
-   "summary": "characterLoader() reads meshopt GLBs (Mesh2Motion); rigClips(loader, catalog, model, names) loads clips that ship as separate files on a shared rig; segmentClips(clip, model.segments) cuts Gobkit's one baked track into idle/walk/attack/dead; retargetClip(target, source, clip, BONE_MAPS.mixamo|kaykit) bakes any of Mesh2Motion's 234 CC0 human clips onto Mixamo, VRM or KayKit bodies (handles A-pose vs T-pose); vrmExpressions/setExpression drive VRM blink and mouth shapes. Guide: knowledge/assets-guide.md.",
-   "tags": [
-    "character",
-    "creature",
-    "rigged",
-    "animation",
-    "retarget",
-    "mixamo",
-    "vrm",
-    "skeleton",
-    "gltf",
-    "meshopt",
-    "clips",
-    "avatar",
-    "mesh2motion",
-    "kaykit"
-   ],
-   "path": "src/library/characters.js"
-  },
-  {
-   "id": "own.guide.assets",
-   "kind": "guide",
-   "title": "Assets guide: best ready characters and creatures, how to load and animate them, how to generate new ones",
-   "summary": "What the library holds (rigged humans, animals, beasts, mounts, cute creatures, VRM avatars, HDRIs), the best pick per use, loading with GLTFLoader + meshopt, AnimationMixer, SkeletonUtils.clone and retargeting, packs to drop in by hand, and generation options (Meshy/Tripo, TRELLIS.2 on Mac, SDF sculpting).",
-   "tags": [
-    "asset",
-    "model",
-    "character",
-    "creature",
-    "avatar",
-    "animal",
-    "generate",
-    "ai",
-    "meshy",
-    "tripo",
-    "trellis",
-    "sdf",
-    "guide"
-   ],
-   "path": "knowledge/assets-guide.md"
-  },
-  {
-   "id": "own.music.player",
-   "kind": "module",
-   "title": "Shared background music: mood crossfades, seamless loops, stingers, credit toast",
-   "summary": "music.play(idOrTag), music.setMood('calm'|'tense'|'battle'|'boss') with equal-power crossfades (1.5 s into battle, 3 s out; calm/tense pairs start in step with the bar), music.stinger(id) ducking the bed, sample-accurate loops from the manifest's loop points, lazy decode with an LRU cache (and <audio> streaming fallback), autoplay unlock on the first gesture, pause in hidden tabs, saved volume/mute, linkMute(() => sound.muted) to follow a game's own toggle, a '♪ title · Music: ACE-Step 1.5 (MIT)' toast the first time each track plays, credit() and musicCredits(ids) for Credits panels. Tracks: public/audio/bgm (battle, boss, meadow, night forest, village, lantern valley, jungle explore/hunt, frozen fortress, playful kids, synthwave city night, title, and victory/defeat/level-up/discovery stingers). Guide: docs/music.md.",
-   "tags": [
-    "music",
-    "bgm",
-    "audio",
-    "soundtrack",
-    "loop",
-    "crossfade",
-    "mood",
-    "battle",
-    "boss",
-    "calm",
-    "ambient",
-    "stinger",
-    "jingle",
-    "fanfare",
-    "webaudio",
-    "credits",
-    "sound"
-   ],
-   "path": "src/shared/music.js"
-  },
-  {
-   "id": "own.music.generator",
-   "kind": "guide",
-   "title": "Making more music: ACE-Step 1.5 on this Mac (free, MIT), looped and mastered",
-   "summary": "npm run music:setup installs ACE-Step 1.5 (MIT code and weights, ungated) into library/tools/ace-step with a uv venv from its lockfile and the 4B XL SFT model; npm run music:gen -- --prompt '…' --seconds 150 --out x.ogg makes takes, judges them (clipping, flat tops, drop-outs, tempo and key vs. the prompt), finds bar-aligned loop points, crossfades the seam, masters to -16 LUFS and writes Ogg Vorbis; npm run music:soundtrack rebuilds public/audio/bgm from scripts/music/soundtrack.json; npm run music:preview to listen.",
-   "tags": [
-    "music",
-    "generate",
-    "ai",
-    "ace-step",
-    "bgm",
-    "soundtrack",
-    "loop",
-    "mastering",
-    "loudness",
-    "lufs",
-    "ogg",
-    "local",
-    "mac",
-    "guide"
-   ],
-   "path": "docs/music.md"
-  },
-  {
-   "id": "own.snowpuff.pipeline",
-   "kind": "module",
-   "title": "WebGPU render pipeline: one MRT scene pass, GTAO, emissive-only bloom, TRAA/SMAA/FXAA tiers, speed blur, grade (TSL)",
-   "summary": "Pipeline(renderer, scene, camera, TIERS.high|medium|low) on three r0.185 WebGPURenderer + RenderPipeline, verified in a browser: pass() with mrt({output, normal, velocity, emissive}) where normal/velocity/emissive are BLENDED targets (so transparent particles writing alpha 0 leave AO/TRAA alone), GTAO half-res faded out past ~35 m (depth too coarse far away), bloom(emissive) only, traa/smaa/fxaa by tier, a radial speed blur, renderOutput (Neutral) then saturation/split-tone/vignette grade via uniforms; makeRenderer() falls back to WebGL2 by itself (?webgl forces it).",
-   "tags": [
-    "webgpu",
-    "tsl",
-    "render",
-    "pipeline",
-    "gtao",
-    "ao",
-    "traa",
-    "smaa",
-    "bloom",
-    "emissive",
-    "mrt",
-    "postprocessing",
-    "quality",
-    "tiers",
-    "grade"
-   ],
-   "path": "src/snowpuff/render/pipeline.js"
-  },
-  {
-   "id": "own.snowpuff.plush",
-   "kind": "module",
-   "title": "TSL plush material and shell fur for sculpted toy characters (WebGPU)",
-   "summary": "plushMaterial({color}) MeshPhysicalNodeMaterial with sheen, fibre noise in colour/roughness, fresnel rim kept out of bloom (material mrtNode); furShells(skinnedMesh, {count, length, wind}) draws the same skinned body N times in ONE draw (mesh.count = N, instanceIndex = layer), pushed along the skinned normal, strands cut by cell noise on the REST position (attribute('position')) so they don't swim, thinning toward tips, root shells darker, combed by a wind uniform; fur only where the sculpt's tint says body colour. Also vinylMaterial (clearcoat) and knitMaterial.",
-   "tags": [
-    "plush",
-    "fur",
-    "shells",
-    "tsl",
-    "webgpu",
-    "toy",
-    "cute",
-    "character",
-    "sheen",
-    "material",
-    "kids"
-   ],
-   "path": "src/snowpuff/render/plush.js"
-  },
-  {
-   "id": "own.snowpuff.riders",
-   "kind": "module",
-   "title": "Sculpted plush animal riders (fox, bear, cat, frog, pig, penguin) with springs and squash",
-   "summary": "RiderModel(species, {fur}) sculpts a recipe with the Arcademia SDF sculptor into one skinned body, adds bead eyes lifted above the fur, a stitched mouth, accents (goggles, scarf chain, bobble hat, backpack) and a snowboard; pose(dt, state) leans into carves, crouches, squashes on landing, spins/flips/tumbles, breathes, and swings ears, tail, scarf and pompom on springs. Recipes are easy to add.",
-   "tags": [
-    "character",
-    "plush",
-    "cute",
-    "sculpt",
-    "sdf",
-    "fox",
-    "bear",
-    "cat",
-    "frog",
-    "snowboard",
-    "spring",
-    "squash",
-    "rig"
-   ],
-   "path": "src/snowpuff/render/riderModel.js"
-  },
-  {
-   "id": "own.snowpuff.snow",
-   "kind": "module",
-   "title": "Snow material and persistent board trails in course space (TSL, ping-pong render targets)",
-   "summary": "SnowTrails(renderer): two HalfFloat render targets over a window of the run in (lat, s) course space; each frame a QuadMesh copies the old map in scrolled as the window slides, fades it, and stamps every rider's board sweep (segment distance in a uniformArray loop) — no ortho camera; clear the targets first (garbage × 0 = NaN). snowMaterial({trails, sun, sunColor}): cool white, corduroy that fades before aliasing, groove normals from the map's gradient, macro/micro noise, roughness variation, sparkle glints to bloom. iceMaterial(). Terrain needs attributes course(s, lat, W) and side(rx, rz).",
-   "tags": [
-    "snow",
-    "trail",
-    "trails",
-    "ping-pong",
-    "render target",
-    "tsl",
-    "webgpu",
-    "material",
-    "sparkle",
-    "ice",
-    "terrain",
-    "snowboard",
-    "ski"
-   ],
-   "path": "src/snowpuff/render/snow.js"
-  },
-  {
-   "id": "own.snowpuff.course",
-   "kind": "module",
-   "title": "Spline downhill course generator: deterministic run, cross-section, features (pure)",
-   "summary": "buildCourse(mountainRecord) → a winding centre line every metre (straights and eased arcs: S-bends, banked boardercross berms, radius per mountain), groundAt(s, lat) cross-section (dish, berms, mountainside, rollers, banks, kickers), a racing line toward each turn's inside, and placed features: kickers on straight run-ups, barrier rows that always leave a gap, slalom gates, gift boxes on the line (risky ones over kickers), snowball piles, bell arches over landings, ice, ski lifts (towers kept off the run), arches. frameAt/toWorld/project/between helpers. Seeded, so online players share it without sending it.",
-   "tags": [
-    "course",
-    "track",
-    "spline",
-    "procedural",
-    "race",
-    "downhill",
-    "ski",
-    "snowboard",
-    "terrain",
-    "deterministic",
-    "seed",
-    "curves",
-    "berm",
-    "racing line"
-   ],
-   "path": "src/snowpuff/course.js"
-  },
-  {
-   "id": "own.snowpuff.speedkit",
-   "kind": "technique",
-   "title": "Speed-feel kit for a racer: near-edge props, motes, lines, FOV, shake, whooshes",
-   "summary": "What sells speed in Snowpuff: fence panels/posts at the edge, piste poles every 10 m, feather flags every ~40 m, arches and lift cables overhead with moving chairs, trees at the fence; spray scaled by carve×speed, camera-rushing snow motes stretched radially, 2D speed lines at the edges, radial blur only near top speed, FOV 60→78 smoothed, damped-spring chase cam with a hum of shake, wind gain ∝ speed², a panned whoosh per pole/gate/arch/lift passed (s crossing test). Camera: a critically damped spring that also matches the target's velocity (no lag growing with speed), look-ahead along the run, a slight bank into turns, kept clear of other riders.",
-   "tags": [
-    "speed",
-    "racing",
-    "camera",
-    "fov",
-    "shake",
-    "speed lines",
-    "motion blur",
-    "whoosh",
-    "audio",
-    "props",
-    "feel",
-    "juice"
-   ],
-   "path": "src/snowpuff/SnowpuffGame.js"
-  },
-  {
-   "id": "own.snowpuff.particles",
-   "kind": "module",
-   "title": "TSL billboard particle pools from instanced dynamic buffers (one draw per kind)",
-   "summary": "Effects(scene): powder (soft puffs), sparkle (additive, emissive → bloom), motes (stretched streaks), confetti; each a PlaneGeometry Mesh with mesh.count = live particles, positions/size/alpha/rotation/colour in instancedDynamicBufferAttribute, billboarded with the camera's right/up from cameraViewMatrix; writes alpha 0 to the normal/velocity MRT targets so GTAO/TRAA stay clean. Plus snowball meshes and fresnel shield bubbles.",
-   "tags": [
-    "particles",
-    "vfx",
-    "tsl",
-    "webgpu",
-    "billboard",
-    "instancing",
-    "spray",
-    "sparkle",
-    "confetti",
-    "powder"
-   ],
-   "path": "src/snowpuff/fx.js"
-  },
-  {
-   "id": "own.snowpuff.netrace",
-   "kind": "module",
-   "title": "Host-authoritative online race over the party relay: packed states, interpolation, relayed throws",
-   "summary": "OnlineRace wraps src/net/Session.js rooms (5-letter codes): lobby picks, host start with slots (humans + AI fill), ~15 Hz packed rider states (netproto.packState), InterpBuffer reading ~110 ms behind, throws relayed to all, the host decides hits and the final order; falls back cleanly when the server is unreachable.",
-   "tags": [
-    "multiplayer",
-    "online",
-    "network",
-    "netcode",
-    "interpolation",
-    "relay",
-    "race",
-    "host",
-    "websocket"
-   ],
-   "path": "src/snowpuff/net.js"
-  },
-  {
-   "id": "own.circuitlab.board-bridge",
-   "kind": "module",
-   "title": "Circuit Lab board bridge: microcontroller boards as chips in the circuit solver",
-   "summary": "Arduino Uno/Nano/Mega, ESP32 DevKit and Raspberry Pi Pico as one chip each in ohmlet’s MNA solver (apps/circuitlab). Every step a board reads its pins’ node voltages, runs its program for exactly that step of simulated time (Instant mode: Arduino C++ transpiled to generator JS with line highlight; Compiled mode: AVR-GCC WASM → HEX → avr8js with timers, ADC, USART, TWI), then drives outputs as {v: Vcc·fraction-high, rout ≈ 25 Ω}. Schmitt inputs, pull-ups, ADC, PWM/servo/tone waves with exact edges for fast parts (pinEdges/peers in the chip bridge), I²C at transaction level, 5 V-on-3.3 V and over-current damage with a reason. Parts: servo, LCD 16×2 I²C (PCF8574+HD44780), OLED SSD1306, NeoPixel, HC-SR04, DHT22, multimeter; lessons in src/lessons/presets.ts.",
-   "tags": [
-    "circuit",
-    "electronics",
-    "arduino",
-    "esp32",
-    "pico",
-    "avr8js",
-    "microcontroller",
-    "gpio",
-    "pwm",
-    "adc",
-    "i2c",
-    "simulation",
-    "mna",
-    "breadboard",
-    "servo",
-    "lcd",
-    "oled"
-   ],
-   "path": "apps/circuitlab/src/mcu/board-chip.ts"
-  },
-  {
-   "id": "own.snowpuff.items",
-   "kind": "module",
-   "title": "Kart-style items and rider play for a kids' racer (gift boxes, giant snowball, ice, shields, shoves, drafting)",
-   "summary": "Pure rules in src/snowpuff/race.js: rollGift(giftId, slot, place) deterministic and kinder to the back of the pack; two held slots (keys 1/2); useSlot → snowball / giant snowball (newGiant/rollGiant/giantHits/applyBowl: rolls down your lane, bowls riders over, jumpable) / shield / boost / dropIce (melts); separate() side-by-side shoves where the harder carver wins; draftFactor() slipstream; revenge targeting (lastHitBy). Physics: snowmen burst through, bell arches ring when jumped. Host confirms hits online; items relayed.",
-   "tags": [
-    "items",
-    "powerups",
-    "kart",
-    "racing",
-    "snowball",
-    "drafting",
-    "slipstream",
-    "bump",
-    "shove",
-    "gift",
-    "multiplayer",
-    "kids"
-   ],
-   "path": "src/snowpuff/race.js"
-  },
-  {
-   "id": "own.snowpuff.names",
-   "kind": "module",
-   "title": "Kid-safe player nicknames: clean, cap, filter, random cute names",
-   "summary": "cleanName(raw, fallback) keeps letters (any alphabet), digits, space - ' . only, caps at 12, and swaps anything on a small leetspeak-aware block list for a random cute name; randomName(); isClean(). Used for your own nickname and for every remote player's name on arrival.",
-   "tags": [
-    "names",
-    "nickname",
-    "filter",
-    "profanity",
-    "kids",
-    "safety",
-    "multiplayer"
-   ],
-   "path": "src/snowpuff/names.js"
-  },
-  {
-   "id": "own.snowpuff.poserig",
-   "kind": "module",
-   "title": "Procedural full-body snowboard animation: layered poses + per-joint springs (pure)",
-   "summary": "PoseRig(stance).update(dt, state) → joint values for head, chest, hips, arms, lean, hop, eyes and a hand-drag weight. Layers: 3/4 stance; turn chain led by the head from the raw input (no input lag), then shoulders, hips; toeside forward with the rear hand dragging in the snow, heelside sitting back with arms forward; up-and-over on edge changes; tuck, skid, air, landing, tumble, idle; a glance at a nearby rider or a gift. Critically and under-damped springs per joint for overlap and follow-through. Allocation-free, NaN-safe, regular/goofy mirroring.",
-   "tags": [
-    "animation",
-    "procedural",
-    "pose",
-    "spring",
-    "snowboard",
-    "character",
-    "rig",
-    "secondary motion",
-    "follow-through",
-    "cute"
-   ],
-   "path": "src/snowpuff/render/poseRig.js"
-  },
-  {
-   "id": "own.snowpuff.goggles",
-   "kind": "module",
-   "title": "Fitted goggles for sculpted plush heads: 18 original styles, picker chips, push-up, wobbly extras (TSL)",
-   "summary": "buildGoggles(id, fit) returns { group, setUp(k), update(dt,{jolt,yawRate}), flourish(), trick() } in head-bone space; fit = the head's ellipse at eye height measured from the SDF (RiderModel.measureFit). Ski goggles: curved lens shell with nose notch, mirror gradient + reflectView sky streak, tube frame, foam gasket, strap with a separate back radius; shaped pairs via ExtrudeGeometry rings; googly pupils / snorkel tube on springs, LED visor canvas text scrolled by a uniform, hypno TSL spiral. goggleRack() draws every pair once for warm-up. goggleList.js: pure ids, names, SVG chips, cleanGoggle / loadGoggles / saveGoggles (localStorage in try/catch), randomGoggle.",
-   "tags": [
-    "goggles",
-    "accessory",
-    "cosmetic",
-    "picker",
-    "character",
-    "plush",
-    "tsl",
-    "webgpu",
-    "customization",
-    "fit",
-    "snowpuff"
-   ],
-   "path": "src/snowpuff/render/goggles.js"
-  },
-  {
-   "id": "own.snowpuff.boards",
-   "kind": "module",
-   "title": "Cosmetic snowboards: 14 shaped decks with canvas-printed topsheets, animated extras and board trails",
-   "summary": "buildBoard(id, {trim, deck, art}) → { group, update(dt,{speed,carve,boost,air}), trick() } in board space (x = nose): deckGeometry (rounded, upturned tips, camber, pinch/bend options) with BoxGeometry face groups so the top gets a canvas print material and the base/edges plain vinyl; special shapes (pizza slice extrude + cheese drips, cloud puffs, sled slats + rope, fish tail, rocket fins + flame, dragon head with blinking eyes, neon rim uniform glow). boardRack() for warm-up; boardList.js is pure (ids, SVG chips, clean/load/save/random). Effects.boardTrail() adds rainbow/cheese/surf/flame/sprinkle/cloud/seed particles.",
-   "tags": [
-    "snowboard",
-    "board",
-    "cosmetic",
-    "picker",
-    "customization",
-    "canvas",
-    "texture",
-    "trail",
-    "particles",
-    "snowpuff"
-   ],
-   "path": "src/snowpuff/render/boards.js"
-  },
-  {
-   "id": "own.shared.motion",
-   "kind": "module",
-   "title": "Character motion: beat-synced procedural dance and emotes, retargeting onto plush/chibi rigs, clip baking and compression",
-   "summary": "dance.js (pure): beatClock, fitBeatOffset/detectOnsets, pop/bounce/step/wave curves, MOVES (bounce, chestPop, twoStep, armWave, point, bodyRoll, clap, roof, spin, hit; emotes hello, cheer, shrug, bow), routine(steps).sample(clock(t)), makeCombo(seed), mirrorPose, clampPlushPose, spring, secondary (ears/tail), applyPlushPose(rig, pose, {mask, weight}) on the plush rider bone names. retarget.js: aimRetarget (humanoid clip → one-bone limbs, PLUSH_FROM_UNREAL/MIXAMO/CMU_DAZ), bakePoseClip, compressClip, maskClip. clipTools.js (pure): reduceKeys, quantize, MASKS, splitRootMotion. Demo: motion-lab.html.",
-   "tags": [
-    "animation",
-    "dance",
-    "emote",
-    "beat",
-    "music",
-    "retarget",
-    "plush",
-    "chibi",
-    "procedural",
-    "celebration",
-    "mixer",
-    "clip",
-    "compression",
-    "kickrani",
-    "snowpuff",
-    "motion"
-   ],
-   "path": "src/shared/motion/dance.js"
-  },
-  {
-   "id": "own.shared.apartment",
-   "kind": "module",
-   "title": "Apartment kit (proof): JSON plans, Korean areas and facing, cut-away night building, level switcher, unit pins and cards",
-   "summary": "plan.js (pure): formatArea (m², 평, ft²), polygonArea/centroid/bbox, innerAreaOrthogonal, unitAreas (전용, 공급, 서비스), compassOf/unitFacing/facingName (en/ko), wallPieces(wall, height, cut) boxes with door/window holes, corridorBuilding({levels, seed}) a generated double-loaded corridor block with units, rooms, walls, openings, furniture. build.js: createApartmentView(plan, {cut}) → setLevel(id, floor|rooftop|street), setCut, highlight, unitAnchor, unitBounds, interiorShots, withFullHeight, update. lab.js + apartment-lab.html (dev only). Guide: knowledge/apartment-study.md.",
-   "tags": [
-    "apartment",
-    "floor plan",
-    "building",
-    "cutaway",
-    "levels",
-    "units",
-    "pins",
-    "card",
-    "area",
-    "평",
-    "korean",
-    "interior",
-    "night",
-    "real estate",
-    "walls"
-   ],
-   "path": "src/shared/apartment/plan.js"
-  }
- ]
+  "records": [
+    {
+      "id": "own.pixel.art",
+      "kind": "module",
+      "title": "Pixel-art kit: ramps, auto-shaded sprites, dither, pixel-perfect canvas",
+      "summary": "shadeSprite(rows, ramps) lights and outlines a letter-map sprite (top-left light, selective outline, white hit-flash copy; scale 2 for twice the detail, scale 4 for four times: round corners and smooth nine-shade light); ramp(base) makes a hue-shifted 5-shade ramp; RAMPS ready-made; dither/bayer; pixelCanvas(screen) low-res layer at whole-number zoom; paintGround; pixelEllipse; hardAlpha.",
+      "tags": [
+        "pixel",
+        "sprite",
+        "ramp",
+        "palette",
+        "dither",
+        "bayer",
+        "outline",
+        "canvas",
+        "2d",
+        "shading"
+      ],
+      "path": "src/pixel/art.js"
+    },
+    {
+      "id": "own.pixel.fx",
+      "kind": "module",
+      "title": "Pixel effect player: any of 244 effects on a canvas or a three.js texture",
+      "summary": "playFx(id, {palette, seed, flip, angle}) loads one effect on demand and returns a player: update(dt), canvas, origin, size, done, stop(), texture(THREE). Find ids with `npm run kb -- <words>` (kind pixel-effect).",
+      "tags": [
+        "pixel",
+        "vfx",
+        "effect",
+        "particles",
+        "canvas",
+        "three",
+        "sprite",
+        "texture"
+      ],
+      "path": "src/pixel/fx.js"
+    },
+    {
+      "id": "own.sprites.bake",
+      "kind": "module",
+      "title": "Sprite baker: 3D models rendered once into 2D sprite sheets",
+      "summary": "SpriteBaker renders skinned models (soldier ranks, skeletons, robot) from a three-quarter camera into sheets \u2014 5 directions (mirrored for 8), idle/run/walk/attack frames \u2014 plus still objects; then the 3D is let go. The classic pre-rendered sprite look at 2D cost.",
+      "tags": [
+        "sprite",
+        "sheet",
+        "bake",
+        "pre-rendered",
+        "2d",
+        "isometric",
+        "animation",
+        "three"
+      ],
+      "path": "src/squad/purge/sprites.js"
+    },
+    {
+      "id": "own.flat.real",
+      "kind": "module",
+      "title": "Realistic 2D land: photo-textured bands, cliffs, blight, depth-sorted sprites",
+      "summary": "paintLand paints a whole map once (texture bands blended on noise masks, piled-boulder cliffs, walls, scattered props); drawWorld draws shadows then everything back to front; remains() leaves bones and rubble on the land.",
+      "tags": [
+        "2d",
+        "terrain",
+        "canvas",
+        "y-sort",
+        "shadow",
+        "texture",
+        "painted",
+        "rts"
+      ],
+      "path": "src/squad/purge/flatReal.js"
+    },
+    {
+      "id": "own.audio.synth",
+      "kind": "module",
+      "title": "Synthesized game sound and adaptive music (Web Audio)",
+      "summary": "PurgeAudio: effects built from shaped noise and tones (shots, blasts, horn, bell, coins, frost) through a compressor and a short reverb; a step-sequenced score (chords, bass, melody, kick/snare/hats, arpeggio) with calm and battle beds that cross-fade on a fight level; music and sound switches.",
+      "tags": [
+        "audio",
+        "sound",
+        "music",
+        "synth",
+        "web audio",
+        "adaptive",
+        "sequencer"
+      ],
+      "path": "src/squad/purge/audio.js"
+    },
+    {
+      "id": "own.sim.rts",
+      "kind": "module",
+      "title": "Headless RTS-style simulation with rooms",
+      "summary": "Purge: fixed-step sim with spatial hash, grid A* with corner cutting, group move formations, guard camps that wake and leash, spawners, waves, bunkers, upgrades, bots; snapshot() small enough to send 10\u00d7/s; host-run rooms via MobaLink + Mirror interpolation.",
+      "tags": [
+        "rts",
+        "simulation",
+        "pathfinding",
+        "a*",
+        "netcode",
+        "snapshot",
+        "ai",
+        "waves",
+        "co-op"
+      ],
+      "path": "src/squad/purge/sim.js"
+    },
+    {
+      "id": "own.overlay",
+      "kind": "module",
+      "title": "Shared HUD overlay for 2D and 3D views",
+      "summary": "drawOverlay/pickAt/boxedIn work with any view exposing toScreen(x,y,z): health bars, names, popups, box-select, picking \u2014 so a game can have a 2D and a 3D view of one simulation.",
+      "tags": [
+        "hud",
+        "overlay",
+        "health bar",
+        "selection",
+        "picking",
+        "view"
+      ],
+      "path": "src/squad/purge/overlay.js"
+    },
+    {
+      "id": "own.covers",
+      "kind": "tool",
+      "title": "Cover-shot script: real screenshots of every game",
+      "summary": "scripts/covers.mjs opens each game in a browser, stages a good moment, hides HUD and saves an 800\u00d7450 JPEG to public/covers.",
+      "tags": [
+        "screenshot",
+        "cover",
+        "thumbnail",
+        "playwright"
+      ],
+      "path": "scripts/covers.mjs"
+    },
+    {
+      "id": "own.library",
+      "kind": "module",
+      "title": "Asset catalog: query models and materials by theme and kind",
+      "summary": "Catalog.query/pick over library/catalog.json (KayKit, Poly Haven, ambientCG, extras), with categories and themes; everything that places a model goes through it.",
+      "tags": [
+        "assets",
+        "catalog",
+        "models",
+        "materials",
+        "library"
+      ],
+      "path": "src/library/Catalog.js"
+    },
+    {
+      "id": "own.city.course",
+      "kind": "module",
+      "title": "Race courses planned on a real road graph",
+      "summary": "buildGraph + planCourse/planRun: Dijkstra with a heap over OSM roads, used-edge penalty, spur and hairpin cutting; deterministic so every player plans the same course.",
+      "tags": [
+        "roads",
+        "graph",
+        "dijkstra",
+        "course",
+        "racing",
+        "osm"
+      ],
+      "path": "games/g_cv2yrhrpv2/course.js"
+    },
+    {
+      "id": "own.people.retarget",
+      "kind": "module",
+      "title": "Animation retargeting bone by bone",
+      "summary": "Borrow one rig's idle/walk/run for another skeleton: each bone's turn from rest copied across in each skeleton's own frame.",
+      "tags": [
+        "animation",
+        "retarget",
+        "skeleton",
+        "mixamo",
+        "character"
+      ],
+      "path": "games/g_cv2yrhrpv2/people.js"
+    },
+    {
+      "id": "rule.pixel.grid",
+      "kind": "pixel-rule",
+      "title": "Pixel-perfect rendering: draw small, zoom by a whole number",
+      "summary": "Paint the world on a low-resolution canvas (K=2 detail pixels a world unit) and copy it up at an integer zoom with imageSmoothingEnabled=false. Never 2.5\u00d7: uneven scaling makes some pixels wider \u2014 the commonest reason pixel games look cheap. Round every draw position and the camera (after shake) to whole pixels.",
+      "tags": [
+        "pixel",
+        "pixel art",
+        "pixel-perfect",
+        "zoom",
+        "integer scaling",
+        "canvas",
+        "camera",
+        "shimmer"
+      ],
+      "path": "knowledge/pixel-art-guide.md"
+    },
+    {
+      "id": "rule.pixel.ramps",
+      "kind": "pixel-rule",
+      "title": "Colour ramps with hue shifting",
+      "summary": "Each material gets 5 shades, deep shadow to highlight; shadows shift towards blue-violet and highlights towards yellow instead of only darker/lighter. A palette of 24\u201340 colours in ramps of 4\u20135.",
+      "tags": [
+        "pixel",
+        "pixel art",
+        "palette",
+        "ramp",
+        "hue shift",
+        "colour",
+        "shading"
+      ],
+      "path": "knowledge/pixel-art-guide.md"
+    },
+    {
+      "id": "rule.pixel.light",
+      "kind": "pixel-rule",
+      "title": "One light source, top-left, everywhere",
+      "summary": "Top and left edges take lighter shades, bottom and right darker, on every sprite, tree and rock. The lower part of a shape is a shade darker.",
+      "tags": [
+        "pixel",
+        "pixel art",
+        "lighting",
+        "shading",
+        "consistency"
+      ],
+      "path": "knowledge/pixel-art-guide.md"
+    },
+    {
+      "id": "rule.pixel.outline",
+      "kind": "pixel-rule",
+      "title": "Selective outlines, not black",
+      "summary": "Each outline pixel is the darkest shade of the colour it touches mixed towards a deep ink; top edges get a lighter outline than bottom edges, which reads as rim light.",
+      "tags": [
+        "pixel",
+        "pixel art",
+        "outline",
+        "ink",
+        "rim light",
+        "sprite"
+      ],
+      "path": "knowledge/pixel-art-guide.md"
+    },
+    {
+      "id": "rule.pixel.dither",
+      "kind": "pixel-rule",
+      "title": "Dithering only on big shapes",
+      "summary": "A 4\u00d74 Bayer pattern blends two shades without a new colour: add the Bayer value before choosing the shade. Use on grass, shadows and large shapes \u2014 never on small sprites, where it reads as noise.",
+      "tags": [
+        "pixel",
+        "pixel art",
+        "dither",
+        "bayer",
+        "gradient",
+        "terrain"
+      ],
+      "path": "knowledge/pixel-art-guide.md"
+    },
+    {
+      "id": "rule.pixel.silhouette",
+      "kind": "pixel-rule",
+      "title": "Silhouette first",
+      "summary": "Block the character in one flat colour: if it reads as a dark shape it reads in the game. Big heads, hats and eyes; a 1-pixel white glint in each eye. Judge at real size and speed, never zoomed in.",
+      "tags": [
+        "pixel",
+        "pixel art",
+        "silhouette",
+        "character",
+        "readability",
+        "design"
+      ],
+      "path": "knowledge/pixel-art-guide.md"
+    },
+    {
+      "id": "rule.pixel.text",
+      "kind": "pixel-rule",
+      "title": "Keep text out of the pixel layer",
+      "summary": "Damage numbers, labels and the HUD are drawn at full resolution on top (or in the DOM), so they stay sharp at any zoom.",
+      "tags": [
+        "pixel",
+        "pixel art",
+        "text",
+        "hud",
+        "ui",
+        "resolution"
+      ],
+      "path": "knowledge/pixel-art-guide.md"
+    },
+    {
+      "id": "rule.pixel.bake",
+      "kind": "pixel-rule",
+      "title": "Paint the ground once",
+      "summary": "Paint terrain, decorations, contact shadows under trees and sun patches into one big offscreen canvas at load; copy from it each frame. Painting is slow, copying is free.",
+      "tags": [
+        "pixel",
+        "pixel art",
+        "terrain",
+        "baking",
+        "offscreen",
+        "performance",
+        "ground"
+      ],
+      "path": "knowledge/pixel-art-guide.md"
+    },
+    {
+      "id": "rule.pixel.ysort",
+      "kind": "pixel-rule",
+      "title": "Y-sorting and a shadow pass",
+      "summary": "Everything that stands (trees, enemies, the player) goes in one list sorted by foot position each frame; draw all shadows first, then sprites in order, so you can walk behind a tree.",
+      "tags": [
+        "pixel",
+        "pixel art",
+        "y-sort",
+        "depth",
+        "shadow",
+        "draw order"
+      ],
+      "path": "knowledge/pixel-art-guide.md"
+    },
+    {
+      "id": "rule.pixel.feedback",
+      "kind": "pixel-rule",
+      "title": "Every action answers: flash, number, shake, particles",
+      "summary": "A hit gets a sound, a white flash (a pre-made pure-white copy of the sprite for 0.1 s), a damage number and knockback; big actions get screen shake (decaying fast) and particles; small ones get neither.",
+      "tags": [
+        "pixel",
+        "pixel art",
+        "juice",
+        "feedback",
+        "hit flash",
+        "screen shake",
+        "knockback",
+        "damage numbers",
+        "polish"
+      ],
+      "path": "knowledge/pixel-art-guide.md"
+    },
+    {
+      "id": "rule.pixel.additive",
+      "kind": "pixel-rule",
+      "title": "Additive blending for light, normal for matter",
+      "summary": "Fire, glows and flashes use globalCompositeOperation='lighter' so overlaps add to white-hot cores; smoke, dirt and debris use normal blending. Fire colour follows a particle's age: white-hot to deep red.",
+      "tags": [
+        "pixel",
+        "pixel art",
+        "additive",
+        "glow",
+        "fire",
+        "particles",
+        "blending"
+      ],
+      "path": "knowledge/pixel-art-guide.md"
+    },
+    {
+      "id": "rule.pixel.cast",
+      "kind": "pixel-rule",
+      "title": "Cast time sells power",
+      "summary": "A 0.45 s wind-up with a growing magic circle and the caster slowed makes the explosion feel earned. Area hits on a ground seen at an angle are ellipses: divide the vertical distance by ~0.6.",
+      "tags": [
+        "pixel",
+        "pixel art",
+        "skills",
+        "cast",
+        "telegraph",
+        "area",
+        "ellipse",
+        "game feel"
+      ],
+      "path": "knowledge/pixel-art-guide.md"
+    },
+    {
+      "id": "rule.pixel.grade",
+      "kind": "pixel-rule",
+      "title": "Colour grade and vignette last",
+      "summary": "Three final passes set the mood: a soft-light warm fill over the pixel layer, a slow breathing sunbeam gradient in screen mode, and a radial vignette.",
+      "tags": [
+        "pixel",
+        "pixel art",
+        "colour grade",
+        "vignette",
+        "post",
+        "mood"
+      ],
+      "path": "knowledge/pixel-art-guide.md"
+    },
+    {
+      "id": "rule.pixel.effects",
+      "kind": "pixel-rule",
+      "title": "Rules for a good pixel effect",
+      "summary": "Lines and light, not fills; hard ramp steps in colour, softness only in light and smoke; fast in, slow out with a 1\u20132 frame white hero frame; vary every particle; light from one side; let one-shots shrink or dither out; loops seamless; seeded, never Math.random; under 2 ms a frame.",
+      "tags": [
+        "pixel",
+        "pixel art",
+        "vfx",
+        "effect",
+        "timing",
+        "easing",
+        "particles",
+        "authoring"
+      ],
+      "path": "knowledge/pixel-art-guide.md"
+    },
+    {
+      "id": "own.pixel.post",
+      "kind": "module",
+      "title": "Pixel-art pass for 3D scenes (general palette, transparent, detail 1\u20134)",
+      "summary": "pixelPass(renderer, { detail: 4 }) draws any three.js scene as pixel art: inked edges, ordered dither, snapped to a 64-colour palette built from our ramps; see-through background; detail 1 chunky \u2026 4 fine.",
+      "tags": [
+        "pixel",
+        "3d",
+        "shader",
+        "post",
+        "palette",
+        "dither",
+        "outline",
+        "toon",
+        "render",
+        "pass"
+      ],
+      "path": "src/pixel/post.js"
+    },
+    {
+      "id": "own.channels",
+      "kind": "module",
+      "title": "Channels: a maker's space, playlists, play time, badges, mistake reports",
+      "summary": "server/channelStore.js (channels, playlists, play_progress, mistake_reports; public/private with a private-link key; BADGES from stats) and src/ui/ChannelPage.js (video-channel layout: banner, tabs, shelves, play-through view). createPlayTracker counts real play time.",
+      "tags": [
+        "channel",
+        "playlist",
+        "course",
+        "chapters",
+        "achievements",
+        "badges",
+        "progress",
+        "duration",
+        "private",
+        "share",
+        "report",
+        "profile"
+      ],
+      "path": "server/channelStore.js"
+    },
+    {
+      "id": "own.library.characters",
+      "kind": "module",
+      "title": "Rigged characters: meshopt loader, shared-rig clips, retargeting, VRM expressions",
+      "summary": "characterLoader() reads meshopt GLBs (Mesh2Motion); rigClips(loader, catalog, model, names) loads clips that ship as separate files on a shared rig; segmentClips(clip, model.segments) cuts Gobkit's one baked track into idle/walk/attack/dead; retargetClip(target, source, clip, BONE_MAPS.mixamo|kaykit) bakes any of Mesh2Motion's 234 CC0 human clips onto Mixamo, VRM or KayKit bodies (handles A-pose vs T-pose); vrmExpressions/setExpression drive VRM blink and mouth shapes. Guide: knowledge/assets-guide.md.",
+      "tags": [
+        "character",
+        "creature",
+        "rigged",
+        "animation",
+        "retarget",
+        "mixamo",
+        "vrm",
+        "skeleton",
+        "gltf",
+        "meshopt",
+        "clips",
+        "avatar",
+        "mesh2motion",
+        "kaykit"
+      ],
+      "path": "src/library/characters.js"
+    },
+    {
+      "id": "own.guide.assets",
+      "kind": "guide",
+      "title": "Assets guide: best ready characters and creatures, how to load and animate them, how to generate new ones",
+      "summary": "What the library holds (rigged humans, animals, beasts, mounts, cute creatures, VRM avatars, HDRIs), the best pick per use, loading with GLTFLoader + meshopt, AnimationMixer, SkeletonUtils.clone and retargeting, packs to drop in by hand, and generation options (Meshy/Tripo, TRELLIS.2 on Mac, SDF sculpting).",
+      "tags": [
+        "asset",
+        "model",
+        "character",
+        "creature",
+        "avatar",
+        "animal",
+        "generate",
+        "ai",
+        "meshy",
+        "tripo",
+        "trellis",
+        "sdf",
+        "guide"
+      ],
+      "path": "knowledge/assets-guide.md"
+    },
+    {
+      "id": "own.music.player",
+      "kind": "module",
+      "title": "Shared background music: mood crossfades, seamless loops, stingers, credit toast",
+      "summary": "music.play(idOrTag), music.setMood('calm'|'tense'|'battle'|'boss') with equal-power crossfades (1.5 s into battle, 3 s out; calm/tense pairs start in step with the bar), music.stinger(id) ducking the bed, sample-accurate loops from the manifest's loop points, lazy decode with an LRU cache (and <audio> streaming fallback), autoplay unlock on the first gesture, pause in hidden tabs, saved volume/mute, linkMute(() => sound.muted) to follow a game's own toggle, a '\u266a title \u00b7 Music: ACE-Step 1.5 (MIT)' toast the first time each track plays, credit() and musicCredits(ids) for Credits panels. Tracks: public/audio/bgm (battle, boss, meadow, night forest, village, lantern valley, jungle explore/hunt, frozen fortress, playful kids, synthwave city night, title, and victory/defeat/level-up/discovery stingers). Guide: docs/music.md.",
+      "tags": [
+        "music",
+        "bgm",
+        "audio",
+        "soundtrack",
+        "loop",
+        "crossfade",
+        "mood",
+        "battle",
+        "boss",
+        "calm",
+        "ambient",
+        "stinger",
+        "jingle",
+        "fanfare",
+        "webaudio",
+        "credits",
+        "sound"
+      ],
+      "path": "src/shared/music.js"
+    },
+    {
+      "id": "own.music.generator",
+      "kind": "guide",
+      "title": "Making more music: ACE-Step 1.5 on this Mac (free, MIT), looped and mastered",
+      "summary": "npm run music:setup installs ACE-Step 1.5 (MIT code and weights, ungated) into library/tools/ace-step with a uv venv from its lockfile and the 4B XL SFT model; npm run music:gen -- --prompt '\u2026' --seconds 150 --out x.ogg makes takes, judges them (clipping, flat tops, drop-outs, tempo and key vs. the prompt), finds bar-aligned loop points, crossfades the seam, masters to -16 LUFS and writes Ogg Vorbis; npm run music:soundtrack rebuilds public/audio/bgm from scripts/music/soundtrack.json; npm run music:preview to listen.",
+      "tags": [
+        "music",
+        "generate",
+        "ai",
+        "ace-step",
+        "bgm",
+        "soundtrack",
+        "loop",
+        "mastering",
+        "loudness",
+        "lufs",
+        "ogg",
+        "local",
+        "mac",
+        "guide"
+      ],
+      "path": "docs/music.md"
+    },
+    {
+      "id": "own.snowpuff.pipeline",
+      "kind": "module",
+      "title": "WebGPU render pipeline: one MRT scene pass, GTAO, emissive-only bloom, TRAA/SMAA/FXAA tiers, speed blur, grade (TSL)",
+      "summary": "Pipeline(renderer, scene, camera, TIERS.high|medium|low) on three r0.185 WebGPURenderer + RenderPipeline, verified in a browser: pass() with mrt({output, normal, velocity, emissive}) where normal/velocity/emissive are BLENDED targets (so transparent particles writing alpha 0 leave AO/TRAA alone), GTAO half-res faded out past ~35 m (depth too coarse far away), bloom(emissive) only, traa/smaa/fxaa by tier, a radial speed blur, renderOutput (Neutral) then saturation/split-tone/vignette grade via uniforms; makeRenderer() falls back to WebGL2 by itself (?webgl forces it).",
+      "tags": [
+        "webgpu",
+        "tsl",
+        "render",
+        "pipeline",
+        "gtao",
+        "ao",
+        "traa",
+        "smaa",
+        "bloom",
+        "emissive",
+        "mrt",
+        "postprocessing",
+        "quality",
+        "tiers",
+        "grade"
+      ],
+      "path": "src/snowpuff/render/pipeline.js"
+    },
+    {
+      "id": "own.snowpuff.plush",
+      "kind": "module",
+      "title": "TSL plush material and shell fur for sculpted toy characters (WebGPU)",
+      "summary": "plushMaterial({color}) MeshPhysicalNodeMaterial with sheen, fibre noise in colour/roughness, fresnel rim kept out of bloom (material mrtNode); furShells(skinnedMesh, {count, length, wind}) draws the same skinned body N times in ONE draw (mesh.count = N, instanceIndex = layer), pushed along the skinned normal, strands cut by cell noise on the REST position (attribute('position')) so they don't swim, thinning toward tips, root shells darker, combed by a wind uniform; fur only where the sculpt's tint says body colour. Also vinylMaterial (clearcoat) and knitMaterial.",
+      "tags": [
+        "plush",
+        "fur",
+        "shells",
+        "tsl",
+        "webgpu",
+        "toy",
+        "cute",
+        "character",
+        "sheen",
+        "material",
+        "kids"
+      ],
+      "path": "src/snowpuff/render/plush.js"
+    },
+    {
+      "id": "own.snowpuff.riders",
+      "kind": "module",
+      "title": "Sculpted plush animal riders (fox, bear, cat, frog, pig, penguin) with springs and squash",
+      "summary": "RiderModel(species, {fur}) sculpts a recipe with the Arcademia SDF sculptor into one skinned body, adds bead eyes lifted above the fur, a stitched mouth, accents (goggles, scarf chain, bobble hat, backpack) and a snowboard; pose(dt, state) leans into carves, crouches, squashes on landing, spins/flips/tumbles, breathes, and swings ears, tail, scarf and pompom on springs. Recipes are easy to add.",
+      "tags": [
+        "character",
+        "plush",
+        "cute",
+        "sculpt",
+        "sdf",
+        "fox",
+        "bear",
+        "cat",
+        "frog",
+        "snowboard",
+        "spring",
+        "squash",
+        "rig"
+      ],
+      "path": "src/snowpuff/render/riderModel.js"
+    },
+    {
+      "id": "own.snowpuff.snow",
+      "kind": "module",
+      "title": "Snow material and persistent board trails in course space (TSL, ping-pong render targets)",
+      "summary": "SnowTrails(renderer): two HalfFloat render targets over a window of the run in (lat, s) course space; each frame a QuadMesh copies the old map in scrolled as the window slides, fades it, and stamps every rider's board sweep (segment distance in a uniformArray loop) \u2014 no ortho camera; clear the targets first (garbage \u00d7 0 = NaN). snowMaterial({trails, sun, sunColor}): cool white, corduroy that fades before aliasing, groove normals from the map's gradient, macro/micro noise, roughness variation, sparkle glints to bloom. iceMaterial(). Terrain needs attributes course(s, lat, W) and side(rx, rz).",
+      "tags": [
+        "snow",
+        "trail",
+        "trails",
+        "ping-pong",
+        "render target",
+        "tsl",
+        "webgpu",
+        "material",
+        "sparkle",
+        "ice",
+        "terrain",
+        "snowboard",
+        "ski"
+      ],
+      "path": "src/snowpuff/render/snow.js"
+    },
+    {
+      "id": "own.snowpuff.course",
+      "kind": "module",
+      "title": "Spline downhill course generator: deterministic run, cross-section, features (pure)",
+      "summary": "buildCourse(mountainRecord) \u2192 a winding centre line every metre (straights and eased arcs: S-bends, banked boardercross berms, radius per mountain), groundAt(s, lat) cross-section (dish, berms, mountainside, rollers, banks, kickers), a racing line toward each turn's inside, and placed features: kickers on straight run-ups, barrier rows that always leave a gap, slalom gates, gift boxes on the line (risky ones over kickers), snowball piles, bell arches over landings, ice, ski lifts (towers kept off the run), arches. frameAt/toWorld/project/between helpers. Seeded, so online players share it without sending it.",
+      "tags": [
+        "course",
+        "track",
+        "spline",
+        "procedural",
+        "race",
+        "downhill",
+        "ski",
+        "snowboard",
+        "terrain",
+        "deterministic",
+        "seed",
+        "curves",
+        "berm",
+        "racing line"
+      ],
+      "path": "src/snowpuff/course.js"
+    },
+    {
+      "id": "own.snowpuff.speedkit",
+      "kind": "technique",
+      "title": "Speed-feel kit for a racer: near-edge props, motes, lines, FOV, shake, whooshes",
+      "summary": "What sells speed in Snowpuff: fence panels/posts at the edge, piste poles every 10 m, feather flags every ~40 m, arches and lift cables overhead with moving chairs, trees at the fence; spray scaled by carve\u00d7speed, camera-rushing snow motes stretched radially, 2D speed lines at the edges, radial blur only near top speed, FOV 60\u219278 smoothed, damped-spring chase cam with a hum of shake, wind gain \u221d speed\u00b2, a panned whoosh per pole/gate/arch/lift passed (s crossing test). Camera: a critically damped spring that also matches the target's velocity (no lag growing with speed), look-ahead along the run, a slight bank into turns, kept clear of other riders.",
+      "tags": [
+        "speed",
+        "racing",
+        "camera",
+        "fov",
+        "shake",
+        "speed lines",
+        "motion blur",
+        "whoosh",
+        "audio",
+        "props",
+        "feel",
+        "juice"
+      ],
+      "path": "src/snowpuff/SnowpuffGame.js"
+    },
+    {
+      "id": "own.snowpuff.particles",
+      "kind": "module",
+      "title": "TSL billboard particle pools from instanced dynamic buffers (one draw per kind)",
+      "summary": "Effects(scene): powder (soft puffs), sparkle (additive, emissive \u2192 bloom), motes (stretched streaks), confetti; each a PlaneGeometry Mesh with mesh.count = live particles, positions/size/alpha/rotation/colour in instancedDynamicBufferAttribute, billboarded with the camera's right/up from cameraViewMatrix; writes alpha 0 to the normal/velocity MRT targets so GTAO/TRAA stay clean. Plus snowball meshes and fresnel shield bubbles.",
+      "tags": [
+        "particles",
+        "vfx",
+        "tsl",
+        "webgpu",
+        "billboard",
+        "instancing",
+        "spray",
+        "sparkle",
+        "confetti",
+        "powder"
+      ],
+      "path": "src/snowpuff/fx.js"
+    },
+    {
+      "id": "own.snowpuff.netrace",
+      "kind": "module",
+      "title": "Host-authoritative online race over the party relay: packed states, interpolation, relayed throws",
+      "summary": "OnlineRace wraps src/net/Session.js rooms (5-letter codes): lobby picks, host start with slots (humans + AI fill), ~15 Hz packed rider states (netproto.packState), InterpBuffer reading ~110 ms behind, throws relayed to all, the host decides hits and the final order; falls back cleanly when the server is unreachable.",
+      "tags": [
+        "multiplayer",
+        "online",
+        "network",
+        "netcode",
+        "interpolation",
+        "relay",
+        "race",
+        "host",
+        "websocket"
+      ],
+      "path": "src/snowpuff/net.js"
+    },
+    {
+      "id": "own.circuitlab.board-bridge",
+      "kind": "module",
+      "title": "Circuit Lab board bridge: microcontroller boards as chips in the circuit solver",
+      "summary": "Arduino Uno/Nano/Mega, ESP32 DevKit and Raspberry Pi Pico as one chip each in ohmlet\u2019s MNA solver (apps/circuitlab). Every step a board reads its pins\u2019 node voltages, runs its program for exactly that step of simulated time (Instant mode: Arduino C++ transpiled to generator JS with line highlight; Compiled mode: AVR-GCC WASM \u2192 HEX \u2192 avr8js with timers, ADC, USART, TWI), then drives outputs as {v: Vcc\u00b7fraction-high, rout \u2248 25 \u03a9}. Schmitt inputs, pull-ups, ADC, PWM/servo/tone waves with exact edges for fast parts (pinEdges/peers in the chip bridge), I\u00b2C at transaction level, 5 V-on-3.3 V and over-current damage with a reason. Parts: servo, LCD 16\u00d72 I\u00b2C (PCF8574+HD44780), OLED SSD1306, NeoPixel, HC-SR04, DHT22, multimeter; lessons in src/lessons/presets.ts.",
+      "tags": [
+        "circuit",
+        "electronics",
+        "arduino",
+        "esp32",
+        "pico",
+        "avr8js",
+        "microcontroller",
+        "gpio",
+        "pwm",
+        "adc",
+        "i2c",
+        "simulation",
+        "mna",
+        "breadboard",
+        "servo",
+        "lcd",
+        "oled"
+      ],
+      "path": "apps/circuitlab/src/mcu/board-chip.ts"
+    },
+    {
+      "id": "own.snowpuff.items",
+      "kind": "module",
+      "title": "Kart-style items and rider play for a kids' racer (gift boxes, giant snowball, ice, shields, shoves, drafting)",
+      "summary": "Pure rules in src/snowpuff/race.js: rollGift(giftId, slot, place) deterministic and kinder to the back of the pack; two held slots (keys 1/2); useSlot \u2192 snowball / giant snowball (newGiant/rollGiant/giantHits/applyBowl: rolls down your lane, bowls riders over, jumpable) / shield / boost / dropIce (melts); separate() side-by-side shoves where the harder carver wins; draftFactor() slipstream; revenge targeting (lastHitBy). Physics: snowmen burst through, bell arches ring when jumped. Host confirms hits online; items relayed.",
+      "tags": [
+        "items",
+        "powerups",
+        "kart",
+        "racing",
+        "snowball",
+        "drafting",
+        "slipstream",
+        "bump",
+        "shove",
+        "gift",
+        "multiplayer",
+        "kids"
+      ],
+      "path": "src/snowpuff/race.js"
+    },
+    {
+      "id": "own.snowpuff.names",
+      "kind": "module",
+      "title": "Kid-safe player nicknames: clean, cap, filter, random cute names",
+      "summary": "cleanName(raw, fallback) keeps letters (any alphabet), digits, space - ' . only, caps at 12, and swaps anything on a small leetspeak-aware block list for a random cute name; randomName(); isClean(). Used for your own nickname and for every remote player's name on arrival.",
+      "tags": [
+        "names",
+        "nickname",
+        "filter",
+        "profanity",
+        "kids",
+        "safety",
+        "multiplayer"
+      ],
+      "path": "src/snowpuff/names.js"
+    },
+    {
+      "id": "own.snowpuff.poserig",
+      "kind": "module",
+      "title": "Procedural full-body snowboard animation: layered poses + per-joint springs (pure)",
+      "summary": "PoseRig(stance).update(dt, state) \u2192 joint values for head, chest, hips, arms, lean, hop, eyes and a hand-drag weight. Layers: 3/4 stance; turn chain led by the head from the raw input (no input lag), then shoulders, hips; toeside forward with the rear hand dragging in the snow, heelside sitting back with arms forward; up-and-over on edge changes; tuck, skid, air, landing, tumble, idle; a glance at a nearby rider or a gift. Critically and under-damped springs per joint for overlap and follow-through. Allocation-free, NaN-safe, regular/goofy mirroring.",
+      "tags": [
+        "animation",
+        "procedural",
+        "pose",
+        "spring",
+        "snowboard",
+        "character",
+        "rig",
+        "secondary motion",
+        "follow-through",
+        "cute"
+      ],
+      "path": "src/snowpuff/render/poseRig.js"
+    },
+    {
+      "id": "own.snowpuff.goggles",
+      "kind": "module",
+      "title": "Fitted goggles for sculpted plush heads: 18 original styles, picker chips, push-up, wobbly extras (TSL)",
+      "summary": "buildGoggles(id, fit) returns { group, setUp(k), update(dt,{jolt,yawRate}), flourish(), trick() } in head-bone space; fit = the head's ellipse at eye height measured from the SDF (RiderModel.measureFit). Ski goggles: curved lens shell with nose notch, mirror gradient + reflectView sky streak, tube frame, foam gasket, strap with a separate back radius; shaped pairs via ExtrudeGeometry rings; googly pupils / snorkel tube on springs, LED visor canvas text scrolled by a uniform, hypno TSL spiral. goggleRack() draws every pair once for warm-up. goggleList.js: pure ids, names, SVG chips, cleanGoggle / loadGoggles / saveGoggles (localStorage in try/catch), randomGoggle.",
+      "tags": [
+        "goggles",
+        "accessory",
+        "cosmetic",
+        "picker",
+        "character",
+        "plush",
+        "tsl",
+        "webgpu",
+        "customization",
+        "fit",
+        "snowpuff"
+      ],
+      "path": "src/snowpuff/render/goggles.js"
+    },
+    {
+      "id": "own.snowpuff.boards",
+      "kind": "module",
+      "title": "Cosmetic snowboards: 14 shaped decks with canvas-printed topsheets, animated extras and board trails",
+      "summary": "buildBoard(id, {trim, deck, art}) \u2192 { group, update(dt,{speed,carve,boost,air}), trick() } in board space (x = nose): deckGeometry (rounded, upturned tips, camber, pinch/bend options) with BoxGeometry face groups so the top gets a canvas print material and the base/edges plain vinyl; special shapes (pizza slice extrude + cheese drips, cloud puffs, sled slats + rope, fish tail, rocket fins + flame, dragon head with blinking eyes, neon rim uniform glow). boardRack() for warm-up; boardList.js is pure (ids, SVG chips, clean/load/save/random). Effects.boardTrail() adds rainbow/cheese/surf/flame/sprinkle/cloud/seed particles.",
+      "tags": [
+        "snowboard",
+        "board",
+        "cosmetic",
+        "picker",
+        "customization",
+        "canvas",
+        "texture",
+        "trail",
+        "particles",
+        "snowpuff"
+      ],
+      "path": "src/snowpuff/render/boards.js"
+    },
+    {
+      "id": "own.shared.motion",
+      "kind": "module",
+      "title": "Character motion: beat-synced procedural dance and emotes, retargeting onto plush/chibi rigs, clip baking and compression",
+      "summary": "dance.js (pure): beatClock, fitBeatOffset/detectOnsets, pop/bounce/step/wave curves, MOVES (bounce, chestPop, twoStep, armWave, point, bodyRoll, clap, roof, spin, hit; emotes hello, cheer, shrug, bow), routine(steps).sample(clock(t)), makeCombo(seed), mirrorPose, clampPlushPose, spring, secondary (ears/tail), applyPlushPose(rig, pose, {mask, weight}) on the plush rider bone names. retarget.js: aimRetarget (humanoid clip \u2192 one-bone limbs, PLUSH_FROM_UNREAL/MIXAMO/CMU_DAZ), bakePoseClip, compressClip, maskClip. clipTools.js (pure): reduceKeys, quantize, MASKS, splitRootMotion. Demo: motion-lab.html.",
+      "tags": [
+        "animation",
+        "dance",
+        "emote",
+        "beat",
+        "music",
+        "retarget",
+        "plush",
+        "chibi",
+        "procedural",
+        "celebration",
+        "mixer",
+        "clip",
+        "compression",
+        "kickrani",
+        "snowpuff",
+        "motion"
+      ],
+      "path": "src/shared/motion/dance.js"
+    },
+    {
+      "id": "own.shared.apartment",
+      "kind": "module",
+      "title": "Apartment kit (proof): JSON plans, Korean areas and facing, cut-away night building, level switcher, unit pins and cards",
+      "summary": "plan.js (pure): formatArea (m\u00b2, \ud3c9, ft\u00b2), polygonArea/centroid/bbox, innerAreaOrthogonal, unitAreas (\uc804\uc6a9, \uacf5\uae09, \uc11c\ube44\uc2a4), compassOf/unitFacing/facingName (en/ko), wallPieces(wall, height, cut) boxes with door/window holes, corridorBuilding({levels, seed}) a generated double-loaded corridor block with units, rooms, walls, openings, furniture. build.js: createApartmentView(plan, {cut}) \u2192 setLevel(id, floor|rooftop|street), setCut, highlight, unitAnchor, unitBounds, interiorShots, withFullHeight, update. lab.js + apartment-lab.html (dev only). Guide: knowledge/apartment-study.md.",
+      "tags": [
+        "apartment",
+        "floor plan",
+        "building",
+        "cutaway",
+        "levels",
+        "units",
+        "pins",
+        "card",
+        "area",
+        "\ud3c9",
+        "korean",
+        "interior",
+        "night",
+        "real estate",
+        "walls"
+      ],
+      "path": "src/shared/apartment/plan.js"
+    },
+    {
+      "id": "own.shared.pendulum",
+      "kind": "module",
+      "title": "Pendulum lab (proof): procedural Gothic cathedral, chrome pendulums, mirror floor \u2014 a codevember-style experiment",
+      "summary": "src/shared/pendulum/ + /pendulum-lab.html: the platform's answer to codevember 2026/18. cathedral.js (pure layout: columnLayout, windowLayout, archPoints two-arc pointed arches, lancetHole; canvas ashlar/flagstone/stained-glass/rose/shaft/dust textures; createCathedral({reflectorNode}) builds an instanced colonnade, arcade + transverse arch tubes, an extruded vault, holed walls, glowing glass, additive light shafts, drifting dust). pendulum.js: swingEnvelope/swingAngle (cosine at \u221a(g/L), amplitude re-energised every 40 s) + two chrome bobs on wires. sound.js: drone + tick-tock at the extremes. lab.js: WebGPURenderer + TSL (WebGL2 fallback), SkyMesh \u2192 PMREM environment, one shadow-casting sun on SUN_DIR, a TSL reflector mirror floor (colorNode = mix(stone, reflector, 0.65) with envMapIntensity 0.25, or the floor turns into a blue pool), ACESFilmic, fog, tour/walk/drag controls (Space/R/M/H). Tests: tests/unit/pendulum.test.mjs.",
+      "tags": [
+        "threejs",
+        "webgpu",
+        "tsl",
+        "reflector",
+        "cathedral",
+        "gothic",
+        "pendulum",
+        "chrome",
+        "stained glass",
+        "light shafts",
+        "pmrem",
+        "tone mapping",
+        "codevember",
+        "procedural",
+        "lab"
+      ],
+      "path": "src/shared/pendulum/lab.js"
+    },
+    {
+      "id": "own.shared.woods",
+      "kind": "module",
+      "title": "Rainy Woods: an ambient first-person walk in the rain with a seven-wisp hunt \u2014 after rainyworlds.com",
+      "summary": "src/shared/woods/ + /rainy-woods.html: the platform's answer to rainyworlds.com (mkcuriosity), scene woods. forest.js: pure seeded layout (mulberry32, groundY, treeLayout with clearing + footpath, fernLayout clumped under trunks, puddleLayout in the dips, wispLayout) + canvas moss/fern textures + createForest (displaced ground with a vertex-coloured footpath, instanced trunks/canopies with sway, ferns, rocks, puddles, logs). rain.js: three instanced-streak curtains falling in lockstep around the camera (the WebGPU backend ignores PointsMaterial's size, so rain is instanced cylinders), a splash-ring pool faded through instance colour, drifting mist. sound.js: synthesised rain bed, wind on a slow LFO, thunder, drips, pentatonic wisp chimes and a proximity hum. game.js: WebGPURenderer + TSL (WebGL2 fallback), an overcast gradient sphere baked to a PMREM environment, FogExp2, pointer-lock + drag look, WASD/Shift walk with head-bob and trunk collision, seven wisps to light \u2014 light them all and the rain stops (fog thins, a warm sun rises), quality menu (1/2/3), M/H/R keys, window.rainyWoods. Tests: tests/unit/woods.test.mjs.",
+      "tags": [
+        "threejs",
+        "webgpu",
+        "game",
+        "ambient",
+        "rain",
+        "forest",
+        "first-person",
+        "pointer-lock",
+        "procedural",
+        "webaudio",
+        "rainyworlds"
+      ],
+      "path": "src/shared/woods/game.js"
+    }
+  ]
 }

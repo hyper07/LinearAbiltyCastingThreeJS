@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#10151a" />
+<title>Rainy Woods — an ambient walk in the rain</title>
+<!-- This platform's answer to rainyworlds.com (mkcuriosity's "Rainy Worlds",
+     scene: woods): a first-person walk through a procedural rainy forest,
+     with a little game inside — light the seven wisps and the rain stops.
+     WebGPURenderer + TSL (drops to WebGL2 by itself, ?webgl=1 forces it).
+     Code: src/shared/woods/. -->
+<style>
+  :root { --bg: #10151a; --panel: rgba(14, 19, 23, 0.82); --ink: #eef2f0; --muted: #93a3a8; --line: rgba(255, 255, 255, 0.13); --wisp: #ffd9a0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; overflow: hidden; }
+  canvas { display: block; touch-action: none; }
+  header { position: fixed; top: 14px; left: 16px; letter-spacing: 0.14em; font-size: 12px; color: var(--muted); text-transform: uppercase; z-index: 3; }
+  header b { color: var(--ink); font-weight: 600; }
+  #badge { position: fixed; top: 14px; right: 16px; font-size: 11px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; letter-spacing: 0.08em; z-index: 3; }
+  #quality { position: fixed; top: 44px; right: 16px; display: flex; gap: 4px; z-index: 3; }
+  #quality button { font: 11px/1 system-ui, sans-serif; letter-spacing: 0.08em; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; cursor: pointer; }
+  #quality button.on { color: var(--ink); border-color: rgba(255, 255, 255, 0.4); }
+  #wisps { position: fixed; top: 15px; left: 50%; transform: translateX(-50%); display: flex; gap: 7px; z-index: 3; }
+  #wisps i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06); transition: background 0.4s, box-shadow 0.4s; }
+  #wisps i.lit { background: var(--wisp); border-color: var(--wisp); box-shadow: 0 0 10px 2px rgba(255, 217, 160, 0.55); }
+  #controls { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 16px; color: var(--muted); font-size: 12px; white-space: nowrap; backdrop-filter: blur(6px); max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis; z-index: 3; }
+  #controls b { color: var(--ink); font-weight: 600; }
+  #card { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(0.96); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px 30px; text-align: center; opacity: 0; pointer-events: none; transition: opacity 1.2s, transform 1.2s; backdrop-filter: blur(8px); z-index: 4; }
+  #card.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #card h2 { margin: 0 0 6px; font-size: 20px; font-weight: 600; letter-spacing: 0.06em; color: var(--wisp); }
+  #card p { margin: 0; color: var(--muted); font-size: 13px; }
+  #card p b { color: var(--ink); }
+  #status { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 5; transition: opacity 0.6s; }
+  #status.done { opacity: 0; pointer-events: none; }
+  #status .text { color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; font-size: 12px; }
+  body.bare header, body.bare #controls, body.bare #badge, body.bare #quality, body.bare #wisps { opacity: 0; transition: opacity 0.3s; }
+</style>
+</head>
+<body>
+<main><canvas tabindex="0" aria-label="A first-person walk through a rainy procedural forest. Click to look around, W A S D to walk, Shift to run. Seven wisps are hidden in the woods; walk into one to light it. Light all seven and the rain stops. M toggles sound, H hides the controls, R starts again, 1 2 3 change quality."></canvas></main>
+<header><b>RAINY WORLDS</b> / an ambient walk · after mkcuriosity · scene: woods</header>
+<div id="badge">starting…</div>
+<div id="quality" role="group" aria-label="Render quality">
+  <button data-q="low">LOW</button><button data-q="medium">MED</button><button data-q="high">HIGH</button>
+</div>
+<div id="wisps" aria-label="Wisps lit"></div>
+<p id="controls"><b>Click</b> look · <b>WASD</b> walk · <b>Shift</b> run · <b>1/2/3</b> quality · <b>M</b> sound · <b>H</b> hide · <b>R</b> again</p>
+<div id="card"><h2>The rain stops.</h2><p>Seven lanterns lit in <b id="card-time">0:00</b>. <b>R</b> to walk it again.</p></div>
+<div id="status" role="status"><span class="text">Growing the woods…</span></div>
+<script type="module">
+  import { startWoods } from '/src/shared/woods/game.js';
+  startWoods().catch((error) => {
+    console.error(error);
+    document.querySelector('#status .text').textContent = `Unable to start: ${error.message}`;
+  });
+</script>
+</body>
+</html>
