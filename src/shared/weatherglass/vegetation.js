@@ -302,16 +302,16 @@ function leafTexture() {
   g.strokeStyle = 'rgba(90,80,70,0.9)'; g.lineWidth = 1.4;
   // twigs fanning from the card's middle, small pointed leaves set along them
   const twigs = [];
-  for (let k = 0; k < 6; k++) {
-    const an = k * 1.05 + R() * 0.4, L = 34 + R() * 18;
+  for (let k = 0; k < 9; k++) {
+    const an = k * 0.7 + R() * 0.4, L = 36 + R() * 20;
     twigs.push([an, L]);
     g.lineWidth = 1.1; g.beginPath(); g.moveTo(64, 64); g.lineTo(64 + Math.cos(an) * L, 64 + Math.sin(an) * L); g.stroke();
   }
-  for (let i = 0; i < 130; i++) {
+  for (let i = 0; i < 240; i++) {
     const [an, L] = twigs[i % twigs.length];
-    const tt = 0.2 + R() * 0.8, side = R() < 0.5 ? -1 : 1;
+    const tt = 0.12 + R() * 0.88, side = R() < 0.5 ? -1 : 1;
     const x = 64 + Math.cos(an) * L * tt, y = 64 + Math.sin(an) * L * tt;
-    const a = an + side * (0.6 + R() * 0.5), s = 3.6 + R() * 3.4;
+    const a = an + side * (0.5 + R() * 0.7), s = 4.0 + R() * 3.6;
     const v = 140 + R() * 115;
     g.fillStyle = `rgb(${v},${v},${v})`;
     g.save(); g.translate(x + Math.cos(a) * s, y + Math.sin(a) * s); g.rotate(a);
@@ -625,7 +625,7 @@ export function createVegetation(scene, shared) {
   const KIND = {
     broad: { per: 1050, lobes: 5, crownY: 0.66, lobeR: 0.42, card: 0.215, branch: 'broad', fall: [0.05, 0.5] },
     blossom: { per: 950, lobes: 5, crownY: 0.66, lobeR: 0.42, card: 0.215, branch: 'blossom', fall: [0.35, 0.7] },
-    birch: { per: 760, lobes: 4, crownY: 0.74, lobeR: 0.33, card: 0.18, branch: 'birch', fall: [0.0, 0.14] },
+    birch: { per: 900, lobes: 4, crownY: 0.74, lobeR: 0.33, card: 0.21, branch: 'birch', fall: [0.0, 0.14] },
     maple: { per: 1000, lobes: 6, crownY: 0.6, lobeR: 0.38, card: 0.2, branch: 'broad', fall: [0.45, 1.0] },
     willow: { per: 1150, lobes: 5, crownY: 0.74, lobeR: 0.42, card: 0.16, branch: 'broad', fall: [0.0, 0.1], hang: true },
     shrub: { per: 220, lobes: 3, crownY: 0.34, lobeR: 0.32, card: 0.22, branch: 'broad', fall: [0.2, 0.9] },
@@ -669,7 +669,7 @@ export function createVegetation(scene, shared) {
       for (let l = 0; l < lobes; l++) lobeTree.push(tr);
       for (let k = 0; k < perTree; k++) {
         const [lx, ly, lz, lr] = lobeList[k % lobes];
-        const u = R() * 2 - 1, th = R() * 6.28, rr = lr * (0.6 + 0.45 * Math.cbrt(R()));
+        const u = R() * 2 - 1, th = R() * 6.28, rr = lr * (0.3 + 0.75 * Math.pow(R(), 0.45));
         let sx = Math.sqrt(1 - u * u) * Math.cos(th), sy = u * 0.8, sz2 = Math.sqrt(1 - u * u) * Math.sin(th);
         let cs = sz * K.card * (0.75 + R() * 0.5);
         if (K.hang) {
@@ -683,7 +683,7 @@ export function createVegetation(scene, shared) {
           m4.compose(v.set(lx + sx * rr, ly + sy * rr, lz + sz2 * rr), q, s.set(cs, cs, cs));
         }
         cards.setMatrixAt(ci, m4);
-        const inner = (rr / lr - 0.6) / 0.45; // 0 deep inside the lobe → 1 on its skin
+        const inner = (rr / lr - 0.3) / 0.75; // 0 deep inside the lobe → 1 on its skin
         const shade = (0.45 + 0.4 * Math.max(0, Math.min(1, inner)) + 0.2 * (sy * 0.5 + 0.5)) * (0.9 + (R() - 0.5) * 0.2);
         cards.setColorAt(ci, color.setRGB(shade * (0.92 + R() * 0.16), shade, shade * (0.9 + R() * 0.15)));
         centers.set([lx, ly - lr * 0.4, lz, R()], ci * 4);
