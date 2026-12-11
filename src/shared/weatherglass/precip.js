@@ -23,10 +23,9 @@ import { CASE } from './case.js';
 
 const K = 5.2;
 export const SLOTS = 8;
-const V_RAIN = 6.4, V_SNOW = 0.95, V_SLEET = 3.4;   // fall speeds, cloud units / s
-const MELT = 1.2;                                     // ±°C around 0 where flakes melt
+const V_RAIN = 6.4, V_SNOW = 0.95;                  // fall speeds, cloud units / s
+const MELT = 0.25;                                    // ±°C around 0 °C (32 °F) between rain and snow
 const DRIFT = 3.0;                                    // wind drift saturation time, s
-const LAPSE = 5;                                      // °C per cloud unit of height
 const WRAP = 64;
 const HAIL_V = 7.5, HAIL_CYCLE = 2.6;
 
@@ -47,10 +46,10 @@ const COMMON = /* glsl */ `
   // height of the ground or the water (cloud units), and whether it is water
   vec2 floorInfo(vec2 xz) { vec4 h = texture2D(uHeight, mapUv(xz)); return vec2(h.r / uK, h.g); }
   float groundSnow(vec2 xz) { return texture2D(uField, mapUv(xz)).g; }
-  float tempAt(float y) { return uSeaT - ${LAPSE.toFixed(1)} * (y - uLakeY); }
-  float snowAt(float y) { return 1.0 - smoothstep(-${MELT.toFixed(2)}, ${MELT.toFixed(2)}, tempAt(y)); }
-  // a frozen layer only a few tenths thick under the base reads as rain all the way
-  float snowVis(vec4 col) { return smoothstep(0.6, 2.0, col.x - col.z); }
+  // what falls follows the thermometer: snow below freezing (32 °F), rain above
+  float tempAt(float y) { return uSeaT; }
+  float snowAt(float y) { return 1.0 - smoothstep(-${MELT.toFixed(2)}, ${MELT.toFixed(2)}, uSeaT); }
+  float snowVis(vec4 col) { return 1.0; }
   // the wind a particle feels at xz: the breeze plus the local air of the wind tool
   vec2 windAt(vec2 xz) { vec4 a = texture2D(uAir, clamp((xz * uK - uAirBox.xy) / uAirBox.zw, 0.0, 1.0)); return uWindV + a.xy / uK * 0.7; }
   float drift(float t) { return ${DRIFT.toFixed(1)} * (1.0 - exp(-t / ${DRIFT.toFixed(1)})); }
@@ -450,20 +449,17 @@ class Slot {
     const bot = Math.max(ctx.bottom, Math.min(g - 0.3, top - 0.6));
     this.yBot = this.fresh ? bot : Math.min(bot, ease(this.yBot, bot, 1.5, dt));
     this.fresh = false;
-    // the melting layer from the temperature: pure snow above y1, pure rain below y2
-    const yAt = (temp) => ctx.lakeY + (ctx.seaT - temp) / LAPSE;
-    this.y1 = Math.min(top, Math.max(this.yBot, yAt(-MELT)));
-    this.y2 = Math.min(this.y1, Math.max(this.yBot, yAt(MELT)));
-    this.snowVis = ss(0.6, 2.0, top - this.y2);
-    this.vs = V_SLEET + (V_SNOW - V_SLEET) * this.snowVis;
+    // the thermometer decides: below freezing it is snow all the way down, above it rain
+    const snowAll = ss(MELT, -MELT, ctx.seaT) > 0.5;
+    this.y1 = this.y2 = snowAll ? this.yBot : top;
+    this.snowVis = 1;
+    this.vs = V_SNOW;
     this.tA = (top - this.y1) / this.vs;
     const h = this.y1 - this.y2;
     this.tB = h > 1e-4 ? h * Math.log(this.vr / this.vs) / (this.vr - this.vs) : 0;
     this.total = Math.max(0.05, this.tA + this.tB + (this.y2 - this.yBot) / this.vr);
     if (dt > 0) this.phase = (this.phase + dt / this.total) % WRAP;
-    const tempAt = (y) => ctx.seaT - LAPSE * (y - ctx.lakeY);
-    this.snowTop = ss(MELT, -MELT, tempAt(top - 0.3)) * this.snowVis;
-    this.snowGround = ss(MELT, -MELT, tempAt(this.groundY));
+    this.snowTop = this.snowGround = ss(MELT, -MELT, ctx.seaT);
     this.lo = this.live ? 0 : this.clock - this.tStop;
     this.hi = Math.min(1e4, this.clock - this.tStart);
     const A = this.fallTime(Math.max(0, top - this.groundY));
@@ -654,7 +650,7 @@ export function createPrecip(scene, shared, climate) {
         splashU.uSpSrc.value[i].set(s.x, s.z, s.radius, frac);
         splashU.uSpCol.value[i].set(s.y, Math.min(1, s.rate), s.vx, s.vz);
         let h = 0;
-        if (on && s.arrival > 0.01 && s.snowGround < 0.1) h = ss(0.6, 0.95, s.storm) * ss(1.05, 1.6, s.rate) * ss(12, 18, ctx.seaT - LAPSE * (s.groundY - ctx.lakeY)) * s.arrival;
+        if (on && s.arrival > 0.01 && s.snowGround < 0.1) h = ss(0.6, 0.95, s.storm) * ss(1.05, 1.6, s.rate) * ss(12, 18, ctx.seaT) * s.arrival;
         hailU.uHaSrc.value[i].set(s.x, s.z, s.radius, h);
         hailU.uHaCol.value[i].set(s.y, s.vx, s.vz, splashU.uIce.value);
         hailAmount = Math.max(hailAmount, h);

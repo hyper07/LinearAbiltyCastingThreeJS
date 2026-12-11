@@ -10,9 +10,11 @@ import { CASE } from './case.js';
 import { CABIN, FALLS, LAKE, heightAt } from './world.js';
 
 // the case's outer box, with the plinth below and the finials above
+// the island and its sky: the case and plinth are hidden, so fit the land, its cut
+// sides and the cloud layer
 const BOX = {
-  x: CASE.X + 1.7, z: CASE.Z + 1.7,
-  y0: CASE.BOTTOM - 3.4, y1: CASE.TOP + 1.5,
+  x: CASE.X + 0.2, z: CASE.Z + 0.2,
+  y0: CASE.BOTTOM - 0.3, y1: CASE.TOP - 1.5,
 };
 const CORNERS = [];
 for (const x of [-BOX.x, BOX.x]) for (const y of [BOX.y0, BOX.y1]) for (const z of [-BOX.z, BOX.z]) CORNERS.push(new THREE.Vector3(x, y, z));

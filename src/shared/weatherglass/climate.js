@@ -64,6 +64,7 @@ export function createClimate(shared, panes) {
   };
   const tempAt = (y) => st.seaTemp - 5 * (y - LAKE.y) / 5.2;
   const snowFracAt = (y) => ss(1.2, -1.2, tempAt(y));
+  const precipSnow = () => ss(0.25, -0.25, st.seaTemp);
 
   function stamp(arr, x, z, r, amt, cap = 1) {
     const r2 = r * r;
@@ -90,10 +91,12 @@ export function createClimate(shared, panes) {
     sample(x, z) { const k = cell(x, z); return k < 0 ? { wet: 0, snow: 0, fog: 0 } : { wet: wet[k], snow: snow[k], fog: fog[k] }; },
     /** Precipitation landing on a disc: rain wets, snow settles (by the temperature there). */
     deposit(x, z, r, amount) {
-      const sf = snowFracAt(heightAt(x, z));
+      const sf = precipSnow();
       stamp(wet, x, z, r, amount * (1 - sf) * 0.9);
-      stamp(snow, x, z, r, amount * sf * 0.6);
+      stamp(snow, x, z, r, amount * sf * 0.16);
     },
+    /** 1 when what falls is snow (thermometer below 0 °C / 32 °F), 0 when rain. */
+    precipSnow,
     splatFog(x, z, r, amt) { stamp(fog, x, z, r, amt, 1.2); },
     wipe(pane, u, v) { wipes.push([pane, u, v]); },
     setSeason(s) { st.seasonTarget = ((s % 4) + 4) % 4; },
@@ -160,8 +163,11 @@ export function createClimate(shared, panes) {
         let ws = 0, ss_ = 0, fs = 0;
         for (let k = 0; k < N; k++) {
           const T = st.seaTemp - 5 * (hcell[k] - LAKE.y) / 5.2;
-          // snow melts above freezing (faster in sun), and melt wets the ground
-          if (T > 0.3 && snow[k] > 0) { const m = Math.min(snow[k], step * 0.006 * T * (0.5 + sky.sun)); snow[k] -= m; wet[k] = Math.min(1, wet[k] + m * 0.8); }
+          // lying snow melts once the thermometer is above freezing (faster when warmer and in sun),
+          // and the melt wets the ground; below freezing it stays
+          const Tm = st.seaTemp;
+          if (Tm > 0 && snow[k] > 0) { const m = Math.min(snow[k], step * (0.004 + 0.0035 * Tm) * (0.6 + sky.sun * 0.8)); snow[k] -= m; wet[k] = Math.min(1, wet[k] + m * 0.9); }
+          if (snow[k] > 0.8) snow[k] = 0.8;
           // wet ground dries, faster when warm and sunny
           wet[k] = Math.max(0, wet[k] - step * (0.002 + 0.012 * sky.sun * Math.max(0, T) / 20));
           // mist relaxes toward what the hour and the valley want; wind blows it off

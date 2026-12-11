@@ -105,26 +105,87 @@ function paint(g, base, leaf, tip = base) {
   g.setAttribute('aLeaf', new THREE.BufferAttribute(lf, 1));
 }
 
-function branchGeometry(R, kind) {
-  // a trunk that forks into a few limbs; unit height, crown sits at ~0.62
-  const parts = [];
-  const birch = kind === 'birch';
-  const trunkH = birch ? 0.75 : 0.55;
-  const t = new THREE.CylinderGeometry(birch ? 0.03 : 0.045, birch ? 0.045 : 0.085, trunkH, 7, 3);
-  t.translate(0, trunkH / 2, 0);
-  parts.push(t);
-  const limbs = birch ? 3 : 5;
-  for (let i = 0; i < limbs; i++) {
-    const a = (i / limbs) * Math.PI * 2 + R() * 0.6, len = 0.3 + R() * 0.2;
-    const l = new THREE.CylinderGeometry(0.012, 0.04, len, 5);
-    l.translate(0, len / 2, 0);
-    l.rotateZ(0.6 + R() * 0.4);
-    l.rotateY(a);
-    l.translate(0, trunkH * (0.7 + R() * 0.25), 0);
-    parts.push(l);
+/** A tapered tube along a polyline: radius r0 at the start to r1 at the end. */
+function taperedTube(pts, r0, r1, radial, col0, col1) {
+  const pos = [], nor = [], colr = [], idx = [];
+  const T = new THREE.Vector3(), Nn = new THREE.Vector3(), B = new THREE.Vector3(), ref = new THREE.Vector3();
+  let prevN = null;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    T.copy(pts[Math.min(pts.length - 1, i + 1)]).sub(pts[Math.max(0, i - 1)]).normalize();
+    // carry the frame along the curve so the tube does not twist
+    if (!prevN) { ref.set(Math.abs(T.y) < 0.9 ? 0 : 1, Math.abs(T.y) < 0.9 ? 1 : 0, 0); Nn.crossVectors(T, ref).normalize(); }
+    else Nn.copy(prevN).addScaledVector(T, -prevN.dot(T)).normalize();
+    prevN = Nn.clone();
+    B.crossVectors(T, Nn);
+    const t = i / (pts.length - 1), r = r0 + (r1 - r0) * t;
+    for (let k = 0; k < radial; k++) {
+      const a = (k / radial) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+      const nx = Nn.x * ca + B.x * sa, ny = Nn.y * ca + B.y * sa, nz = Nn.z * ca + B.z * sa;
+      pos.push(p.x + nx * r, p.y + ny * r, p.z + nz * r);
+      nor.push(nx, ny, nz);
+      for (let c = 0; c < 3; c++) colr.push(col0[c] + (col1[c] - col0[c]) * t);
+    }
+    if (i < pts.length - 1) for (let k = 0; k < radial; k++) {
+      const a0 = i * radial + k, a1 = i * radial + (k + 1) % radial, b0 = a0 + radial, b1 = a1 + radial;
+      idx.push(a0, b0, a1, a1, b0, b1);
+    }
   }
-  const g = mergeGeometries(parts.map((p) => { p.deleteAttribute('uv'); return p; }));
-  paint(g, birch ? [0.8, 0.78, 0.72] : [0.2, 0.14, 0.09], 0, birch ? [0.86, 0.84, 0.78] : [0.25, 0.18, 0.12]);
+  // a cap at the tip so thin ends are not open
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
+  g.setIndex(idx);
+  return g.toNonIndexed();
+}
+
+function branchGeometry(R, kind) {
+  // a tree that branches like one: a curved, tapering trunk splits into limbs,
+  // limbs into branches, branches into a fine web of twigs (four orders). Unit
+  // height; the crown sits around 0.62 (birch 0.78), so the twigs fill it.
+  const birch = kind === 'birch', blossom = kind === 'blossom';
+  const parts = [];
+  const barkA = birch ? [0.82, 0.8, 0.74] : blossom ? [0.15, 0.1, 0.08] : [0.1, 0.075, 0.06];
+  const barkB = birch ? [0.62, 0.58, 0.52] : blossom ? [0.2, 0.14, 0.11] : [0.15, 0.11, 0.085];
+  const twig = birch ? [0.26, 0.19, 0.16] : [0.2, 0.15, 0.12];
+  const up = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3(), axis = new THREE.Vector3();
+  const randomPerp = (d) => { tmp.set(R() - 0.5, R() - 0.5, R() - 0.5); tmp.addScaledVector(d, -tmp.dot(d)); return tmp.lengthSq() < 1e-6 ? tmp.set(1, 0, 0) : tmp.normalize(); };
+  const maxDepth = 3;
+  const grow = (start, dir, len, rad, depth) => {
+    const segs = depth === 0 ? 7 : depth === 1 ? 5 : depth === 2 ? 4 : 3;
+    const pts = [start.clone()];
+    const d = dir.clone();
+    for (let i = 1; i <= segs; i++) {
+      // wander a little, and bend toward the light
+      d.addScaledVector(randomPerp(d), (depth === 0 ? 0.12 : 0.3) * R()).addScaledVector(up, depth === 0 ? 0.05 : (birch ? 0.1 : 0.035) + depth * 0.025).normalize();
+      pts.push(pts[i - 1].clone().addScaledVector(d, len / segs));
+    }
+    const tipR = depth === maxDepth ? rad * 0.25 : rad * 0.55;
+    const c0 = depth >= 2 ? (birch ? barkB : barkB) : barkA, c1 = depth >= 2 ? twig : barkB;
+    parts.push(taperedTube(pts, rad, tipR, depth === 0 ? 9 : depth === 1 ? 7 : depth === 2 ? 5 : 3, c0, depth === 0 ? barkA : c1));
+    if (depth >= maxDepth) return;
+    const kids = depth === 0 ? (birch ? 4 : 5) : depth === 1 ? 4 : 4;
+    const from = depth === 0 ? (birch ? 0.45 : 0.5) : 0.3;
+    for (let k = 0; k < kids; k++) {
+      const t = from + (1 - from) * ((k + R() * 0.8) / kids);
+      const fi = t * segs, i0 = Math.min(segs - 1, Math.floor(fi)), f = fi - i0;
+      const at = pts[i0].clone().lerp(pts[i0 + 1], f);
+      // swing away from the parent around it, spreading the azimuths evenly
+      const spread = (depth === 0 ? (birch ? 0.55 : 1.0) : 0.75) + (R() - 0.5) * 0.35;
+      axis.copy(randomPerp(d));
+      const nd = d.clone().applyAxisAngle(axis, spread).applyAxisAngle(d, (k / kids) * Math.PI * 2 + R() * 0.8).normalize();
+      if (depth === 0) nd.lerp(up, birch ? 0.3 : 0.04).normalize();
+      const rAt = rad + (tipR - rad) * t;
+      grow(at, nd, len * (depth === 0 ? (birch ? 0.62 : 0.85) : 0.62) * (0.75 + R() * 0.45) * (1.15 - t * 0.35), rAt * (depth === 0 ? 0.62 : 0.6), depth + 1);
+    }
+    // the leader carries on past the last fork
+    if (depth < 2) grow(pts[segs], d.clone().lerp(up, 0.3).normalize(), len * 0.5, tipR, depth + 1);
+  };
+  grow(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3((R() - 0.5) * 0.14, 1, (R() - 0.5) * 0.14).normalize(), birch ? 0.7 : 0.46, birch ? 0.03 : 0.062, 0);
+  const g = mergeGeometries(parts);
+  // aLeaf = 0 for the shader that shares paint()'s attributes
+  g.setAttribute('aLeaf', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
   return g;
 }
 
@@ -133,7 +194,13 @@ function barkMaterial(U) {
     vpars: 'varying vec3 vBW;', vbody: 'vBW = wpos;',
     frag: (f) => f.replace('#include <common>', `#include <common>\nvarying vec3 vBW; ${NOISE_GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb *= 0.75 + wgNoise(vBW * vec3(30.0, 6.0, 30.0)) * 0.45;`),
+        float furrow = wgNoise(vBW * vec3(34.0, 5.0, 34.0)) * 0.65 + wgNoise(vBW * vec3(90.0, 14.0, 90.0)) * 0.35;
+        float pale = step(0.55, diffuseColor.r);
+        diffuseColor.rgb *= mix(0.62 + furrow * 0.6, 0.85 + furrow * 0.2, pale);
+        // lichen on the dark barks; black lenticels and scars on birch
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.46, 0.36), smoothstep(0.66, 0.8, wgNoise(vBW * 2.6)) * 0.4 * (1.0 - pale));
+        float len = smoothstep(0.72, 0.8, wgNoise(vBW * vec3(9.0, 60.0, 9.0))) * pale;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.1, 0.09), len * 0.85);`),
   });
 }
 
@@ -382,11 +449,11 @@ export function createVegetation(scene, shared) {
     g.translate(0.5, 0, 0);
     g.rotateX(-Math.PI / 2);
     const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setY(i, -x * x * 0.32); }
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setY(i, -x * x * 0.45); }
     g.computeVertexNormals();
     return g;
   })();
-  const perPine = 64;
+  const perPine = 120;
   const boughs = new THREE.InstancedMesh(BOUGH, null, trees.pine.length * perPine);
   const bc = new Float32Array(trees.pine.length * perPine * 4);
   let bi = 0;
@@ -396,20 +463,20 @@ export function createVegetation(scene, shared) {
     place(trunks, ti, x, y0, z, 1, 0, 0);
     m4.compose(v.set(x, y0, z), q.identity(), s.set(sz * 0.9, H * 0.92, sz * 0.9));
     trunks.setMatrixAt(ti, m4);
-    const tiers = 9;
+    const tiers = 12;
     let k = 0;
     for (let t = 0; t < tiers && k < perPine; t++) {
       const f = t / (tiers - 1);
       const y = y0 + H * (0.16 + f * 0.78);
       const len = sz * (0.36 * (1 - f) ** 0.85 + 0.07) * (0.85 + R() * 0.3);
-      const n = Math.max(4, Math.round(8 - f * 3));
+      const n = Math.max(5, Math.round(11 - f * 5));
       const off = R() * 6.28;
       for (let j = 0; j < n && k < perPine; j++, k++) {
         const a = off + (j / n) * 6.283 + (R() - 0.5) * 0.4;
         e.set(0, a, -0.25 - R() * 0.25 + f * 0.1, 'YZX');
         // tilt down a little, roll a little, so the tiers do not read as flat discs
         q.setFromEuler(e);
-        const roll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (R() - 0.5) * 0.7);
+        const roll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (R() - 0.5) * 1.3);
         q.multiply(roll);
         m4.compose(v.set(x, y + (R() - 0.5) * 0.08 * sz, z), q, s.set(len, 1, len * (0.9 + R() * 0.3)));
         boughs.setMatrixAt(bi, m4);
@@ -454,13 +521,23 @@ export function createVegetation(scene, shared) {
   boughs.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: boughTex, alphaTest: 0.42 });
   // a dense, dark needle core so a pine reads as a full cone from any side
   const pineCore = (() => {
-    const g = new THREE.ConeGeometry(1, 1, 10, 6);
-    g.translate(0, 0.5, 0);
+    // tiered like a real fir: each whorl flares out at its foot and pulls in above,
+    // so the silhouette is a stack of skirts, not a smooth cone; ragged all round
+    const TIERS = 8, prof = [new THREE.Vector2(0.001, 0)];
+    for (let t = 0; t < TIERS; t++) {
+      const y0 = t / TIERS, y1 = (t + 1) / TIERS, taper = (r) => (1 - r) ** 0.9;
+      prof.push(new THREE.Vector2(taper(y0) * 1.0 + 0.02, y0 + 0.012));
+      prof.push(new THREE.Vector2(taper(y0) * 0.86 + 0.02, y0 + (y1 - y0) * 0.35));
+      prof.push(new THREE.Vector2(taper(y1) * 0.5 + 0.015, y1 - 0.004));
+    }
+    prof.push(new THREE.Vector2(0.001, 1.04));
+    const g = new THREE.LatheGeometry(prof, 14);
+    g.deleteAttribute('uv');
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      const k = 1 + (noise2(Math.atan2(z, x) * 3 + y * 7, y * 9) - 0.5) * 0.5;
-      p.setXYZ(i, x * k, y, z * k);
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x);
+      const k = 1 + (noise2(a * 2.5 + y * 11, y * 13) - 0.5) * 0.7;
+      p.setXYZ(i, x * k, y + (noise2(a * 4, y * 7 + 3) - 0.5) * 0.03, z * k);
     }
     g.computeVertexNormals();
     const m = windy(new THREE.MeshStandardMaterial({ roughness: 0.95 }), U, 'position.y * position.y * 0.5', 1, {
@@ -475,7 +552,7 @@ export function createVegetation(scene, shared) {
     const mesh = new THREE.InstancedMesh(g, m, trees.pine.length);
     trees.pine.forEach(([x, z, sz], i) => {
       const H = sz * 1.15, y0 = heightAt(x, z) - 0.05;
-      m4.compose(v.set(x, y0 + H * 0.17, z), q.identity(), s.set(sz * 0.27, H * 0.8, sz * 0.27));
+      m4.compose(v.set(x, y0 + H * 0.16, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), R() * 6.28), s.set(sz * 0.22, H * 0.84, sz * 0.22));
       mesh.setMatrixAt(i, m4);
     });
     mesh.castShadow = mesh.receiveShadow = true;

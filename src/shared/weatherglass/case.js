@@ -187,19 +187,22 @@ export function createCase(scene, renderer, shared) {
   // mullions at a third of the long sides, as on a real case
   for (const sx of [-X / 3, X / 3]) bar(T * 0.7, H, T * 0.7, sx, BOTTOM + H / 2, -Z, 0.12);
 
-  // ---- plinth and table ----
+  // ---- plinth and table (the plinth, nameplate and gauge are hidden: the island sits on the table) ----
+  const base = new THREE.Group();
+  base.visible = false;
+  group.add(base);
   const plinth = new THREE.Mesh(new RoundedBoxGeometry(2 * X + 3.4, 3.4, 2 * Z + 3.4, 4, 0.5), wood);
-  plinth.position.y = BOTTOM - 1.7; plinth.receiveShadow = plinth.castShadow = true; group.add(plinth);
+  plinth.position.y = BOTTOM - 1.7; plinth.receiveShadow = plinth.castShadow = true; base.add(plinth);
   const foot = new THREE.Mesh(new RoundedBoxGeometry(2 * X + 5.2, 1.3, 2 * Z + 5.2, 4, 0.45), wood);
-  foot.position.y = BOTTOM - 3.9; foot.receiveShadow = true; group.add(foot);
+  foot.position.y = BOTTOM - 3.9; foot.receiveShadow = true; base.add(foot);
   const lip = new THREE.Mesh(new RoundedBoxGeometry(2 * X + 2.2, 0.6, 2 * Z + 2.2, 3, 0.25), brass);
-  lip.position.y = BOTTOM - 0.05; group.add(lip);
+  lip.position.y = BOTTOM - 0.05; base.add(lip);
   const table = new THREE.Mesh(new THREE.CircleGeometry(140, 64), new THREE.MeshStandardMaterial({ color: 0x1c1410, roughness: 0.55, envMap: env, envMapIntensity: 0.4 }));
-  table.rotation.x = -Math.PI / 2; table.position.y = BOTTOM - 4.55; group.add(table);
+  table.rotation.x = -Math.PI / 2; table.position.y = BOTTOM - 0.03; table.receiveShadow = true; group.add(table);
 
   // ---- nameplate and gauge on the plinth front ----
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(13, 2.0), new THREE.MeshStandardMaterial({ map: plateTexture('POCKET WEATHER'), metalness: 0.85, roughness: 0.35, envMap: env }));
-  plate.position.set(-6, BOTTOM - 1.75, Z + 1.72); group.add(plate);
+  plate.position.set(-6, BOTTOM - 1.75, Z + 1.72); base.add(plate);
   const gauge = new THREE.Group();
   const bezel = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.2, 12, 40), brass);
   const face = new THREE.Mesh(new THREE.CircleGeometry(1.2, 40), new THREE.MeshStandardMaterial({ map: gaugeFace(), roughness: 0.4 }));
@@ -210,7 +213,7 @@ export function createCase(scene, renderer, shared) {
   glassCap.position.z = 0.08;
   gauge.add(bezel, face, tempNeedle, humNeedle, glassCap);
   gauge.position.set(14, BOTTOM - 1.75, Z + 1.75);
-  group.add(gauge);
+  base.add(gauge);
 
   // ---- glass panes, each with its own condensation canvas (hidden with the frame) ----
   const glass = new THREE.Group();
@@ -240,7 +243,7 @@ export function createCase(scene, renderer, shared) {
   pane(2 * X, 2 * Z, 0, TOP, 0, 0, -Math.PI / 2, 'top');
 
   return {
-    group, panes, env, gauge, frame, glass,
+    group, panes, env, gauge, frame, glass, base,
     /** Show or hide the brass frame and the glass. */
     setOpen(open) { frame.visible = glass.visible = !open; },
     /** Point the gauge's needles: temperature °C (-20..40) and humidity 0..1. */

@@ -13,12 +13,18 @@ import { CABIN, LAKE, heightAt } from './world.js';
 import { VORONOI_GLSL } from './terrain.js';
 
 // one material for the whole cabin; each vertex says what it is made of
-const KIND = { log: 0, plank: 1, shingle: 2, stone: 3, door: 4, frame: 5, glass: 6, metal: 7, leaf: 8, flower: 9, soot: 10, rope: 11, hull: 12, end: 13 };
+const KIND = { log: 0, plank: 1, shingle: 2, stone: 3, door: 4, frame: 5, glass: 6, metal: 7, leaf: 8, flower: 9, soot: 10, rope: 11, hull: 12, end: 13, chink: 14 };
 
 function tag(g, kind) {
   g = g.index ? g.toNonIndexed() : g;
-  g.deleteAttribute('uv');
-  const n = g.attributes.position.count;
+  // keep the part's own surface coordinates for the wood: around/along a
+  // cylinder, polar on a round cut end; z is the part's size, to scale grain
+  g.computeBoundingBox();
+  const bb = g.boundingBox, size = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z);
+  const n = g.attributes.position.count, uv = g.attributes.uv, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { a[i * 3] = uv ? uv.getX(i) : 0; a[i * 3 + 1] = uv ? uv.getY(i) : 0; a[i * 3 + 2] = size; }
+  if (uv) g.deleteAttribute('uv');
+  g.setAttribute('aUv', new THREE.BufferAttribute(a, 3));
   g.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(n).fill(kind), 1));
   return g;
 }
@@ -31,29 +37,89 @@ function cabinMaterial(U) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.85 });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uGlow: U.windowGlow, uSnow: U.snow, uWet: U.wet, uTime: U.time });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aKind; varying float vKind; varying vec3 vCW; varying vec3 vCN; varying vec3 vCL;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aKind; attribute vec3 aUv; varying float vKind; varying vec3 vCW; varying vec3 vCN; varying vec3 vCL; varying vec3 vUv3;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vKind = aKind; vCL = position;
+        vKind = aKind; vCL = position; vUv3 = aUv;
         vCW = (modelMatrix * vec4(transformed, 1.0)).xyz;
         vCN = normalize(mat3(modelMatrix) * objectNormal);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        uniform float uGlow, uSnow, uWet, uTime; varying float vKind; varying vec3 vCW; varying vec3 vCN; varying vec3 vCL;
-        float gRough; vec3 gEmit; float gShingle;
-        ${NOISE_GLSL} ${VORONOI_GLSL}`)
+        uniform float uGlow, uSnow, uWet, uTime; varying float vKind; varying vec3 vCW; varying vec3 vCN; varying vec3 vCL; varying vec3 vUv3;
+        float gRough; vec3 gEmit; float gShingle; float gH;
+        ${NOISE_GLSL} ${VORONOI_GLSL}
+        // weathered softwood: fine grain lines that wander, a tone per piece
+        vec3 woodTone(float id) {
+          return mix(vec3(0.43, 0.28, 0.16), vec3(0.33, 0.21, 0.12), id) * (0.9 + 0.2 * wgHash2(vec2(id * 7.1, 3.3)));
+        }
+        float grainLines(vec2 q, float freq) {
+          float w = wgFbm2(q * vec2(0.6, 2.0)) * 5.0;
+          float l = 0.5 + 0.5 * sin(q.y * freq + w);
+          return l * l * l;
+        }`)
       .replace('#include <map_fragment>', `
         vec3 P = vCL; vec3 N = normalize(vCN);
         float k = floor(vKind + 0.5);
         float n1 = wgNoise(vCW * 6.0), n2 = wgNoise(vCW * 22.0);
         vec3 c = vec3(0.5); gRough = 0.85; gEmit = vec3(0.0); gShingle = 0.0;
-        if (k == 0.0) {        // log: bark-brown with long grain
-          float grain = wgNoise(vec3(vCW.x * 0.8 + vCW.z * 0.8, vCW.y * 30.0, 0.0) * vec3(1.0, 1.0, 1.0));
-          c = vec3(0.36, 0.23, 0.13) * (0.7 + grain * 0.35 + n2 * 0.12);
-        } else if (k == 13.0) { // log end: pale rings
-          float r = length(fract(vCW.xy * 0.0) + vCL.xy);
-          c = vec3(0.62, 0.48, 0.32) * (0.8 + sin(length(vCL.yz - floor(vCL.yz * 4.0) / 4.0) * 120.0) * 0.08 + n2 * 0.15);
-        } else if (k == 1.0) { // planks
-          c = vec3(0.4, 0.27, 0.16) * (0.75 + wgNoise(vec3(vCW.x * 9.0, vCW.y * 0.6, vCW.z * 9.0)) * 0.35);
-          c *= 0.85 + step(0.92, fract((vCW.x + vCW.z) * 3.0)) * -0.35 + 0.35 * 0.0;
+        gH = 0.0;
+        if (k == 0.0) {        // a round log: grain along it, drying cracks, knots, dark seams underneath
+          float along = vUv3.y * vUv3.z, around = vUv3.x;
+          float id = wgHash2(vec2(floor(vCL.y * 4.47 + 0.3), floor(vCL.x * 0.3) + floor(vCL.z * 0.4) * 3.0 + vUv3.z));
+          vec2 q = vec2(along * 1.6, around * 9.0);
+          float lines = grainLines(q, 26.0);
+          c = woodTone(id) * (0.82 + lines * 0.28 + (n2 - 0.5) * 0.12);
+          // checks: long thin splits where the log dried
+          float ck = abs(fract(around * 3.0 + wgNoise2(vec2(along * 0.5, id * 9.0)) * 0.25) - 0.5);
+          float crack = smoothstep(0.018, 0.004, 0.5 - ck) * smoothstep(0.4, 0.62, wgNoise2(vec2(along * 0.9, around * 3.0 + id * 5.0)));
+          // knots: dark eyes with a lighter ring
+          vec3 kv = wgVoronoi(vec2(along * 1.8 + id * 3.0, around * 7.0));
+          float knot = smoothstep(0.16, 0.05, kv.x) * step(0.72, kv.y);
+          float kring = smoothstep(0.22, 0.16, kv.x) * (1.0 - smoothstep(0.16, 0.1, kv.x)) * step(0.72, kv.y);
+          c = mix(c, vec3(0.16, 0.1, 0.06), knot * 0.85);
+          c *= 1.0 + kring * 0.18;
+          c *= 1.0 - crack * 0.7;
+          // sun and rain bleach the upper faces silver-grey; the undersides sit in the seam's shadow
+          c = mix(c, vec3(0.47, 0.44, 0.4) * (0.85 + n2 * 0.2), smoothstep(0.2, 0.9, N.y) * 0.4);
+          c *= 0.55 + 0.45 * smoothstep(-0.85, 0.1, N.y);
+          gH = lines * 0.25 - crack * 1.2 - knot * 0.4;
+          gRough = 0.88;
+        } else if (k == 14.0) { // chinking between the logs
+          c = vec3(0.3, 0.27, 0.23) * (0.8 + n2 * 0.3 + n1 * 0.1);
+          gRough = 0.95;
+        } else if (k == 13.0) { // a sawn end: growth rings, a dark pith, the bark rim, radial splits
+          vec2 e = vUv3.xy * 2.0 - 1.0;
+          float r = length(e), ang = atan(e.y, e.x);
+          float wob = wgNoise2(e * 3.0 + vUv3.z * 7.0) * 0.08;
+          float rings = 0.5 + 0.5 * sin((r + wob) * (vUv3.z > 0.4 ? 42.0 : 26.0));
+          c = mix(vec3(0.64, 0.49, 0.32), vec3(0.54, 0.39, 0.24), rings * 0.55) * (0.9 + n2 * 0.15);
+          c = mix(c, vec3(0.55, 0.5, 0.45), 0.3);                         // greyed by weather
+          c *= 1.0 - smoothstep(0.12, 0.0, r) * 0.45;                    // pith
+          c = mix(c, vec3(0.24, 0.16, 0.1), smoothstep(0.82, 0.92, r));  // bark rim
+          // one or two drying cracks from the heart outward, at a random angle per log
+          float seed = wgHash2(floor(vCW.xz * 7.0) + floor(vCW.y * 9.0));
+          float a0 = seed * 6.2831, a1 = a0 + 2.0 + seed * 2.0;
+          float d0 = abs(atan(sin(ang - a0), cos(ang - a0))), d1 = abs(atan(sin(ang - a1), cos(ang - a1)));
+          float wig = wgNoise2(vec2(r * 9.0, seed * 30.0)) * 0.12;
+          float split = smoothstep(0.07, 0.0, d0 + wig - 0.02) * smoothstep(0.08, 0.3, r) * (1.0 - smoothstep(0.55 + seed * 0.3, 0.85, r));
+          split = max(split, smoothstep(0.05, 0.0, d1 + wig) * step(0.55, seed) * smoothstep(0.3, 0.5, r) * (1.0 - smoothstep(0.75, 0.88, r)));
+          c *= 1.0 - split * 0.75;
+          gH = rings * 0.2 - split;
+        } else if (k == 1.0 || k == 4.0) { // boards: gaps between them, grain along them; the door is painted and worn
+          bool isFlat = abs(N.y) > 0.6;
+          float b = (isFlat ? P.x : (abs(N.x) > 0.5 ? P.z : P.x)) / 0.16;
+          float gq = isFlat ? P.z : P.y;
+          float id = wgHash2(vec2(floor(b), vUv3.z * 3.0));
+          float lines = grainLines(vec2(gq * 2.0, fract(b) * 2.2 + id * 4.0), 22.0);
+          float gap = smoothstep(0.06, 0.0, 0.5 - abs(fract(b) - 0.5));
+          c = woodTone(id) * (0.86 + lines * 0.26 + (n2 - 0.5) * 0.12);
+          c = mix(c, vec3(0.46, 0.43, 0.39), 0.25 + smoothstep(0.3, 0.9, N.y) * 0.2);
+          c *= 1.0 - gap * 0.65;
+          gH = lines * 0.2 - gap;
+          if (k == 4.0) {
+            vec3 paint = vec3(0.5, 0.13, 0.09) * (0.88 + n2 * 0.18);
+            float wear = smoothstep(0.55, 0.78, wgFbm2(vec2(P.x, P.y) * 7.0) + gap * 0.5 + smoothstep(0.7, 1.0, abs(P.y - 0.9)) * 0.3);
+            c = mix(paint, c, wear * 0.85);
+            gH *= wear;
+          }
         } else if (k == 2.0) { // cedar shingles: offset rows, each its own shade
           vec2 q = vec2(vCL.x * 4.2, vCL.y * 6.5);   // rows run along the ridge, in the cabin's own frame
           float row = floor(q.y); q.x += row * 0.5;
@@ -70,8 +136,6 @@ function cabinMaterial(U) {
           float stone = smoothstep(0.06, 0.12, v.z - v.x);
           c = mix(vec3(0.5, 0.48, 0.44), mix(vec3(0.33, 0.32, 0.31), vec3(0.5, 0.45, 0.4), v.y) * (0.8 + n2 * 0.3), stone);
           if (k == 10.0) c *= 0.25;
-        } else if (k == 4.0) { // the door: painted planks
-          c = vec3(0.5, 0.14, 0.09) * (0.8 + wgNoise(vec3(vCW.x * 20.0, vCW.y * 0.8, vCW.z * 20.0)) * 0.3);
         } else if (k == 5.0) { c = vec3(0.86, 0.82, 0.72) * (0.9 + n2 * 0.1);
         } else if (k == 6.0) { // window glass: dark by day, warm by night
           c = vec3(0.05, 0.06, 0.07); gRough = 0.1;
@@ -92,6 +156,15 @@ function cabinMaterial(U) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(gRough, 0.35, uWet * 0.6);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gEmit;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          // fine relief from the wood (grain, splits, board gaps), faded out with distance
+          vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+          vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+          float det = dot(sx, r1);
+          float fade = 1.0 - smoothstep(18.0, 45.0, length(vViewPosition));
+          vec2 dh = vec2(dFdx(gH), dFdy(gH)) * 0.012 * fade;
+          normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2));
+        }
         if (gShingle > 99.0) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec2 dh = vec2(dFdx(gShingle), dFdy(gShingle)) * 0.6; normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2)); }`);
   };
   return m;
@@ -106,17 +179,17 @@ export function createCabin(scene, shared) {
   // ---- log walls: alternating courses so the corners interlock ----
   for (let i = 0; i < COURSES; i++) {
     const y = LOG + i * LOG * 1.72;
-    const long = i % 2 === 0;
-    for (const s of [-1, 1]) {
+    // every course has a log on all four walls; the end walls sit half a course up, so the corners interlock
+    for (const long of [true, false]) for (const s of [-1, 1]) {
       const len = (long ? W : D) + 0.55;
-      const g = new THREE.CylinderGeometry(LOG, LOG, len, 9, 1, true);
+      const g = new THREE.CylinderGeometry(LOG, LOG, len, 16, 1, true);
       g.rotateZ(Math.PI / 2);
       if (!long) g.rotateY(Math.PI / 2);
       g.translate(long ? 0 : s * W / 2, y + (long ? 0 : LOG * 0.86), long ? s * D / 2 : 0);
       parts.push(tag(g, 0));
       // the round cut ends at the corners
       for (const e of [-1, 1]) {
-        const cap = new THREE.CircleGeometry(LOG * 0.98, 9);
+        const cap = new THREE.CircleGeometry(LOG * 0.98, 16);
         if (long) at(cap, e * len / 2, y, s * D / 2, e * Math.PI / 2);
         else at(cap, s * W / 2, y + LOG * 0.86, e * len / 2, e > 0 ? 0 : Math.PI);
         parts.push(tag(cap, 13));
@@ -125,7 +198,7 @@ export function createCabin(scene, shared) {
   }
   // chink between the logs and a floor plate
   const inner = new THREE.BoxGeometry(W - 0.05, WALL, D - 0.05); inner.translate(0, WALL / 2 + 0.05, 0);
-  parts.push(tag(inner, 0));
+  parts.push(tag(inner, 14));
 
   // ---- gables of vertical planks, and the roof ----
   const RISE = 1.35, OVER = 0.45;
@@ -188,28 +261,28 @@ export function createCabin(scene, shared) {
   // ---- porch: a deck, two posts, a step, the lantern ----
   const deck = new THREE.BoxGeometry(W + 0.4, 0.1, 1.2); deck.translate(0, 0.08, F + 0.6); parts.push(tag(deck, 1));
   const step = new THREE.BoxGeometry(1.0, 0.08, 0.4); step.translate(0.4, -0.02, F + 1.35); parts.push(tag(step, 1));
-  for (const x of [-W / 2, W / 2]) { const p = new THREE.CylinderGeometry(0.06, 0.07, WALL + 0.1, 6); p.translate(x, (WALL + 0.1) / 2, F + 1.1); parts.push(tag(p, 0)); }
+  for (const x of [-W / 2, W / 2]) { const p = new THREE.CylinderGeometry(0.06, 0.07, WALL + 0.1, 10); p.translate(x, (WALL + 0.1) / 2, F + 1.1); parts.push(tag(p, 0)); }
   const lanternArm = new THREE.BoxGeometry(0.04, 0.04, 0.3); lanternArm.translate(1.0, 1.75, F + 0.15); parts.push(tag(lanternArm, 7));
   const lantern = new THREE.CylinderGeometry(0.08, 0.1, 0.2, 6); lantern.translate(1.0, 1.6, F + 0.28); parts.push(tag(lantern, 6));
 
   // ---- the yard: stump with an axe, woodpile, rain barrel, fence ----
-  const stump = new THREE.CylinderGeometry(0.28, 0.33, 0.42, 10); stump.translate(3.6, 0.21, 2.6); parts.push(tag(stump, 0));
-  const stumpTop = new THREE.CircleGeometry(0.28, 10); at(stumpTop, 3.6, 0.425, 2.6, 0, -Math.PI / 2); parts.push(tag(stumpTop, 13));
+  const stump = new THREE.CylinderGeometry(0.28, 0.33, 0.42, 18); stump.translate(3.6, 0.21, 2.6); parts.push(tag(stump, 0));
+  const stumpTop = new THREE.CircleGeometry(0.28, 18); at(stumpTop, 3.6, 0.425, 2.6, 0, -Math.PI / 2); parts.push(tag(stumpTop, 13));
   const haft = new THREE.CylinderGeometry(0.025, 0.025, 0.7, 5); at(haft, 3.65, 0.7, 2.58, 0, 0, 0.35); parts.push(tag(haft, 1));
   const head = new THREE.BoxGeometry(0.2, 0.09, 0.04); at(head, 3.52, 1.0, 2.58, 0, 0, 0.35); parts.push(tag(head, 7));
   for (let r = 0; r < 3; r++) for (let i = 0; i < 6 - r; i++) {
-    const l = new THREE.CylinderGeometry(0.09, 0.09, 0.9, 7); l.rotateX(Math.PI / 2);
+    const l = new THREE.CylinderGeometry(0.09, 0.09, 0.9, 12); l.rotateX(Math.PI / 2);
     l.translate(-W / 2 - 0.9 + i * 0.19 + r * 0.095, 0.1 + r * 0.16, -D / 2 + 0.6); parts.push(tag(l, 0));
-    const e1 = new THREE.CircleGeometry(0.088, 7); at(e1, -W / 2 - 0.9 + i * 0.19 + r * 0.095, 0.1 + r * 0.16, -D / 2 + 1.06); parts.push(tag(e1, 13));
+    const e1 = new THREE.CircleGeometry(0.088, 12); at(e1, -W / 2 - 0.9 + i * 0.19 + r * 0.095, 0.1 + r * 0.16, -D / 2 + 1.06); parts.push(tag(e1, 13));
   }
   const barrel = new THREE.CylinderGeometry(0.26, 0.24, 0.6, 12); barrel.translate(W / 2 + 0.45, 0.3, F - 0.3); parts.push(tag(barrel, 1));
   for (const y of [0.1, 0.5]) { const hoop = new THREE.TorusGeometry(0.265, 0.018, 4, 14); at(hoop, W / 2 + 0.45, y, F - 0.3, 0, Math.PI / 2); parts.push(tag(hoop, 7)); }
   // split-rail fence along the yard's front
   for (let i = 0; i < 7; i++) {
     const x = -3.4 + i * 1.3, z = D / 2 + 2.9 + Math.sin(i) * 0.1;
-    const post = new THREE.CylinderGeometry(0.05, 0.06, 0.75, 5); post.translate(x, 0.37, z); parts.push(tag(post, 0));
+    const post = new THREE.CylinderGeometry(0.05, 0.06, 0.75, 9); post.translate(x, 0.37, z); parts.push(tag(post, 0));
     // (a gap at the gate where the path runs)
-    if (i < 6 && i !== 3) for (const y of [0.3, 0.6]) { const rail = new THREE.CylinderGeometry(0.035, 0.035, 1.35, 5); rail.rotateZ(Math.PI / 2); rail.translate(x + 0.65, y, z); parts.push(tag(rail, 0)); }
+    if (i < 6 && i !== 3) for (const y of [0.3, 0.6]) { const rail = new THREE.CylinderGeometry(0.035, 0.035, 1.35, 8); rail.rotateZ(Math.PI / 2); rail.translate(x + 0.65, y, z); parts.push(tag(rail, 0)); }
   }
 
   const geo = mergeGeometries(parts);
@@ -235,7 +308,7 @@ export function createCabin(scene, shared) {
   const jParts = [];
   const JL = 4.2;
   for (let i = 0; i < 14; i++) { const p = new THREE.BoxGeometry(0.28, 0.06, 1.1); p.translate(i * 0.3, 0, 0); jParts.push(tag(p, 1)); }
-  for (const x of [0.1, 1.9, 3.8]) for (const z of [-0.5, 0.5]) { const pile = new THREE.CylinderGeometry(0.06, 0.06, 1.8, 6); pile.translate(x, -0.75, z); jParts.push(tag(pile, 0)); }
+  for (const x of [0.1, 1.9, 3.8]) for (const z of [-0.5, 0.5]) { const pile = new THREE.CylinderGeometry(0.06, 0.06, 1.8, 10); pile.translate(x, -0.75, z); jParts.push(tag(pile, 0)); }
   const jetty = new THREE.Mesh(mergeGeometries(jParts), mat);
   jetty.castShadow = jetty.receiveShadow = true;
   dock.add(jetty);

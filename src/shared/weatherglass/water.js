@@ -8,7 +8,7 @@
 
 import * as THREE from 'three';
 import { NOISE_GLSL, rng } from './noise.js';
-import { MAP, LAKE, POND, POOL, RIVER, STREAM, FALLS, heightAt, waterAt, polyDist } from './world.js';
+import { MAP, LAKE, POND, POOL, RIVER, STREAM, FALLS, FALL_ARCS, heightAt, waterAt, polyDist } from './world.js';
 
 const MAX_RIPPLES = 12;
 
@@ -226,11 +226,15 @@ export function createWater(scene, shared) {
       ${NOISE_GLSL}
       void main() {
         float t = uTime * (1.0 - uFrozen);
-        float s1 = wgNoise2(vec2(vUv.x * 18.0, vUv.y * 2.2 + t * 3.2));
-        float s2 = wgNoise2(vec2(vUv.x * 41.0 + 3.0, vUv.y * 4.0 + t * 4.4));
+        // water speeds up as it falls: the pattern runs down, faster lower down
+        float fall = pow(clamp(vUv.y, 0.001, 1.0), 0.7) * 3.2;
+        float s1 = wgNoise2(vec2(vUv.x * 18.0, fall * 2.2 - t * 3.2));
+        float s2 = wgNoise2(vec2(vUv.x * 41.0 + 3.0, fall * 4.0 - t * 4.6));
         float streak = s1 * 0.6 + s2 * 0.4;
-        float edge = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
-        float a = smoothstep(0.25, 0.75, streak) * 0.75 + 0.2;
+        // the sheet is whole at the lip and frays into strands as it drops
+        float strands = smoothstep(0.3, 0.7, wgNoise2(vec2(vUv.x * 26.0, fall * 0.6 - t * 1.2)));
+        float edge = smoothstep(0.0, 0.12 + vUv.y * 0.1, vUv.x) * (1.0 - smoothstep(0.88 - vUv.y * 0.1, 1.0, vUv.x));
+        float a = (smoothstep(0.25, 0.75, streak) * 0.7 + 0.25) * mix(1.0, 0.35 + 0.65 * strands, smoothstep(0.15, 0.8, vUv.y));
         vec3 c = mix(vec3(0.55, 0.72, 0.8), vec3(0.95, 0.97, 0.98), smoothstep(0.4, 0.85, streak));
         float foot = smoothstep(0.75, 1.0, vUv.y);
         c = mix(c, vec3(0.97), foot * 0.8); a = mix(a, 0.95, foot);
@@ -260,16 +264,17 @@ export function createWater(scene, shared) {
     const t = i / (n - 1);
     return [x, y0 + (y1 - y0) * t, z0 + (z1 - z0) * Math.sqrt(t)];
   });
-  const upper = arc(FALLS.x, 10.75, -13.55, 5.0, -12.2);
-  const lower = arc(FALLS.x + 0.1, 5.0, -11.5, 2.55, -10.2);
-  const fall1 = new THREE.Mesh(fallSheet(upper, 1.15), fallMat);
-  const fall2 = new THREE.Mesh(fallSheet(lower, 1.45), fallMat);
+  const [A1, A2] = FALL_ARCS;
+  const upper = arc(FALLS.x + A1.dx, A1.y0, A1.z0, A1.y1, A1.z1);
+  const lower = arc(FALLS.x + A2.dx, A2.y0, A2.z0, A2.y1, A2.z1);
+  const fall1 = new THREE.Mesh(fallSheet(upper, A1.w), fallMat);
+  const fall2 = new THREE.Mesh(fallSheet(lower, A2.w), fallMat);
   fall1.renderOrder = fall2.renderOrder = 4;
   group.add(fall1, fall2);
 
   // mist and spray at the two feet: soft sprites that rise and fade
   const R = rng(77);
-  const MIST = 90;
+  const MIST = 140;
   const mistGeo = new THREE.InstancedBufferGeometry();
   mistGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
   mistGeo.setIndex([0, 1, 2, 0, 2, 3]);
@@ -290,11 +295,11 @@ export function createWater(scene, shared) {
       void main() {
         float life = fract(uTime * (0.25 + aSeed.x * 0.25) + aSeed.y);
         vec3 c = aOrigin + vec3((aSeed.z - 0.5) * 1.6 * life + uWind.x * life * 0.8, life * (1.2 + aSeed.w * 1.2), (aSeed.w - 0.5) * 1.2 * life + 0.6 * life + uWind.y * life * 0.8);
-        float size = 0.6 + life * 1.6;
+        float size = 0.3 + life * 0.9;
         vec4 mv = viewMatrix * vec4(c, 1.0);
         mv.xy += position.xy * size;
         gl_Position = projectionMatrix * mv;
-        vQ = position.xy; vA = sin(life * 3.14159) * 0.32 * (1.0 - uFrozen);
+        vQ = position.xy; vA = sin(life * 3.14159) * 0.16 * (1.0 - uFrozen);
       }`,
     fragmentShader: `uniform float uSunAmt; varying vec2 vQ; varying float vA;
       void main() { float d = length(vQ) * 2.0; float a = smoothstep(1.0, 0.0, d) * vA;

@@ -281,7 +281,7 @@ export function createClouds(scene, shared, climate, hooks) {
         stormSum = Math.max(stormSum, c.storm);
         if (c.rate > 0.03) {
           const base = c.pos.y - r * 0.3;
-          const sf = climate.snowFracAt(Math.max(heightAt(c.pos.x, c.pos.z), 1.25));
+          const sf = climate.precipSnow();
           if (sf > 0.5) snowSum += c.rate; else rainSum += c.rate;
           climate.deposit(c.pos.x, c.pos.z, r * 0.75, c.rate * dt * 0.25);
           c.base = base;
