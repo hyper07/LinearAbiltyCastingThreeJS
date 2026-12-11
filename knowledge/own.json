@@ -872,8 +872,8 @@
     {
       "id": "own.shared.pendulum",
       "kind": "module",
-      "title": "Pendulum lab (proof): procedural Gothic cathedral, chrome pendulums, mirror floor \u2014 a codevember-style experiment",
-      "summary": "src/shared/pendulum/ + /pendulum-lab.html: the platform's answer to codevember 2026/18. cathedral.js (pure layout: columnLayout, windowLayout, archPoints two-arc pointed arches, lancetHole; canvas ashlar/flagstone/stained-glass/rose/shaft/dust textures; createCathedral({reflectorNode}) builds an instanced colonnade, arcade + transverse arch tubes, an extruded vault, holed walls, glowing glass, additive light shafts, drifting dust). pendulum.js: swingEnvelope/swingAngle (cosine at \u221a(g/L), amplitude re-energised every 40 s) + two chrome bobs on wires. sound.js: drone + tick-tock at the extremes. lab.js: WebGPURenderer + TSL (WebGL2 fallback), SkyMesh \u2192 PMREM environment, one shadow-casting sun on SUN_DIR, a TSL reflector mirror floor (colorNode = mix(stone, reflector, 0.65) with envMapIntensity 0.25, or the floor turns into a blue pool), ACESFilmic, fog, tour/walk/drag controls (Space/R/M/H). Tests: tests/unit/pendulum.test.mjs.",
+      "title": "Pendulum lab (proof): Foucault pendulums in a procedural Notre-Dame d'Amiens \u2014 a near-verbatim port of codevember 2026/18",
+      "summary": "src/shared/pendulum/ + /pendulum-lab.html: the platform's answer to codevember 2026/18 (mrdoob), ported near-verbatim onto three r185. cathedral.js: Notre-Dame d'Amiens on its 7.3 m module \u2014 seven-bay nave, star-vaulted crossing, transepts with roses, four-bay double-aisled choir, seven-sided apse with ambulatory and radiating chapels; piliers cantonn\u00e9s, triforium, four-lancet clerestory, swept mouldings and tracery, three portals with jamb figures; detail falls with height (detail.js) under an 850k-triangle budget. materials.js: procedural limestone, black-and-white marble floor, stained glass, oak and brass from a baked 128\u00b3 noise volume \u2014 ashlar or drums by curvature, mortar joints, stains, patina. vertexbake.js + addons/RayTracedRadiosity.js (vendored from the newer three): the bounce light baked into the vertices (Least Squares Vertex Baking, no unwrap or seams), re-baked when the sun moves. pendulum.js: the exact pendulum by Jacobi elliptic sn, Foucault precession at Paris's latitude sped up ~2000\u00d7, loopTiming locking the tour and both pendulums into one loop. viewer.js: the ~4-minute centripetal Catmull-Rom tour with Gaussian-averaged look direction; drag to look, WASD to walk (pier collision, Q/E to rise), pinch to zoom. sky.js: physical daylight (128,000-lux sun dimmed per channel through the air mass), the SkyMesh cube map, and the stained glass drawn flat into an atlas that tints the sun. furnishings.js: chairs, pulpit, altars, choir gate and stalls, chandeliers, high altar, organ. soundscape.js: ~7 s stone reverb, D Dorian organ chords on the pendulums' clock, air rush near each ball. post-processing.js: MSAA pass, GTAO + denoise, bloom, filmic HDR grade; settings.js: the lil-gui panel. r185 shims: addons/r185-compat.js (CubeTextureNode.setupUV inside compute), denoise's positional args, setupLightMap for the bake. Tests: tests/unit/pendulum-{geometry,detail,capture}.test.mjs.",
       "tags": [
         "threejs",
         "webgpu",
@@ -889,9 +889,11 @@
         "tone mapping",
         "codevember",
         "procedural",
-        "lab"
+        "lab",
+        "foucault",
+        "radiosity"
       ],
-      "path": "src/shared/pendulum/lab.js"
+      "path": "src/shared/pendulum/main.js"
     },
     {
       "id": "own.shared.woods",

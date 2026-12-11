@@ -59,6 +59,7 @@
     "lil-gui": "^0.21.0",
     "pg": "8.23.1",
     "three": "^0.185.1",
+    "three-mesh-bvh": "^0.9.18",
     "ws": "^8.22.1"
   },
   "devDependencies": {
