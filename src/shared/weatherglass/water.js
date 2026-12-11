@@ -33,11 +33,12 @@ function depthTexture() {
 const VERT = /* glsl */ `
   attribute vec2 aFlow;      // x: along-course distance, y: across 0..1
   attribute float aSlope;    // how steep the course is here (rapids)
-  varying vec3 vWPos; varying vec2 vFlow; varying float vSlope; varying vec2 vUv;
+  attribute float aFade;     // 1 on its own course → 0 where a river runs out into the lake or pool
+  varying vec3 vWPos; varying vec2 vFlow; varying float vSlope; varying vec2 vUv; varying float vFade;
   #include <common>
   #include <logdepthbuf_pars_vertex>
   void main() {
-    vFlow = aFlow; vSlope = aSlope; vUv = uv;
+    vFlow = aFlow; vSlope = aSlope; vUv = uv; vFade = aFade;
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vWPos = wp.xyz;
     gl_Position = projectionMatrix * viewMatrix * wp;
@@ -52,7 +53,7 @@ const FRAG = /* glsl */ `
   uniform sampler2D uDepthTex; uniform vec4 uBox;
   uniform vec4 uRipples[${MAX_RIPPLES}];
   uniform vec4 uShowers[4];
-  varying vec3 vWPos; varying vec2 vFlow; varying float vSlope; varying vec2 vUv;
+  varying vec3 vWPos; varying vec2 vFlow; varying float vSlope; varying vec2 vUv; varying float vFade;
   #include <common>
   #include <logdepthbuf_pars_fragment>
   ${NOISE_GLSL}
@@ -158,7 +159,8 @@ const FRAG = /* glsl */ `
     col = mix(col, ice, uIce);
     alpha = mix(alpha, 0.98, uIce);
     col *= 1.0 - uNight * 0.45;   // a dark mirror at night: only the moon and the sky's faint glow
-    gl_FragColor = vec4(col, alpha);
+    // a river fades into the still water it runs into, so there is no seam
+    gl_FragColor = vec4(col, alpha * vFade);
   }`;
 
 function waterMaterial(U, flow, extra = {}) {
@@ -170,8 +172,20 @@ function waterMaterial(U, flow, extra = {}) {
 }
 
 /** A ribbon along a polyline (x, z, waterY), `width` across. */
-function ribbon(line, widthAt, lift = 0.0) {
-  const pos = [], flow = [], slope = [], uv = [], idx = [];
+// how much of a river's own sheet to draw here: none once it is out in the
+// lake or the plunge pool (their flat sheets take over), easing in at the mouth
+function riverFade(x, z) {
+  const lr = Math.hypot((x - LAKE.x) / LAKE.rx, (z - LAKE.z) / LAKE.rz);
+  const pr = Math.hypot(x - POOL.x, z - POOL.z) / POOL.r;
+  return THREE.MathUtils.smoothstep(lr, 0.85, 1.25) * THREE.MathUtils.smoothstep(pr, 0.55, 1.15);
+}
+
+// `ends`: fade the sheet out over its first / last few units where that end of
+// the course opens into still water, so it never stops on a hard edge
+function ribbon(line, widthAt, lift = 0.0, ends = [false, false]) {
+  const pos = [], flow = [], slope = [], uv = [], idx = [], fade = [];
+  let total = 0;
+  for (let i = 1; i < line.length; i++) total += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
   let along = 0;
   for (let i = 0; i < line.length; i++) {
     const [x, z, y] = line[i];
@@ -184,6 +198,8 @@ function ribbon(line, widthAt, lift = 0.0) {
     for (const k of [0, 1]) {
       const sx = x + (k ? -ox : ox), sz = z + (k ? -oz : oz);
       pos.push(sx, y + lift, sz);
+      const ss = THREE.MathUtils.smoothstep;
+      fade.push(riverFade(sx, sz) * (ends[0] ? ss(along, 0, 3) : 1) * (ends[1] ? ss(total - along, 0, 3.5) : 1));
       flow.push(along, k);
       slope.push(s);
       uv.push(k, along);
@@ -194,6 +210,7 @@ function ribbon(line, widthAt, lift = 0.0) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 2));
   g.setAttribute('aSlope', new THREE.Float32BufferAttribute(slope, 1));
+  g.setAttribute('aFade', new THREE.Float32BufferAttribute(fade, 1));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   return g;
@@ -207,6 +224,7 @@ function flatPatch(cx, cz, rx, rz, y, seg = 64) {
   const n = g.attributes.position.count;
   g.setAttribute('aFlow', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
   g.setAttribute('aSlope', new THREE.Float32BufferAttribute(new Float32Array(n), 1));
+  g.setAttribute('aFade', new THREE.Float32BufferAttribute(new Float32Array(n).fill(1), 1));
   return g;
 }
 
@@ -240,10 +258,10 @@ export function createWater(scene, shared) {
   group.add(lake, pond, pool, marsh);
 
   // the river and the plateau stream
-  const river = new THREE.Mesh(ribbon(RIVER, (t) => 1.05 + t * 0.55, 0.02), running);
+  const river = new THREE.Mesh(ribbon(RIVER, (t) => 1.05 + t * 0.55, 0.02, [true, true]), running);
   const stream = new THREE.Mesh(ribbon(STREAM, () => 0.5, 0.02), brook);
   // the lake's outflow, a slower, broader river to the front edge
-  const outflow = new THREE.Mesh(ribbon(OUTFLOW, (t) => 1.3 + t * 0.2, 0.02), running);
+  const outflow = new THREE.Mesh(ribbon(OUTFLOW, (t) => 1.3 + t * 0.2, 0.02, [true, false]), running);
   river.renderOrder = stream.renderOrder = outflow.renderOrder = 3;
   group.add(river, stream, outflow);
 

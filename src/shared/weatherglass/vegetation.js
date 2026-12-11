@@ -275,6 +275,8 @@ function coreMaterial(U, blossom, birch, tint = '') {
         uniform vec3 uLeafCol; uniform float uBlossom, uSnow, uAutumn; varying vec3 vCW; varying float vTree; ${NOISE_GLSL} ${AUTUMN_GLSL}`)
       .replace('#include <map_fragment>', `
         float spk = wgNoise(vCW * 9.0) * 0.6 + wgNoise(vCW * 26.0) * 0.4;
+        // never a smooth shell: holes through it, a torn edge, so it reads as massed leaves
+        if (wgNoise(vCW * 5.5) * 0.55 + spk * 0.45 < 0.47) discard;
         vec3 leaf = uLeafCol;
         ${tint}
         leaf = mix(leaf, wgAutumn(vTree, spk), uAutumn);
@@ -725,13 +727,14 @@ export function createVegetation(scene, shared) {
     cards.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafTex, alphaTest: 0.45 });
     group.add(cards);
     // a dense leafy core in every lobe, so the crown reads as a mass, not a lattice
+    // (a willow has none: its crown is curtains of hanging leaves you see through)
+    if (K.hang) { crowns[kind] = { cards, limbs, core: null }; continue; }
     const cg = coreGeometry();
     cg.setAttribute('aTree', new THREE.InstancedBufferAttribute(new Float32Array(lobeTree), 1));
     const core = new THREE.InstancedMesh(cg, coreMaterial(U, isBlossom, isBirch, tintGLSL), lobesAll.length);
     lobesAll.forEach(([lx, ly, lz, lr], i) => {
       e.set(R() * 6, R() * 6, R() * 6); q.setFromEuler(e);
-      if (K.hang) m4.compose(v.set(lx, ly - lr * 0.35, lz), q, s.set(lr * 0.55, lr * 0.85, lr * 0.55));
-      else m4.compose(v.set(lx, ly, lz), q, s.set(lr * 0.5, lr * 0.46, lr * 0.5));
+      m4.compose(v.set(lx, ly, lz), q, s.set(lr * 0.5, lr * 0.46, lr * 0.5));
       core.setMatrixAt(i, m4);
     });
     core.castShadow = true; core.receiveShadow = true;
