@@ -1051,7 +1051,7 @@ function addRestWing(b, ctx, side, rng) {
   // here; the rest wing's primaries converge just above the tail at that reach
   const tailUp = new THREE.Vector3(0, 1, 0);
   const tailDir = new THREE.Vector3(0, 0, -1);
-  const meet = ctx.foldTip.clone().addScaledVector(tailUp, 0.035 * wide);
+  const meet = ctx.foldTip.clone().addScaledVector(tailUp, 0.02 * wide);
   meet.x = -0.02 * wide * sg;
   if (sg > 0) meet.addScaledVector(tailUp, 0.014 * wide);
   const tip = new THREE.Vector3();
@@ -1099,16 +1099,20 @@ function addRestWing(b, ctx, side, rng) {
     for (let it = 0; it < 60; it++) {
       dir.copy(tip).sub(root).normalize();
       nrm.copy(out).addScaledVector(dir, -out.dot(dir)).normalize();
-      let ok = true;
+      let fail = 0;
       for (const tt of [0.25, 0.45, 0.65, 0.85, 1]) {
         P.copy(root).addScaledVector(dir, tt * len).addScaledVector(nrm, -curl * len * tt * tt);
         if (clearance(P.clone()) < (0.004 + 0.008 * tt - kk * 0.0002) * wide) {
-          ok = false;
+          fail = tt;
           break;
         }
       }
-      if (ok) break;
-      tip.addScaledVector(out, 0.003 * wide);
+      if (!fail) break;
+      // cutting the flank near its root: the blade lies along the side (the tip moves out, the
+      // wingtips lie beside each other over the tail instead of crossing inside the body);
+      // cutting the rump further back: it swings up over it
+      if (fail < 0.5 && bl.to) tip.x += sg * 0.003 * wide;
+      else tip.addScaledVector(out, 0.003 * wide);
     }
     const sk = loft.skin(clamp(q.s, 0.02, loft.sMax));
     // across: the outer (leading) vane toward the belly-side edge of the strip
@@ -1267,6 +1271,74 @@ function addTail(b, ctx, rng) {
       loose: 0,
     }, ctx.surface(tile, 'tail'), o, A, C, N, (R.length * k) / t.spec.length, ws);
     ctx.counts.tail++;
+  }
+}
+
+/**
+ * Tail coverts on the tail bone (they move with it): the undertail coverts, a layered fan of
+ * soft feathers from the vent under the rectrices (a third to a half of the tail, the
+ * species' `tail.under`), and the uppertail coverts over the tail's base (`tail.over`) — so
+ * a closed tail is a stack of feathers bedded in the body, not a blade standing out of it.
+ */
+function addTailCoverts(b, ctx, rng) {
+  const { rig, species: sp, k, lookOf } = ctx;
+  const I = rig.index;
+  const T = rig.tail.userData.bind.clone().multiplyScalar(k);
+  const tl = sp.tail.length * k;
+  const rw = sp.tail.length * (sp.tail.width ?? 0.2) * k;
+  const nSide = rig.rectrices.length / 2;
+  const stackTop = nSide * sp.tail.length * 0.004 * k;
+  const half = Math.max(rw * 0.9, Math.abs(rig.rectrices[nSide - 1].userData.rectrix.x) * k + rw * 0.4);
+  const skin = { bones: [I.tail, 0, 0, 0], weights: [1, 0, 0, 0] };
+  const layers = [
+    // [y offset, z offset (forward), length, normal sign, look (lab s, phi), rows]
+    { below: true, reach: sp.tail.under ?? 0.42, look: lookOf(0.15, 0.02), rows: 4 },
+    { below: false, reach: sp.tail.over ?? 0.24, look: lookOf(0.35, 0.98), rows: 3 },
+  ];
+  const root = new THREE.Vector3(), dir = new THREE.Vector3(), nrm = new THREE.Vector3();
+  for (const L of layers) {
+    if (L.reach <= 0) continue;
+    const sg = L.below ? -1 : 1;
+    for (let r = 0; r < L.rows; r++) {
+      const f = r / Math.max(1, L.rows - 1);
+      // inner rows (next to the rectrices) longest; each row further out shorter and wider set
+      const len = tl * L.reach * lerp(1, 0.55, f);
+      const w = rw * lerp(0.75, 0.95, f);
+      const hw = half * lerp(0.6, 0.95, f);
+      const n = Math.max(2, Math.ceil((2 * hw) / (w * 0.55)));
+      for (let j = 0; j < n; j++) {
+        const x = lerp(-hw, hw, (j + 0.5 + (rng() - 0.5) * 0.3) / n);
+        const edge = Math.abs(x) / Math.max(hw, 1e-6);
+        const y = L.below ? -rw * (0.06 + 0.1 * f) - edge * edge * rw * 0.12 : stackTop + rw * (0.04 + 0.06 * f);
+        root.set(T.x + x, T.y + y, T.z + tl * (0.03 + 0.1 * f));
+        // lying back along the tail, a little out to the side and toward their own face
+        dir.set(x * 0.15 / Math.max(tl, 1e-6), sg * (0.06 + 0.1 * f), -1).normalize();
+        nrm.set(x * 0.3 / Math.max(hw, 1e-6), sg, 0).normalize();
+        nrm.addScaledVector(dir, -nrm.dot(dir)).normalize();
+        const sz = 0.88 + 0.24 * rng();
+        b.add({
+          ...specFromLook(L.look, rng, 0.85 + 0.25 * rng()),
+          loose: Math.max(L.look.loose ?? 0, L.below ? 0.7 : 0.35),
+          root,
+          dir,
+          normal: nrm,
+          skinNormal: nrm,
+          iriNormal: nrm,
+          width: w * sz,
+          length: len * sz,
+          cols: 3,
+          rows: 4,
+          curl: 0.06 + rng() * 0.06,
+          asym: 0,
+          ...skin,
+          rand: rng(),
+          coord: 1,
+          gain: 0,
+          cover: 0.6,
+        });
+        ctx.counts.tail++;
+      }
+    }
   }
 }
 
@@ -1435,7 +1507,7 @@ function addFacialDisc(b, ctx, rng) {
       const hr = discHeart(a);
       const rj = r + (rng() - 0.5) * 0.05;
       const x = c.x + Math.cos(a) * W * hr * rj, y = c.y + Math.sin(a) * H * hr * rj * (Math.sin(a) < 0 ? 1.12 : 1);
-      plant(x, y, Math.cos(a), Math.sin(a), len * (0.85 + 0.3 * rng()), wid, rimLook, { tilt: 10 + row * 5, forward: 0.2, loose: 0.25, curl: 0.1, cover: 0.45 });
+      plant(x, y, Math.cos(a), Math.sin(a), len * (0.85 + 0.3 * rng()), wid, rimLook, { tilt: 6 + row * 3, forward: 0.06, loose: 0.25, curl: 0.06, cover: 0.45 });
     }
   }
 }
@@ -1620,6 +1692,7 @@ export function buildCoat(rig, { atlas, density = 1, fuzz = {}, seed } = {}) {
     addRestWing(coat, ctx, side, rng);
   }
   addTail(coat, ctx, rng);
+  addTailCoverts(coat, ctx, rng);
   const feathers = coat.build(1 / k);
   feathers.name = `${species.id}-coat`;
   let fuzzGeo = null;
@@ -1665,7 +1738,11 @@ export function foldedWingTip(rig) {
   const pMax = Math.max(...W.primaries.map((b) => b.userData.feather.length));
   const wristZ = W.shoulder.z + 0.15 * W.lengths.humerus;
   const tail = rig.tail.userData.bind;
-  const z = Math.min(wristZ - (W.lengths.manus * 0.9 + pMax * 0.95), tail.z - rig.species.tail.length * 0.08);
+  // a species may say where its folded wingtips reach, as a fraction of its tail (the primary
+  // projection a field guide gives: a robin's a third of the way down, an eagle's near the tip,
+  // a barn owl's just past it)
+  const reach = rig.species.wing.foldTip;
+  const z = reach != null ? tail.z - rig.species.tail.length * reach : Math.min(wristZ - (W.lengths.manus * 0.9 + pMax * 0.95), tail.z - rig.species.tail.length * 0.08);
   return new THREE.Vector3(0, tail.y, z);
 }
 

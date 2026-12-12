@@ -875,8 +875,15 @@ geometry comes back in metres; `uUnit` carries the scale to the shader's built-i
   white bar — median ×2, greater ×2) reaching a little past the leading edge, filler, then the
   kit's own remiges from the atlas (secondaries, primaries, tertials on top), straight, aimed
   at the meet point over the tail (`foldedWingTip`: wrist by the shoulder, hand + longest
-  primary back from it, never short of the tail root), swung up over the rump (and a little
-  out) until they clear the body.
+  primary back from it, never short of the tail root; or the species' `wing.foldTip`, the
+  field guide's primary projection as a fraction of the tail), straight. A blade that cuts the
+  flank near its root is moved out (its tip lies beside the other wing's over the tail instead of
+  crossing inside the body); one that cuts the rump further back swings up over it — so the
+  folded wing lies along the flank and back down to the tail, not lifted off it as a plank.
+- *Tail coverts* (`addTailCoverts`): on the tail bone (they move with it), four layered rows of
+  soft undertail coverts from the vent under the rectrices (`tail.under`, × tail length,
+  default .42) in the vent's look, and three rows of uppertail coverts over the tail's base
+  (`tail.over`, default .24) in the rump's look — the closed tail is bedded in the body.
 - *Real wing, tail, crest* (`addWing`, `addTail`, `addCrest`): the kit's bone feathers and
   coverts as atlas surfaces with the lab's attributes; the real wing (ids 4/5) and the arm's
   leading edge collapse to their bones' roots while folded.
@@ -898,13 +905,32 @@ fold) / .2)` (folded: the resting wing; by fold .91 the real one has grown out o
 
 **The atlas cards** (mid / far, GLB):
 
-**Body loft** (`rig.js bodyProfile`): keys in s (vent 0 → bill base 1) from `body.length`
-(vent→bill base, m), `width` (max half width / L), `depth` ((dorsal + ventral) / L, dorsal
-42 %, ventral 58 % × `belly`), `neck`, `head` (head diameter / L): torso to `bodyEnd = 1 −
-.85·head − neck`, a smooth neck (feathered birds hide it; only long necks narrow), a head
-from `headStart = 1 − .95·head`, the bill base sized from the beak. Resampled to 49 even
-keys, Catmull-Rom; superellipse sections (n = 2.3). Centre of mass at 47 % of the torso
-= the root origin.
+**Body loft — keyed outlines** (`rig.js bodyProfile` → `keyedProfile`, round 3): every preset
+carries `body.outline`, its own sagittal outline keyed by hand the way the lab keys its
+hummingbird's sections (§2.1): stations `s` (0 vent … 1 bill base) and per station `y` (centre
+line), `rd` (back radius), `rv` (belly radius), `w` (half width), all × `body.length`, plus `n`
+(the section's superellipse exponent: 2 an ellipse, 2.3 default, 2.6–2.7 a raptor's flat crown or
+an owl's flat face) and the landmarks `bodyEnd`, `neck`, `headStart` (the spine stations hang on
+them), `eye: [s, phi]`, `cm` (centre of mass, default 47 % of the torso). The outline is drawn
+with the bird stretched straight (bind = level flight, the neck in line); the perched carriage
+raises the neck (§13). Channels are joined by a monotone cubic (`math.js pchip`: through every
+key, never overshooting between two — a keyed outline never bulges past its keys) and resampled to
+65 even keys, Catmull-Rom; `outlineCurves(outline)` gives the curves. How the keys are shaped:
+- the back line runs straight into the tail: the vent end's centre rises (the tail leaves the top
+  of the rump, `tail` bone at .8 of the vent's back radius), the rump sits a little below the
+  back (the folded wings form the back line over it, as on a real bird) and is narrower than the
+  flanks (the wings add the width), the belly curves up to the vent;
+- the throat runs smoothly into the breast (no notch under the chin) — a robin's orange front is
+  one convex curve from bill to belly;
+- the neck's girth is the species': none shows on a robin, kingfisher or owl (head straight on the
+  shoulders), a short full neck on the jay and macaw, the eagle's carries the breast's girth up
+  so the white hood ends on a smooth surface;
+- the head's size against the body's is the species' (head half-size / torso half-width: robin,
+  kingfisher and owl big, eagle small), the bill base never narrower than the bill.
+Species without an outline keep the old generic profile (`width`, `depth`, `neck`, `head`,
+`belly`, `headLength`, `crown`, `neckFill`). The editing loop used for the presets: a node
+preview of the posed loft (side and front, the perch, legs, wingtip, tail), then the browser
+silhouettes against traced reference photos (§19).
 
 **Markings** (`species.plumage`): `looks` (feather tiles) and `regions` in loft space (s, phi
 0 belly line … 1 back line): `{ look, band: [s0, s1, phi0, phi1], soft }` or `{ look, blob:
@@ -996,28 +1022,34 @@ crest, lidL/R`; `hips – tail – rect{L,R}0…n`; `hips – leg – ankle – 
 - Shoulder order: roll (body axis, + up) · in-plane (sweep) · twist (span axis, + pronation); hover strokes turn about a given `strokeAxis` (the world vertical in body space). Right side = the left quaternion mirrored `(x, −y, −z, w)`.
 - Head: `pose.head` yaw/pitch/roll shared 22/30/48 % over neck1/neck2/head (birds turn the head, not the neck), `pose.neck.pitch` 30/30/40 %. **`headAngles(dir, up)`** gives the exact angles for a bill direction and an up seen from the body — head stabilisation.
 - Legs: `mode` `'ik'` (two-bone, the intertarsal joint bending back, feet at `pose.legs.footL/R` root-local, toes level on `pose.legs.up`), `'tuck'`, `'hang'`; `grip` curls every toe down round the perch (−0.12 → 1.45 rad), `spread` fans them for a landing.
+- **Perched stance** (`perchStance(species, profile)`, pure; `rig.stance`, `perchedOffset` reads it): the body pitched `body.perchPitch` nose-up about the centre of mass, the feet `legs.footZ` × L ahead of it (default 0: under the centre of mass), the lowest belly feathers `legs.show` tarsi above the grip (kingfisher .15 and swallow .25 sit on their bellies, robin .75, owl .7, eagle .7 under its trousers), the heel tucked just inside the belly feathers and the tarsus leaning down and forward to the toes. The hip socket sits mid-body (`legs.hipS`, default .42 of the torso) and the drumstick (tibiotarsus) is sized so the default perched IK puts the heel exactly there: only the tarsus shows (bare legs: the drumstick's last third is leg-coloured, no pale "stick").
+- **Neck carriage** (`pose.neck.carriage`, radians; `CARRIAGE` = [.6, .4, −1] over neck1, neck2, head — it sums to 0, so the head keeps its angle and only its place moves): the perched S of the neck, the head raised over the breast and drawn back toward the shoulders. The flight controller damps it to the species' `body.carriage` (degrees) on the perch, on the ground, hopping, at the end of a landing and in the take-off crouch, and to 0 in the air (the neck in line, streamlined). Head-level angles stay right without any correction.
+- Folded wing lean (atlas LODs, GLB): `foldRoll` leans the bone wing out from the flank by min(30°, atan(½ W / secondary length)) — a short-armed passerine as before, an eagle's long arm only ~8° (leaned 30° it hung beside the body like a cape).
 - Tail: `pitch` (+ up), `yaw`, `fan` (0 → max 6–9° per rectrix by shape), `lift`.
-  Closed (fan 0) the rectrices still fan 1.5° per step and each outer one rolls down under its
+  Closed (fan 0) the rectrices still fan `tail.closedFan` (default 1.5°; eagle 2.6) per step and each outer one rolls down under its
   neighbour (up to 16°, less as the tail fans): a shallow roof of stepped feathers from above and
   below, not one board.
-- Head and neck shape: `body.headLength` (/ L, default `head`) makes a long head (a raptor's is
-  longer than tall), `body.crown` (< 1) flattens the crown, `body.neckFill` (0…1) carries the
-  body's girth up the neck (thick-necked birds). Eyes: centre `EYE_DEPTH` radii under the loft;
-  owls' set into the facial disc's hollows (`rig.disc`, `discDepthAt`).
+- Head and neck shape: from the keyed outline (§12); for the generic profile `body.headLength`
+  (/ L, default `head`) makes a long head, `body.crown` (< 1) flattens the crown, `body.neckFill`
+  (0…1) carries the body's girth up the neck. Eyes: centre `EYE_DEPTH` radii under the loft at
+  `outline.eye`; owls' set into the facial disc's hollows (`rig.disc`, `discDepthAt`), `eye.apart`
+  (m) apart. The owl's dish bends back round the sides and (round 3) over the forehead and under
+  the chin (`discPoint` wrap), so in profile its rim runs into the crown and throat instead of
+  standing off the face as a plate; the ruff lies nearly flat on the rim.
 
 ## 14. Kit: species — `species.js`
 
 | id | species | L / span / mass | wingbeat (model) | planform · tail | flight | what makes it read |
 |---|---|---|---|---|---|---|
 | hummingbird | purple-throated mountain-gem | 10.5 cm / 12.5 cm / 6 g | 42 Hz (26) | hover · rounded | hover | needle bill 2.2 cm, violet scale gorget (lobe 2.2), teal crown, bronze-green iridescent back, white post-ocular spot, dark rounded tail, tiny feet; wings a blur |
-| robin | European robin | 14 / 22 cm / 18 g | 18 (13.6) | elliptical · notched | bounding | round, upright 40°, orange face and breast edged blue-grey, olive back, white belly, big dark eye with a buff ring, thin bill, long legs; bobs and flicks |
+| robin | European robin | 14 / 22 cm / 18 g | 18 (13.6) | elliptical · notched | bounding | round, upright 38°, orange face and breast edged blue-grey, olive back, white belly, big dark eye with a buff ring, thin bill, long legs; bobs and flicks |
 | sparrow | house sparrow ♂ | 16 / 24 cm / 30 g | 15 (14) | elliptical · notched | bounding | grey crown, chestnut nape, black bib, pale cheeks, streaked back, white wing bar (median coverts), stout cone bill |
 | kingfisher | common kingfisher | 17 / 26 cm / 40 g | 19 (19) | elliptical · rounded | direct + hover | big head, 4 cm black dagger bill, electric-cyan back stripe (lobe 2.2), blue-green crown and coverts with pale spots, orange cheeks and underparts, white throat and neck patch, tiny red feet |
 | bluejay | blue jay | 28 / 40 cm / 85 g | 8.5 (8.6) | elliptical · rounded | flap-glide | blue crest (raised when alert), black necklace and eye line, white face and belly, wings and tail barred black with white tips |
 | swallow | barn swallow | 18 / 33 cm / 19 g | 8.5 (8.3) | high-aspect · forked | flap-glide | steel-blue iridescent back, rust forehead and throat, dark breast band, cream belly, long pointed wings, deep fork with streamers and white spots |
 | macaw | scarlet macaw | 84 cm / 1 m / 1 kg | 5 (5) | pointed · graduated | direct | scarlet body, yellow coverts tipped green, blue flight feathers and rump, 48 cm pointed red tail tipped blue, bare white face, ivory-and-black hook bill, zygodactyl feet |
 | barnowl | barn owl | 34 / 90 cm / 350 g | 3.2 (4) | owl · square | buoyant | heart-shaped white disc with a buff ruff, black forward eyes, golden-buff and grey back with ringed white spots, white underparts, feathered legs, broad barred wings |
-| eagle | bald eagle | 85 cm / 2 m / 4.5 kg | 2.6 (3.1) | slotted · wedge | soar | dark chocolate body, white head and tail, 6.5 cm hooked yellow bill with cere, pale eye, yellow feet with black talons, brown trousers, slotted fingers |
+| eagle | bald eagle | 85 cm / 2 m / 4.5 kg | 2.6 (3.1) | slotted · wedge | soar | dark chocolate body, white head and tail, 6 cm deep hooked yellow bill with cere, pale eye, yellow feet with black talons, brown trousers, slotted fingers |
 
 Planforms (fractions of the half span past the shoulder): `elliptical` arm .16/.22/.14,
 primaries .52 (P8 longest), secondaries .38; `highAspect` .10/.15/.13, .70 (P9), .22; `slotted`
@@ -1025,8 +1057,41 @@ primaries .52 (P8 longest), secondaries .38; `highAspect` .10/.15/.13, .70 (P9),
 .19/.23/.13, .50, .44; `hover` .07/.09/.16, .72 (P10), .20. Tails: `square`, `notched`,
 `rounded`, `wedge`, `graduated` (central longest), `forked`, `streamers`.
 
-Write a species by copying one: `size` (m, kg, m²), `body`, `beak`, `eye` (`forward` 0 side … 1
-owl), `legs` (`feet`, `feathered`), `wing`, `tail`, `crest?`, `facialDisc?`, `face?` (bare skin),
+**Shape and posture (round 3).** What each preset's keyed outline and perched pose carry, and the
+field-guide numbers they were checked against (total length, wing chord, tail, bill, tarsus, mass;
+Svensson's *Collins Bird Guide*, Cramp's *Birds of the Western Palearctic*, Pyle's *Identification
+Guide to North American Birds* and *Birds of the World* species accounts — typical adults,
+rounded):
+
+| id | field guide (L · wing · tail · bill · tarsus · mass) | perch pitch · carriage | legs.show | folded wingtip (× tail) | outline: what reads |
+|---|---|---|---|---|---|
+| hummingbird | 10.5 cm · 60 mm · 36 · 22 · 5 · 6 g | 62° · 16° | .35 | (from the wing: ~.6) | Feather Lab's own sections by arc length: slim, upright, small head |
+| robin | 14 cm · 72 · 60 · 13 · 26 · 18 g | 38° · 24° | .75 | .32 | a ball: deep round breast, big round head straight on it, throat flowing into breast, long legs |
+| sparrow | 15 cm · 77 · 58 · 14 · 19 · 30 g | 37° · 12° | .6 | .30 | stocky, full breast, short thick neck, deep cone bill |
+| kingfisher | 16.5 cm · 77 · 35 · 40 · 10 · 40 g | 50° · 8° | .15 | .72 | big head as deep as the body, no neck, compact body, stub tail under long wings, sits on its belly |
+| bluejay | 28 cm · 133 · 125 · 25 · 34 · 85 g | 48° · 16° | .7 | .30 | long body, short visible neck, crest, long tail hanging |
+| swallow | 17–19 cm · 125 · 45 (inner) – 100 (outer) · 7 · 11 · 19 g | 18° · 6° | .25 | .68 | slim, nearly level, flat broad head, long wings past the fork, streamers past the wingtips |
+| macaw | 85 cm · 400 · 480 · 60 (depth 58) · 32 · 1 kg | 68° · 12° | .35 | .22 | upright long body, short thick neck, big deep head, broad-based hook, very long graduated tail |
+| barnowl | 34 cm · 290 · 115 · 20 · 60 · 350 g | 72° · 8° | .7 | 1.04 | upright, head nearly body-wide sunk on the shoulders, flat facial disc front, long feathered legs, wingtips past the tail |
+| eagle | 85 cm · 600 · 300 · 60 (depth 50) · 95 · 4.5 kg | 60° · 18° | .7 | .88 | upright long deep chest, full neck under a white hood, long flat-crowned head, heavy hooked bill, shallow wedge tail fanned 2.6°/step when closed |
+
+Reference photos used for study only (never in the repo; Wikimedia Commons, each under its own
+licence): robin `File:Erithacus_rubecula_with_cocked_head.jpg`, sparrow
+`File:House_sparrow_male_in_Prospect_Park_(53532).jpg`, kingfisher
+`File:Alcedo_atthis_-England-8_(cropped).jpg`, blue jay `File:Blue_jay_in_PP_(30960).jpg`, swallow
+`File:Rauchschwalbe_Hirundo_rustica.jpg`, macaw `File:Scarlet_macaw.jpg` (CC0) and
+`File:Scarlet_macaw_(Ara_macao_cyanopterus)_Copan.jpg`, barn owl `File:Barn_Owl,_Lancashire.jpg`
+and `File:Common_Barn-owl_(Tyto_alba)_-_Nonnetjie-uil.jpg`, bald eagle
+`File:Bald_eagle_perched_on_a_branch.jpg` and `File:Bald_eagle_about_to_fly_in_Alaska_(2016).jpg`
+(all at https://commons.wikimedia.org/wiki/File:…). Their outlines were traced by hand and laid
+over the kit's silhouettes, scaled crown-to-perch (three-quarter views: approximate).
+
+Write a species by copying one: `size` (m, kg, m²), `body` (`length`, `perchPitch`, `carriage`,
+`outline` — key the outline from a side photo of the perched bird: its back line, belly, throat,
+head and neck girth; then set the pitch and carriage until the side silhouette matches), `beak`,
+`eye` (`forward` 0 side … 1 owl, `apart` for owls), `legs` (`feet`, `feathered`, `show`, `footZ?`),
+`wing` (`foldTip`: the primary projection), `tail` (`perch`: its angle to the body when perched,
+`closedFan`, `under`/`over`: covert reach), `crest?`, `facialDisc?`, `face?` (bare skin),
 `plumage` (looks, regions, wing, tail), `flight` (`style`, `hz?` — the Pennycuick model if omitted,
 `cruise`, `hover?`, `glideRatio`, `spacing`, `agility`), `behaviour` (§15), `song`.
 
@@ -1081,6 +1146,11 @@ rate, head level) — no per-bird controller — and switches LOD by distance.
 | hero (`plumage: 'atlas'`, GLB) | every one (~700–1100) | 10 × 4 grid, coverts 4 × 2 | 56 × 40 | ≈ 28 k / 33 k |
 | mid | a quarter, bigger cards | 4 × 2 | 34 × 24 | ≈ 6 k |
 | far | none (painted loft) | flat quads | 18 × 12 | ≈ 2 k |
+
+Shape pass (round 3, 2026-12): the same measure after the keyed outlines and tail coverts — one
+hero robin 1.7 ms high (median; p95 3.4) / 2.6 ms low, eagle 1.6 ms high, the 31-bird flock 1.9 ms
+high / 2.8 ms low (scene render with a 1-pixel read after each frame, no post); rAF rate with the
+frame cap off: robin 609 fps high / 708 low, eagle 608, flock 729 high / 758 low; no errors.
 
 Close-up pass (2026-12): GPU-synced frame times in the Aviary at 1280 × 720 (headless Chromium,
 Metal, M-series; a 1-pixel read after every frame): one hero robin 2.2 ms high (Lab look, the
@@ -1194,10 +1264,23 @@ exposes state, fps, the bird, its controller, the flocks and every action.
    Feather Lab before/after (mean |difference| 1.96 / 2.01 against 3.15 between two "before"
    frames of the live bird).
 
-Known issues: an eagle's hood still ends in a slightly ragged white fringe where the neck runs
-into the much wider breast; the macaw's bill reads a little tusk-like (thin for its depth); the
-owl's disc is a flat mask in profile (a lip of ruff at its edge) and its ruff reads as rings
-close up; the folded primaries of short-winged birds still show a little from below; frames
+8. Shape pass (round 3): flat silhouettes per species, side and front, in the controller's own
+   perched pose (head held level, no glances): render the bird alone over black and over white and
+   difference the two (the bird is what doesn't change), then lay the hand-traced outline of a
+   reference photo over the side view, scaled crown-to-perch and aligned at the bill tip; iterate
+   the outline keys, pitch, carriage and stance first in a node preview of the posed loft (fast),
+   then in the browser. Then the Lab-look close-ups beside the lab's hummingbird, flight strips
+   (flush, hover, land, hop, flock), Feather Lab before/after (mean |difference| 2.18 / 3.10 against
+   3.06 between two "before" frames of the live bird) and the GLBs in `view.html`.
+
+Known issues: the eagle's hood edge is clean on a full neck but its lowest white feathers still
+scallop over the brown a little; the owl's disc reads well from the front and three-quarter but its
+cheek is a little lumpy in exact profile; head shapes are smoother than life (no eagle brow
+shelf beyond the brow feathers, no robin forehead angle); the macaw's bill is broader now but its
+lower mandible is still small; atlas-LOD / GLB birds keep the bone wing folded beside the body
+(narrower now on long-armed birds) rather than the hero's resting wing; the tail coverts exist on
+the hero coat only; the swallow's folded primaries show a little at its sides from the front; the
+three-quarter reference photos make the traced overlays approximate; the folded primaries of short-winged birds still show a little from below; frames
 that cut back to the Lab look after a flight are soft until the lens refocuses; pale coats at
 small sizes keep a faint alpha-to-coverage dither (Apple GPUs dither coverage); coats build in
 ≈ 0.15–0.3 s per species; atlas LODs: contour cards still show faint row structure on big flat

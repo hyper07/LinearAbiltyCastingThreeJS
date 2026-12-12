@@ -34,7 +34,8 @@ export const TAIL_SHAPES = {
   square: (x) => 1 - 0.03 * x,
   notched: (x) => 0.92 + 0.08 * x,
   rounded: (x) => 1 - 0.22 * x * x,
-  wedge: (x) => 1 - 0.38 * x,
+  // (a raptor's wedge is shallow: the outer pair ~ 78 % of the central)
+  wedge: (x) => 1 - 0.22 * x,
   graduated: (x) => 1 - 0.7 * Math.pow(x, 0.8),
   forked: (x) => 0.55 + 0.45 * Math.pow(x, 1.6),
   streamers: (x) => (x > 0.9 ? 1 : 0.38 + 0.2 * x),
@@ -52,12 +53,23 @@ export const SPECIES = {
     latin: 'Lampornis calolaemus',
     note: 'The Feather Lab bird as a generic-rig species: bronze-green iridescent body, violet gorget, teal crown, white eye stripe, needle bill. Hovers.',
     size: { length: 0.105, span: 0.125, mass: 0.006, area: 0.0012 },
-    body: { length: 0.05, width: 0.27, depth: 0.5, neck: 0.12, head: 0.24, perchPitch: 62, belly: 1.05 },
+    body: {
+      length: 0.05, perchPitch: 62, carriage: 16,
+      // Feather Lab's own sections (bird/species.ts) by arc length along its curved axis
+      outline: {
+        s: [0, 0.107, 0.229, 0.378, 0.529, 0.652, 0.737, 0.833, 0.893, 0.957, 1],
+        y: [0.054, 0.0215, 0, 0, 0, 0.005, 0.015, 0.03, 0.035, 0.03, 0.02],
+        rd: [0.024, 0.084, 0.128, 0.148, 0.148, 0.148, 0.146, 0.136, 0.112, 0.072, 0.026],
+        rv: [0.028, 0.104, 0.16, 0.201, 0.197, 0.17, 0.152, 0.136, 0.112, 0.056, 0.022],
+        w: [0.028, 0.096, 0.144, 0.21, 0.207, 0.189, 0.164, 0.12, 0.094, 0.053, 0.024],
+        bodyEnd: 0.66, neck: 0.7, headStart: 0.72, eye: [0.88, 0.535],
+      },
+    },
     beak: { shape: 'needle', length: 0.022, depth: 0.0024, width: 0.0022, curve: 0.02, colour: 0x0b0a0a },
     eye: { colour: 0x120c0a, radius: 0.0022, ring: null, forward: 0.1 },
-    legs: { length: 0.005, colour: 0x16110f, feet: 'tiny', toe: 0.005 },
+    legs: { length: 0.005, colour: 0x16110f, feet: 'tiny', toe: 0.005, show: 0.35 },
     wing: { planform: 'hover', primaries: 10, secondaries: 6, tertials: 1 },
-    tail: { shape: 'rounded', length: 0.036, rectrices: 10, width: 0.28 },
+    tail: { shape: 'rounded', length: 0.036, rectrices: 10, width: 0.28, perch: 4 },
     plumage: {
       density: 1,
       // the hero coat (coat.js): a ragged crown that stands up and back, half its scales dark
@@ -102,13 +114,25 @@ export const SPECIES = {
     latin: 'Erithacus rubecula',
     note: 'Round and upright; orange-red face and breast edged with blue-grey, olive-brown back, white belly, big dark eye, thin bill, long legs. Flits and bobs, flicks wings and tail.',
     size: { length: 0.14, span: 0.22, mass: 0.018, area: 0.0085 },
-    body: { length: 0.082, width: 0.36, depth: 0.64, neck: 0.06, head: 0.31, perchPitch: 40, belly: 1.15 },
+    body: {
+      length: 0.088, perchPitch: 38, carriage: 24,
+      // a plump ball of a bird: deep round breast, the big round head set straight on it (no neck
+      // shows), the throat running smoothly into the breast, the back straight into the tail
+      outline: {
+        s: [0, 0.08, 0.2, 0.36, 0.52, 0.64, 0.72, 0.79, 0.86, 0.93, 1],
+        y: [0.05, 0.036, 0.01, 0, 0, 0.01, 0.03, 0.05, 0.06, 0.05, 0.03],
+        rd: [0.05, 0.13, 0.21, 0.25, 0.25, 0.24, 0.22, 0.2, 0.19, 0.14, 0.05],
+        rv: [0.05, 0.16, 0.31, 0.41, 0.45, 0.42, 0.34, 0.26, 0.17, 0.1, 0.04],
+        w: [0.06, 0.128, 0.216, 0.32, 0.33, 0.31, 0.25, 0.2, 0.18, 0.125, 0.045],
+        bodyEnd: 0.66, neck: 0.72, headStart: 0.76, eye: [0.88, 0.6],
+      },
+    },
     beak: { shape: 'thin', length: 0.0115, depth: 0.0036, width: 0.0038, curve: 0.04, colour: 0x24201c },
     // (a robin's eye ring is faint buff and very thin: only the lip of the bare surround)
     eye: { colour: 0x1a0f09, radius: 0.0034, ring: 0xa08c6c, ringWidth: 0.15, forward: 0.15 },
-    legs: { length: 0.026, colour: 0x8f6f60, feet: 'perching', toe: 0.012 },
-    wing: { planform: 'elliptical', primaries: 10, secondaries: 9, tertials: 3 },
-    tail: { shape: 'notched', length: 0.06, rectrices: 12, width: 0.2 },
+    legs: { length: 0.026, colour: 0x8f6f60, feet: 'perching', toe: 0.012, show: 0.75 },
+    wing: { planform: 'elliptical', primaries: 10, secondaries: 9, tertials: 3, foldTip: 0.32 },
+    tail: { shape: 'notched', length: 0.06, rectrices: 12, width: 0.2, perch: 4 },
     plumage: {
       density: 1,
       // a round, soft little bird: the breast and belly a touch fluffed, the back and head smooth
@@ -145,12 +169,23 @@ export const SPECIES = {
     latin: 'Passer domesticus',
     note: 'Grey crown, chestnut from the eye round the nape, black bib, pale cheeks, streaked brown-and-black back, white wing bar, stout conical bill. Bounding flight in bursts.',
     size: { length: 0.16, span: 0.24, mass: 0.03, area: 0.0095 },
-    body: { length: 0.095, width: 0.33, depth: 0.56, neck: 0.08, head: 0.25, perchPitch: 32, belly: 1.08 },
+    body: {
+      length: 0.095, perchPitch: 37, carriage: 12,
+      // a stocky seed-eater: a full breast, a short thick neck, a round head with a deep cone bill
+      outline: {
+        s: [0, 0.08, 0.2, 0.36, 0.52, 0.63, 0.7, 0.77, 0.84, 0.92, 1],
+        y: [0.05, 0.046, 0.01, 0, 0, 0.01, 0.03, 0.05, 0.06, 0.05, 0.03],
+        rd: [0.05, 0.12, 0.21, 0.25, 0.26, 0.24, 0.2, 0.17, 0.16, 0.12, 0.06],
+        rv: [0.05, 0.14, 0.27, 0.34, 0.36, 0.32, 0.26, 0.2, 0.14, 0.1, 0.06],
+        w: [0.06, 0.12, 0.2, 0.29, 0.3, 0.28, 0.22, 0.18, 0.17, 0.13, 0.06],
+        bodyEnd: 0.64, neck: 0.7, headStart: 0.75, eye: [0.87, 0.6],
+      },
+    },
     beak: { shape: 'cone', length: 0.0115, depth: 0.0085, width: 0.0075, curve: 0.08, colour: 0x24201d },
     eye: { colour: 0x1a120c, radius: 0.0029, ring: null, forward: 0.15 },
-    legs: { length: 0.02, colour: 0x9c7d6a, feet: 'perching', toe: 0.012 },
-    wing: { planform: 'elliptical', primaries: 10, secondaries: 9, tertials: 3 },
-    tail: { shape: 'notched', length: 0.058, rectrices: 12, width: 0.2 },
+    legs: { length: 0.02, colour: 0x9c7d6a, feet: 'perching', toe: 0.012, show: 0.6 },
+    wing: { planform: 'elliptical', primaries: 10, secondaries: 9, tertials: 3, foldTip: 0.3 },
+    tail: { shape: 'notched', length: 0.058, rectrices: 12, width: 0.2, perch: 2 },
     plumage: {
       density: 1,
       tousle: { jitter: 0.45, stray: 0.2, clump: 0.4, scapular: 0.5, regions: [{ band: [0, 0.65, 0, 0.5], jitter: 0.6 }] },
@@ -191,12 +226,24 @@ export const SPECIES = {
     latin: 'Alcedo atthis',
     note: 'Big head and long black dagger bill on a stubby body; electric-blue back stripe (structural colour), blue-green crown and wings spotted pale blue, orange cheeks and underparts, white throat and neck patch, tiny red feet. Fast whirring flight, hovers to fish.',
     size: { length: 0.17, span: 0.26, mass: 0.04, area: 0.0085 },
-    body: { length: 0.085, width: 0.34, depth: 0.58, neck: 0.04, head: 0.33, perchPitch: 30, belly: 1.05 },
+    body: {
+      length: 0.085, perchPitch: 50, carriage: 8,
+      // a big head as deep as the body on no neck at all, a compact body tapering fast to the
+      // stubby tail
+      outline: {
+        s: [0, 0.08, 0.2, 0.34, 0.48, 0.58, 0.65, 0.72, 0.8, 0.9, 1],
+        y: [0.04, 0.036, 0.01, 0, 0, 0.01, 0.03, 0.05, 0.06, 0.05, 0.04],
+        rd: [0.05, 0.12, 0.2, 0.23, 0.23, 0.22, 0.21, 0.21, 0.21, 0.16, 0.07],
+        rv: [0.05, 0.14, 0.26, 0.31, 0.32, 0.29, 0.25, 0.22, 0.18, 0.13, 0.07],
+        w: [0.06, 0.112, 0.184, 0.27, 0.27, 0.25, 0.22, 0.2, 0.2, 0.15, 0.06],
+        bodyEnd: 0.58, neck: 0.64, headStart: 0.67, eye: [0.86, 0.6],
+      },
+    },
     beak: { shape: 'dagger', length: 0.04, depth: 0.0095, width: 0.0085, curve: 0, colour: 0x161310 },
     eye: { colour: 0x120b07, radius: 0.0032, ring: null, forward: 0.18 },
-    legs: { length: 0.008, colour: 0xe0502a, feet: 'tiny', toe: 0.009 },
-    wing: { planform: 'elliptical', primaries: 10, secondaries: 11, tertials: 2 },
-    tail: { shape: 'rounded', length: 0.032, rectrices: 12, width: 0.24 },
+    legs: { length: 0.008, colour: 0xe0502a, feet: 'tiny', toe: 0.009, show: 0.15 },
+    wing: { planform: 'elliptical', primaries: 10, secondaries: 11, tertials: 2, foldTip: 0.72 },
+    tail: { shape: 'rounded', length: 0.032, rectrices: 12, width: 0.24, perch: 0 },
     plumage: {
       density: 1,
       // a sleek diver: every tract lies tight, the back stripe and scapulars flush
@@ -235,12 +282,23 @@ export const SPECIES = {
     latin: 'Cyanocitta cristata',
     note: 'Blue crest, back and wings, wings and tail barred black with white tips, white face and underparts, a black necklace, stout black bill. Steady flaps with short glides.',
     size: { length: 0.28, span: 0.4, mass: 0.085, area: 0.035 },
-    body: { length: 0.13, width: 0.3, depth: 0.55, neck: 0.1, head: 0.24, perchPitch: 32, belly: 1.05 },
+    body: {
+      length: 0.13, perchPitch: 48, carriage: 16,
+      // a long-bodied corvid: a full breast, a short visible neck, a crested head
+      outline: {
+        s: [0, 0.08, 0.2, 0.36, 0.5, 0.6, 0.68, 0.76, 0.84, 0.92, 1],
+        y: [0.04, 0.046, 0.01, 0, 0, 0.01, 0.03, 0.05, 0.06, 0.05, 0.03],
+        rd: [0.05, 0.11, 0.2, 0.23, 0.24, 0.22, 0.19, 0.16, 0.16, 0.12, 0.05],
+        rv: [0.05, 0.13, 0.25, 0.31, 0.32, 0.29, 0.23, 0.17, 0.13, 0.09, 0.05],
+        w: [0.06, 0.112, 0.184, 0.27, 0.28, 0.26, 0.2, 0.16, 0.16, 0.12, 0.05],
+        bodyEnd: 0.62, neck: 0.69, headStart: 0.74, eye: [0.87, 0.62],
+      },
+    },
     beak: { shape: 'thin', length: 0.024, depth: 0.009, width: 0.008, curve: 0.06, colour: 0x161616 },
     eye: { colour: 0x0e0b0a, radius: 0.0042, ring: null, forward: 0.15 },
-    legs: { length: 0.034, colour: 0x26262a, feet: 'perching', toe: 0.018 },
-    wing: { planform: 'elliptical', primaries: 10, secondaries: 9, tertials: 3 },
-    tail: { shape: 'rounded', length: 0.12, rectrices: 12, width: 0.2 },
+    legs: { length: 0.034, colour: 0x26262a, feet: 'perching', toe: 0.018, show: 0.7 },
+    wing: { planform: 'elliptical', primaries: 10, secondaries: 9, tertials: 3, foldTip: 0.3 },
+    tail: { shape: 'rounded', length: 0.12, rectrices: 12, width: 0.2, perch: 4 },
     crest: { length: 0.03, count: 9, look: 'crest' },
     plumage: {
       density: 1,
@@ -277,12 +335,24 @@ export const SPECIES = {
     latin: 'Hirundo rustica',
     note: 'Slim, glossy steel-blue above, rusty forehead and throat, dark breast band, cream underparts, long pointed wings and a deep fork with long streamers spotted white. Swooping flap-glide.',
     size: { length: 0.18, span: 0.33, mass: 0.019, area: 0.012 },
-    body: { length: 0.075, width: 0.3, depth: 0.5, neck: 0.04, head: 0.27, perchPitch: 22, belly: 1.0 },
+    body: {
+      length: 0.075, perchPitch: 18, carriage: 6,
+      // slim and streamlined, held nearly level: a shallow body, a broad flat head on almost no neck
+      outline: {
+        s: [0, 0.08, 0.2, 0.36, 0.5, 0.6, 0.68, 0.75, 0.83, 0.92, 1],
+        y: [0.02, 0.026, 0.01, 0, 0, 0.01, 0.02, 0.04, 0.05, 0.04, 0.02],
+        rd: [0.04, 0.1, 0.17, 0.2, 0.21, 0.2, 0.18, 0.17, 0.17, 0.12, 0.04],
+        rv: [0.04, 0.12, 0.22, 0.27, 0.28, 0.26, 0.21, 0.16, 0.13, 0.08, 0.04],
+        w: [0.05, 0.104, 0.168, 0.25, 0.26, 0.24, 0.2, 0.19, 0.19, 0.14, 0.06],
+        n: [2.3, 2.3, 2.3, 2.3, 2.3, 2.3, 2.4, 2.5, 2.6, 2.5, 2.3],
+        bodyEnd: 0.62, neck: 0.68, headStart: 0.73, eye: [0.86, 0.6],
+      },
+    },
     beak: { shape: 'gape', length: 0.0065, depth: 0.0035, width: 0.006, curve: 0.04, colour: 0x121010 },
     eye: { colour: 0x0e0908, radius: 0.0031, ring: null, forward: 0.2 },
-    legs: { length: 0.011, colour: 0x1e1a1a, feet: 'tiny', toe: 0.009 },
-    wing: { planform: 'highAspect', primaries: 9, secondaries: 9, tertials: 2 },
-    tail: { shape: 'forked', length: 0.095, rectrices: 12, width: 0.16 },
+    legs: { length: 0.011, colour: 0x1e1a1a, feet: 'tiny', toe: 0.009, show: 0.25 },
+    wing: { planform: 'highAspect', primaries: 9, secondaries: 9, tertials: 2, foldTip: 0.68 },
+    tail: { shape: 'forked', length: 0.095, rectrices: 12, width: 0.16, perch: 2 },
     plumage: {
       density: 1,
       tousle: { jitter: 0.25, stray: 0.03, clump: 0.15, scapular: 0 },
@@ -313,13 +383,24 @@ export const SPECIES = {
     latin: 'Ara macao',
     note: 'Big scarlet parrot with yellow wing coverts tipped green, blue flight feathers and rump, a very long pointed red tail, bare white face, ivory-and-black hooked bill, zygodactyl feet. Steady shallow beats.',
     size: { length: 0.84, span: 1.0, mass: 1.0, area: 0.2 },
-    body: { length: 0.28, width: 0.3, depth: 0.5, neck: 0.1, head: 0.3, perchPitch: 58, belly: 1.02 },
-    beak: { shape: 'parrot', length: 0.06, depth: 0.055, width: 0.03, curve: 0.7, hook: 1, colour: 0xe6dccb, lower: 0x1a1614, edge: 0x1a1614 },
+    body: {
+      length: 0.28, perchPitch: 68, carriage: 12,
+      // an upright parrot: a long body, a short thick neck, a big deep head behind a massive bill
+      outline: {
+        s: [0, 0.08, 0.2, 0.34, 0.48, 0.58, 0.65, 0.72, 0.8, 0.9, 1],
+        y: [0.01, 0.026, 0.01, 0, 0, 0.01, 0.03, 0.05, 0.06, 0.06, 0.04],
+        rd: [0.04, 0.09, 0.16, 0.19, 0.2, 0.19, 0.17, 0.15, 0.16, 0.15, 0.1],
+        rv: [0.04, 0.1, 0.21, 0.26, 0.27, 0.25, 0.2, 0.155, 0.14, 0.12, 0.09],
+        w: [0.05, 0.088, 0.16, 0.25, 0.26, 0.24, 0.19, 0.16, 0.155, 0.13, 0.07],
+        bodyEnd: 0.6, neck: 0.67, headStart: 0.71, eye: [0.88, 0.55],
+      },
+    },
+    beak: { shape: 'parrot', length: 0.052, depth: 0.058, width: 0.03, curve: 0.75, hook: 1, colour: 0xe6dccb, lower: 0x1a1614, edge: 0x1a1614 },
     eye: { colour: 0xe8dc9a, radius: 0.0075, ring: null, forward: 0.15, pupil: 0.28, lid: 0x8a8480 },
     face: { colour: 0xf2ece6, at: [0.92, 0.48], r: [0.085, 0.2] },
-    legs: { length: 0.035, colour: 0x5a585c, feet: 'zygodactyl', toe: 0.04 },
-    wing: { planform: 'pointed', primaries: 10, secondaries: 10, tertials: 3 },
-    tail: { shape: 'graduated', length: 0.48, rectrices: 12, width: 0.12 },
+    legs: { length: 0.035, colour: 0x5a585c, feet: 'zygodactyl', toe: 0.04, show: 0.35 },
+    wing: { planform: 'pointed', primaries: 10, secondaries: 10, tertials: 3, foldTip: 0.22 },
+    tail: { shape: 'graduated', length: 0.48, rectrices: 12, width: 0.12, perch: 6 },
     plumage: {
       density: 1,
       tousle: { jitter: 0.3, stray: 0.05, clump: 0.2, scapular: 0.2 },
@@ -348,13 +429,27 @@ export const SPECIES = {
     latin: 'Tyto alba',
     note: 'Heart-shaped white facial disc rimmed buff, black forward eyes, golden-buff and grey upperparts finely spotted, white underparts, long feathered legs, broad soft wings. Buoyant, silent quartering flight.',
     size: { length: 0.34, span: 0.9, mass: 0.35, area: 0.15 },
-    body: { length: 0.2, width: 0.42, depth: 0.62, neck: 0.04, head: 0.44, perchPitch: 72, belly: 1.0 },
+    body: {
+      length: 0.2, perchPitch: 72, carriage: 8,
+      // upright: a big round head nearly as wide as the body, sunk on the shoulders (no neck shows),
+      // its front a broad flat face for the facial disc (blunt, squarer sections), the chin full down
+      // into the breast
+      outline: {
+        s: [0, 0.08, 0.2, 0.34, 0.46, 0.56, 0.63, 0.7, 0.8, 0.9, 0.96, 1],
+        y: [0.05, 0.046, 0.01, 0, 0, 0.01, 0.03, 0.05, 0.06, 0.06, 0.05, 0.04],
+        rd: [0.05, 0.12, 0.21, 0.25, 0.26, 0.25, 0.23, 0.24, 0.25, 0.23, 0.18, 0.1],
+        rv: [0.05, 0.14, 0.26, 0.31, 0.32, 0.3, 0.27, 0.26, 0.25, 0.23, 0.19, 0.1],
+        w: [0.06, 0.12, 0.208, 0.31, 0.32, 0.31, 0.28, 0.28, 0.28, 0.25, 0.2, 0.12],
+        n: [2.3, 2.3, 2.3, 2.3, 2.3, 2.3, 2.3, 2.4, 2.5, 2.6, 2.7, 2.7],
+        bodyEnd: 0.56, neck: 0.62, headStart: 0.65,
+      },
+    },
     beak: { shape: 'owl', length: 0.016, depth: 0.012, width: 0.008, curve: 0.5, hook: 0.6, colour: 0xe4d2c2 },
-    eye: { colour: 0x0c0805, radius: 0.0085, ring: null, forward: 1, pupil: 0.55, lid: 0x5a4438 },
+    eye: { colour: 0x0c0805, radius: 0.0085, ring: null, forward: 1, pupil: 0.55, lid: 0x5a4438, apart: 0.036 },
     facialDisc: { colour: 0xf6f2ec, rim: 0xc4935a, width: 0.084, height: 0.092 },
-    legs: { length: 0.065, colour: 0x8a7c72, feet: 'raptor', toe: 0.026, feathered: 0xf2eee8 },
-    wing: { planform: 'owl', primaries: 10, secondaries: 12, tertials: 3 },
-    tail: { shape: 'square', length: 0.12, rectrices: 12, width: 0.24 },
+    legs: { length: 0.065, colour: 0x8a7c72, feet: 'raptor', toe: 0.026, feathered: 0xf2eee8, show: 0.7 },
+    wing: { planform: 'owl', primaries: 10, secondaries: 12, tertials: 3, foldTip: 1.04 },
+    tail: { shape: 'square', length: 0.12, rectrices: 12, width: 0.24, perch: 4 },
     plumage: {
       density: 1,
       // soft and dense: the white underparts loose and fluffy, the back smooth, the head sleek
@@ -394,13 +489,26 @@ export const SPECIES = {
     note: 'Dark chocolate body and wings, white head and tail, massive hooked yellow bill, pale eye under a heavy brow, yellow feet with black talons, long broad wings with spread fingers. Soars on flat wings, slow deep beats.',
     size: { length: 0.85, span: 2.0, mass: 4.5, area: 0.6 },
     // (a raptor's head is longer than it is tall, with a flat crown)
-    body: { length: 0.46, width: 0.31, depth: 0.52, neck: 0.12, neckFill: 0.7, head: 0.18, headLength: 0.25, crown: 0.86, perchPitch: 52, belly: 1.0 },
-    beak: { shape: 'hook', length: 0.065, depth: 0.04, width: 0.022, curve: 0.55, hook: 1, colour: 0xf2b71e, cere: 0xf0c040 },
+    body: {
+      length: 0.46, perchPitch: 60, carriage: 18,
+      // a long deep-chested body, a full neck carrying the girth up into a long, flat-crowned head
+      // (squarer sections)
+      outline: {
+        s: [0, 0.07, 0.18, 0.32, 0.46, 0.56, 0.63, 0.7, 0.77, 0.85, 0.93, 1],
+        y: [0.03, 0.036, 0.01, 0, 0, 0.01, 0.02, 0.04, 0.05, 0.06, 0.05, 0.04],
+        rd: [0.04, 0.1, 0.18, 0.21, 0.22, 0.2, 0.175, 0.15, 0.13, 0.11, 0.085, 0.05],
+        rv: [0.04, 0.11, 0.22, 0.27, 0.28, 0.25, 0.215, 0.175, 0.135, 0.1, 0.07, 0.05],
+        w: [0.05, 0.096, 0.16, 0.23, 0.24, 0.22, 0.19, 0.16, 0.13, 0.105, 0.075, 0.04],
+        n: [2.3, 2.3, 2.3, 2.3, 2.3, 2.3, 2.3, 2.4, 2.6, 2.7, 2.6, 2.4],
+        bodyEnd: 0.6, neck: 0.68, headStart: 0.74, eye: [0.87, 0.64],
+      },
+    },
+    beak: { shape: 'hook', length: 0.06, depth: 0.05, width: 0.03, curve: 0.55, hook: 1.1, colour: 0xf2b71e, cere: 0xf0c040 },
     // a pale eye with a small pupil under a heavy brow (the opening shallow, the brow feathers jut over it)
     eye: { colour: 0xeedc8a, radius: 0.0095, ring: null, forward: 0.4, brow: 0.6, opening: [40, 24], pupil: 0.3, lid: 0x5a4a2a },
-    legs: { length: 0.1, colour: 0xf0b820, feet: 'raptor', toe: 0.07, feathered: 0x3a2618 },
-    wing: { planform: 'slotted', primaries: 10, secondaries: 14, tertials: 3 },
-    tail: { shape: 'wedge', length: 0.3, rectrices: 12, width: 0.24 },
+    legs: { length: 0.1, colour: 0xf0b820, feet: 'raptor', toe: 0.07, feathered: 0x3a2618, show: 0.7 },
+    wing: { planform: 'slotted', primaries: 10, secondaries: 14, tertials: 3, foldTip: 0.88 },
+    tail: { shape: 'wedge', length: 0.3, rectrices: 12, width: 0.22, perch: 6, closedFan: 2.6 },
     plumage: {
       density: 1,
       looks: {
@@ -416,7 +524,9 @@ export const SPECIES = {
         { look: 'brown', band: [0, 1, 0, 1] },
         { look: 'dark', band: [0.15, 0.62, 0, 0.45], soft: 0.05 },
         { look: 'white', band: [0.0, 0.08, 0, 0.45], soft: 0.02 },
-        { look: 'white', band: [0.73, 1, 0, 1], soft: 0.025 },
+        // the hood: head and neck, ending on the neck's base where it is already as full as the
+        // breast (so its lowest feathers lie flat on a smooth surface: a clean edge)
+        { look: 'white', band: [0.665, 1, 0, 1], soft: 0.01 },
       ],
       wing: { primary: flight(0x1e1612, { pattern: [{ kind: 'gradient', from: 0x2a1e16, to: 0x141010, start: 0.4, end: 1 }] }), secondary: flight(0x2a1e16), tertial: flight(0x3a2818), greaterCovert: covert(0x3a281a, { pattern: [{ kind: 'edging', colour: 0x5a4430, width: 0.12, amount: 0.6 }] }), covert: covert(0x44301e, { pattern: [{ kind: 'edging', colour: 0x6a5038, width: 0.14, amount: 0.6 }] }), alula: covert(0x2a1e16) },
       tail: { central: tailF(0xf2f0ea, { pattern: [{ kind: 'gradient', from: 0xd8d4cc, to: 0xf6f4f0, start: 0, end: 0.35 }] }) },

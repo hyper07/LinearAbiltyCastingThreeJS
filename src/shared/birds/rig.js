@@ -14,7 +14,7 @@
 // turn each feather about its root (as the follicle ligaments do in a real
 // wing) and the tail can fan. Coverts ride on their flight feather's bone.
 import * as THREE from 'three';
-import { clamp, lerp, smoothstep, catmull } from './math.js';
+import { clamp, lerp, smoothstep, catmull, pchip } from './math.js';
 import { primaryLengths, rectrixLengths } from './species.js';
 
 const D = Math.PI / 180;
@@ -32,6 +32,7 @@ export const EYE_DEPTH = 0.6;
  */
 export function bodyProfile(species) {
   const b = species.body;
+  if (b.outline) return keyedProfile(species);
   const L = b.length;
   const W = b.width * L; // max half width
   const dep = b.depth * L; // dorsal + ventral
@@ -89,9 +90,79 @@ export function bodyProfile(species) {
     out.w = Math.max(1e-5, catmull(ws, t));
     out.rd = Math.max(1e-5, catmull(rds, t));
     out.rv = Math.max(1e-5, catmull(rvs, t));
+    out.n = 2.3;
     return out;
   };
   return { L, W, H, dep, rd0, rv0, keys, bodyEnd, headStart, neckS, zCm, frame, zOf: (s) => s * L - zCm };
+}
+
+/** the outline channels a keyed profile carries (fractions of body.length; n: section squareness) */
+export const OUTLINE_CHANNELS = ['y', 'w', 'rd', 'rv', 'n'];
+
+/**
+ * A keyed outline (species.body.outline), the lab's way: the bird's own sagittal outline as
+ * keys along s (0 vent … 1 bill base), drawn with the bird stretched straight (bind = level
+ * flight, the neck in line; the perched pose raises the neck, rig `neck.carriage`):
+ *   s   stations (rising), y centre-line height, rd back (dorsal) radius, rv belly (ventral)
+ *       radius, w half width — all fractions of body.length; n the section's superellipse
+ *       exponent (2 an ellipse, 2.3 the default, higher squarer: a raptor's flat crown);
+ *   bodyEnd, neck, headStart: the landmarks the spine stations hang on; cm: the centre of
+ *   mass along s (default 47 % of the torso); eye: [s, phi] where the eye sits.
+ * Channels are joined by a monotone cubic (`pchip`: through every key, no overshoot), then
+ * resampled evenly as the generic profile is.
+ */
+export function outlineCurves(outline) {
+  const xs = outline.s;
+  const out = {};
+  for (const c of OUTLINE_CHANNELS) {
+    const v = outline[c] ?? xs.map(() => (c === 'n' ? 2.3 : 0));
+    if (v.length !== xs.length) throw new Error(`outline.${c}: ${v.length} keys for ${xs.length} stations`);
+    out[c] = pchip(xs, v);
+  }
+  return out;
+}
+
+function keyedProfile(species) {
+  const b = species.body;
+  const O = b.outline;
+  const L = b.length;
+  const cv = outlineCurves(O);
+  const bodyEnd = O.bodyEnd;
+  const headStart = O.headStart;
+  const neckS = O.neck ?? (bodyEnd + headStart) / 2;
+  const N = 64;
+  const even = [];
+  let W = 0, rd0 = 0, rv0 = 0, H = 0;
+  for (let i = 0; i <= N; i++) {
+    const s = i / N;
+    const e = { s, y: cv.y(s) * L, w: cv.w(s) * L, rd: cv.rd(s) * L, rv: cv.rv(s) * L, n: cv.n(s) };
+    if (s === 1) {
+      // the bill base: never narrower than the bill that grows from it
+      e.w = Math.max(e.w, species.beak.width * 0.62);
+      e.rd = Math.max(e.rd, species.beak.depth * 0.6);
+      e.rv = Math.max(e.rv, species.beak.depth * 0.5);
+    }
+    if (s <= bodyEnd) { W = Math.max(W, e.w); rd0 = Math.max(rd0, e.rd); rv0 = Math.max(rv0, e.rv); }
+    if (s >= headStart) H = Math.max(H, (e.rd + e.rv) / 2, e.w);
+    even.push(e);
+  }
+  const zCm = (O.cm ?? bodyEnd * 0.47) * L;
+  for (const e of even) e.z = e.s * L - zCm;
+  const arr = (f) => even.map(f);
+  const ys = arr((e) => e.y), ws = arr((e) => e.w), rds = arr((e) => e.rd), rvs = arr((e) => e.rv), ns = arr((e) => e.n);
+  const frame = (s, out = {}) => {
+    const t = clamp(s, 0, 1) * N;
+    out.s = s;
+    out.z = s * L - zCm;
+    out.y = catmull(ys, t);
+    out.w = Math.max(1e-5, catmull(ws, t));
+    out.rd = Math.max(1e-5, catmull(rds, t));
+    out.rv = Math.max(1e-5, catmull(rvs, t));
+    out.n = Math.max(1.5, catmull(ns, t));
+    return out;
+  };
+  const keys = O.s.map((s) => frame(s, {}));
+  return { L, W, H, dep: rd0 + rv0, rd0, rv0, keys, bodyEnd, headStart, neckS, zCm, frame, zOf: (s) => s * L - zCm, keyed: true };
 }
 
 /**
@@ -102,7 +173,7 @@ export function bodyProfile(species) {
 export function loftPoint(profile, s, theta, out = new THREE.Vector3()) {
   const f = profile.frame(s, _fr);
   const c = Math.cos(theta), sn = Math.sin(theta);
-  const e = 2 / 2.3;
+  const e = 2 / (f.n ?? 2.3);
   const sx = Math.sign(sn) * Math.pow(Math.abs(sn), e);
   const sy = Math.sign(c) * Math.pow(Math.abs(c), e);
   const r = c > 0 ? f.rv : f.rd;
@@ -150,6 +221,47 @@ export function spineStations(profile) {
 }
 
 /**
+ * How a species stands on a perch (pure, from its numbers): the body pitched `perchPitch`
+ * nose-up about the centre of mass; the feet `legs.footZ` (× body length, default 0) ahead of
+ * it, under the centre of mass; the lowest belly feathers `legs.show` tarsi above the grip
+ * (0 the belly sits on the perch — kingfisher, swallow — … 1 the whole tarsus shows — a
+ * robin, an owl); the heel (intertarsal joint) just under them, the tarsus leaning down and
+ * forward to the toes. Returns { pitch (rad), rootY, rootZ (the root above / ahead of the
+ * grip, heading frame), hip (bind, left side), heel (root-local, posed), tibio, tarsus }.
+ */
+export function perchStance(species, profile) {
+  const L = profile.L;
+  const pitch = (species.body.perchPitch ?? 40) * D;
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -pitch);
+  const p = new THREE.Vector3();
+  // the lowest point of the belly once pitched
+  let low = 0;
+  for (let s = 0.08; s <= 0.8; s += 0.02) {
+    for (let th = -0.9; th <= 0.9; th += 0.15) {
+      loftPoint(profile, s, th, p).applyQuaternion(q);
+      low = Math.min(low, p.y);
+    }
+  }
+  const b = species.legs.length;
+  const show = species.legs.show ?? 0.6;
+  const rootY = -low + show * b;
+  const rootZ = -(species.legs.footZ ?? 0) * L;
+  // the hip socket: mid-body, a little above the axis
+  const sHip = species.legs.hipS ?? profile.bodyEnd * 0.42;
+  const fh = profile.frame(sHip, {});
+  const hip = new THREE.Vector3(fh.w * 0.4, fh.y + fh.rd * 0.1, fh.z);
+  // grip (root-local, posed frame = heading frame here) and the heel above and behind it
+  const grip = new THREE.Vector3(0, -rootY, -rootZ);
+  // (the heel tucked just inside the belly feathers: only the tarsus shows)
+  const hh = clamp(show * 1.04, 0.22, 0.98) * b;
+  const heel = grip.clone().add(new THREE.Vector3(0, hh, -Math.sqrt(Math.max(0, b * b - hh * hh))));
+  const hipPosed = hip.clone().applyQuaternion(q);
+  heel.x = hip.x;
+  const tibio = Math.max(hipPosed.distanceTo(heel), b * 0.5);
+  return { pitch, q, rootY, rootZ, hip, heel, tibio, tarsus: b, low, show };
+}
+
+/**
  * Build the skeleton (bones in bind pose, positions root-local) and the
  * measurements the geometry builders need.
  */
@@ -188,8 +300,10 @@ export function createRig(species) {
   // eyes: on the side of the head, or turned to the front (owls)
   const eyes = {};
   const fwd = species.eye.forward ?? 0.15;
-  const sEye = lerp(1 - (1 - profile.headStart) * 0.36, 1 - (1 - profile.headStart) * 0.13, smoothstep(0.3, 1, fwd));
-  const thEye = lerp(0.6, 0.66, fwd) * Math.PI;
+  // (a keyed outline says where the eye is: [s, phi])
+  const eyeAt = species.body.outline?.eye;
+  const sEye = eyeAt ? eyeAt[0] : lerp(1 - (1 - profile.headStart) * 0.36, 1 - (1 - profile.headStart) * 0.13, smoothstep(0.3, 1, fwd));
+  const thEye = (eyeAt ? eyeAt[1] : lerp(0.6, 0.66, fwd)) * Math.PI;
   for (const side of [1, -1]) {
     const S = side > 0 ? 'L' : 'R';
     const th = side > 0 ? thEye : 2 * Math.PI - thEye;
@@ -201,7 +315,8 @@ export function createRig(species) {
     // flush with the face feathers (the bare surround meets the skin there, body.js); owls'
     // look straight ahead from the hollow of the facial disc
     const centre = surf.clone().addScaledVector(n, -r * EYE_DEPTH);
-    if (fwd > 0.8) { centre.x = side * Math.max(Math.abs(centre.x), profile.H * 0.32); centre.z = surf.z; }
+    // (owls: the eyes face forward from the front of the face, a set distance apart)
+    if (fwd > 0.8) { centre.x = side * (species.eye.apart != null ? species.eye.apart / 2 : Math.max(Math.abs(centre.x), profile.H * 0.32)); centre.z = surf.z; }
     const axis = new THREE.Vector3().crossVectors(gaze, new THREE.Vector3(0, 1, 0)).normalize();
     eyes[S] = { centre, gaze, radius: r, axis, s: sEye, theta: th, surfaceZ: surf.z };
   }
@@ -225,7 +340,7 @@ export function createRig(species) {
   }
   // tail: the pygostyle at the top of the vent
   const f0 = fr(0.02);
-  const tail = make('tail', hips, new THREE.Vector3(0, f0.y + f0.rd * 0.35, f0.z));
+  const tail = make('tail', hips, new THREE.Vector3(0, f0.y + f0.rd * (species.body.outline ? 0.8 : 0.35), f0.z));
 
   // rectrices: one bone each, roots fanned across the pygostyle
   const rl = rectrixLengths(species);
@@ -241,14 +356,16 @@ export function createRig(species) {
     }
   }
 
-  // legs
+  // legs: the hip socket mid-body, high in the pelvis; the "drumstick" (tibiotarsus) is sized
+  // so the perched stance (perchStance) puts the heel just under the belly feathers and the
+  // feet under the centre of mass — only the tarsus shows, as much as the species shows
   const legs = {};
   const legLen = species.legs.length;
-  const tibio = legLen * 0.95 + profile.rv0 * 0.2;
-  const fHip = fr(st.hips * 1.05);
+  const stance = perchStance(species, profile);
   for (const side of [1, -1]) {
     const S = side > 0 ? 'L' : 'R';
-    const hip = new THREE.Vector3(side * fHip.w * 0.42, fHip.y - fHip.rv * 0.32, fHip.z + profile.L * 0.03);
+    const hip = stance.hip.clone().setX(side * stance.hip.x);
+    const tibio = stance.tibio;
     const leg = make(`leg${S}`, hips, hip);
     const ankle = make(`ankle${S}`, leg, hip.clone().add(new THREE.Vector3(0, -tibio, 0)));
     const foot = make(`foot${S}`, ankle, ankle.userData.bind.clone().add(new THREE.Vector3(0, -legLen, 0)));
@@ -329,11 +446,14 @@ export function createRig(species) {
   // the folded wing leans out with the flank: from the shoulder down to where the body is widest
   // (and 30° further out than that: lying flat on the widest flank, the wing stood edge-on
   // from behind, a plank beside the body; leaning out it shows as a wing from every side)
-  const foldRoll = 90 - Math.atan2(Math.max(0, profile.W - shoulderX), secLen * 0.8) / D - 2 - 30;
+  // (the lean is capped so the folded wing's trailing edge stands at most half a body width off
+  // the flank: an eagle's long arm leaned 30° out hung beside it like a cape)
+  const lean = Math.min(30, Math.atan2(profile.W * 0.5, secLen) / D);
+  const foldRoll = 90 - Math.atan2(Math.max(0, profile.W - shoulderX), secLen * 0.8) / D - 2 - lean;
   root.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(list);
   const index = Object.fromEntries(list.map((b, i) => [b.name, i]));
-  return { species, profile, stations: st, bones, list, index, skeleton, root, wings, legs, eyes, disc, rectrices: rect, tail, halfSpan, billBase, nP, nS, nT, foldRoll };
+  return { species, profile, stations: st, bones, list, index, skeleton, root, wings, legs, eyes, disc, rectrices: rect, tail, halfSpan, billBase, nP, nS, nT, foldRoll, stance };
 }
 
 // ------------------------------------------------------------------ an owl's facial disc
@@ -370,7 +490,9 @@ export function discPoint(disc, r, a, out = new THREE.Vector3()) {
   const dish = -height * 0.13 * (1 - r * r);
   const ridge = height * 0.11 * Math.exp(-Math.pow(x / (W * 0.16), 2)) * (1 - r * 0.6) * (sa < 0.3 ? 1 : 0.4);
   const ruff = height * 0.08 * smoothstep(0.82, 1, r);
-  const wrap = -height * 0.32 * Math.pow(Math.abs(ca) * r, 2.4);
+  // the dish bends back round the head's sides, and (less) over the forehead and under the chin,
+  // so in profile its rim runs into the crown and the throat instead of standing off as a plate
+  const wrap = -height * 0.32 * Math.pow(Math.abs(ca) * r, 2.4) - height * (sa < 0 ? 0.26 : 0.18) * Math.pow(Math.abs(sa) * r, 2.2);
   return out.set(c.x + x, c.y + y, c.z + dish + ridge + ruff + wrap);
 }
 
@@ -398,7 +520,7 @@ export function createPose() {
     hips: { pitch: 0, roll: 0, crouch: 0 },
     chest: { pitch: 0, breath: 0 },
     head: { yaw: 0, pitch: 0, roll: 0 },
-    neck: { pitch: 0, extend: 0 },
+    neck: { pitch: 0, extend: 0, carriage: 0 },
     jaw: 0,
     crest: 0,
     blink: 0,
@@ -421,6 +543,8 @@ const mirrorQ = (q) => q.set(q.x, -q.y, -q.z, q.w);
 const ARM_SPREAD = { h: 12, e: -26, w: 12 };
 const ARM_FOLD = { h: 78, e: -156, w: 166 };
 const FOLD_ROLL = 76; // the folded wing lies against the flank (leaning out with it)
+/** how the neck's carriage is shared over neck1, neck2, head (sums to 0: the head's angle is kept) */
+export const CARRIAGE = [0.6, 0.4, -1];
 
 function wingBones(rig, S, w) {
   const W = rig.wings[S];
@@ -539,7 +663,11 @@ export function applyPose(rig, pose) {
   const share = [0.22, 0.3, 0.48];
   const neckShare = [0.3, 0.3, 0.4];
   const neckBones = [B.neck1, B.neck2, B.head];
-  const neckP = [P.neck.pitch * neckShare[0], P.neck.pitch * neckShare[1], P.neck.pitch * neckShare[2]];
+  // carriage: the perched neck's S — the base of the neck raised, the head turned back down by
+  // as much (the shares sum to 0), so the head keeps its angle and only its place moves: up
+  // over the breast and back toward the shoulders (`neck.carriage`, radians, + raises)
+  const car = P.neck.carriage ?? 0;
+  const neckP = [P.neck.pitch * neckShare[0] + car * CARRIAGE[0], P.neck.pitch * neckShare[1] + car * CARRIAGE[1], P.neck.pitch * neckShare[2] + car * CARRIAGE[2]];
   for (let i = 0; i < 3; i++) {
     _e.set(-(pitch * share[i] + neckP[i]), yaw * share[i], roll * share[i] + (i === 2 ? P.shake * 0.6 : 0), 'YXZ');
     neckBones[i].quaternion.setFromEuler(_e);
@@ -559,7 +687,7 @@ export function applyPose(rig, pose) {
   // closed, the rectrices still fan a little and lie like a shallow roof: each outer one a
   // touch further out and rolled down under its neighbour, so the stack reads as feathers
   // (stepped tips, overlapping edges) from above and below, not as one board
-  const restFan = 1.5;
+  const restFan = rig.species.tail.closedFan ?? 1.5;
   const fanK = clamp(P.tail.fan, 0, 1);
   for (const b of rig.rectrices) {
     const R = b.userData.rectrix;

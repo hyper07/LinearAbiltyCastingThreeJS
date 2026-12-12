@@ -116,8 +116,10 @@ function buildBeak(geo, rig, lod) {
       case 'cone': return [bw * Math.pow(1 - t, 0.75), bd * 0.55 * Math.pow(1 - t, 0.8), bd * 0.45 * Math.pow(1 - t, 0.85)];
       case 'dagger': return [bw * Math.pow(1 - t, 0.95), bd * 0.52 * Math.pow(1 - t, 0.9), bd * 0.48 * Math.pow(1 - t, 0.9)];
       case 'gape': return [bw * Math.pow(1 - t, 1.4), bd * 0.55 * Math.pow(1 - t, 1.1), bd * 0.45 * Math.pow(1 - t, 1.1)];
-      case 'hook': return [bw * (1 - 0.75 * Math.pow(t, 1.2)), bd * 0.62 * (1 - 0.6 * Math.pow(t, 1.5)), bd * 0.38 * (1 - t)];
-      case 'parrot': return [bw * (1 - 0.7 * Math.pow(t, 1.3)), bd * 0.62 * (1 - 0.55 * Math.pow(t, 1.4)), bd * 0.5 * (1 - 0.6 * t)];
+      // (a raptor's bill stays deep and wide most of its length, then curls into the hook)
+      case 'hook': return [bw * (1 - 0.62 * Math.pow(t, 1.8)), bd * 0.64 * (1 - 0.5 * Math.pow(t, 2.2)), bd * 0.36 * (1 - Math.pow(t, 1.4))];
+      // (a parrot's upper mandible is a deep, broad-based hook: it narrows late)
+      case 'parrot': return [bw * (1 - 0.6 * Math.pow(t, 1.8)), bd * 0.66 * (1 - 0.55 * Math.pow(t, 1.6)), bd * 0.5 * (1 - 0.6 * t)];
       case 'owl': return [bw * (1 - 0.7 * t), bd * 0.6 * (1 - 0.6 * t), bd * 0.4 * (1 - t)];
       default: return [bw * Math.pow(1 - t, 0.9), bd * 0.55 * Math.pow(1 - t, 0.95), bd * 0.45 * Math.pow(1 - t, 0.95)];
     }
@@ -196,7 +198,8 @@ function buildLegs(geo, rig, lod) {
     const hip = L.leg.userData.bind, ank = L.ankle.userData.bind, foot = L.foot.userData.bind;
     // tibiotarsus: the feathered "drumstick", mostly inside the body
     const tib = [hip, hip.clone().lerp(ank, 0.5), ank];
-    tube(geo, tib, [r * 3.2, r * 2.6, (featherC ? 2.4 : 1.4) * r], () => featherC ?? bellyC, (i) => (i < 2 ? [[I[`leg${S}`], 1]] : [[I[`leg${S}`], 0.5], [I[`ankle${S}`], 0.5]]), sides);
+    // (bare-legged birds: the drumstick's feathers end above the heel, which shows leg-coloured)
+    tube(geo, tib, [r * 3.2, r * 2.6, (featherC ? 2.4 : 1.15) * r], (i) => featherC ?? (i < 2 ? bellyC : legC), (i) => (i < 2 ? [[I[`leg${S}`], 1]] : [[I[`leg${S}`], 0.5], [I[`ankle${S}`], 0.5]]), sides);
     // tarsometatarsus: scaly; feathered owls and eagles wear "trousers" or stockings
     const tar = [];
     const n = 5;

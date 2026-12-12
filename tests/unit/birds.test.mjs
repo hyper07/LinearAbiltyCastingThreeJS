@@ -501,11 +501,114 @@ test('the coat keeps the eyes clear and the owl wears a dense disc, a ridge and 
   }
 });
 
-test('body profile: a raptor’s head is longer than tall, a thick neck carries the girth up', () => {
+test('body profile (generic, no outline): a raptor’s head is longer than tall, a thick neck carries the girth up', () => {
   const e = resolveSpecies('eagle');
-  const p = bodyProfile(e);
-  const plain = bodyProfile({ ...e, body: { ...e.body, headLength: undefined, neckFill: undefined, crown: undefined } });
-  assert.ok(p.headStart < plain.headStart, 'longer head');
+  // the numbers-only profile, for species written without a keyed outline
+  const body = { length: 0.46, width: 0.31, depth: 0.52, neck: 0.12, head: 0.18, perchPitch: 60 };
+  const p = bodyProfile({ ...e, body: { ...body, neckFill: 0.7, headLength: 0.25, crown: 0.86 } });
+  const plain = bodyProfile({ ...e, body });
+  assert.ok(!p.keyed && p.headStart < plain.headStart, 'longer head');
   const neck = (pp) => pp.frame(pp.neckS, {}).w;
   assert.ok(neck(p) > neck(plain), 'thicker neck');
+});
+
+import { pchip } from '../../src/shared/birds/math.js';
+import { outlineCurves, perchStance, applyPose, CARRIAGE, loftPoint } from '../../src/shared/birds/rig.js';
+import { perchedOffset } from '../../src/shared/birds/flight.js';
+
+test('pchip: passes every key, monotone between keys (no overshoot), clamped ends', () => {
+  const xs = [0, 0.1, 0.4, 0.5, 1], ys = [0, 1, 1, 0.2, 0.2];
+  const f = pchip(xs, ys);
+  for (let i = 0; i < xs.length; i++) near(f(xs[i]), ys[i], 1e-12);
+  // a flat run stays flat, a fall never dips below its lower key
+  for (let x = 0.1; x <= 0.4; x += 0.01) near(f(x), 1, 1e-9);
+  for (let x = 0.4; x <= 0.5; x += 0.005) assert.ok(f(x) <= 1 + 1e-9 && f(x) >= 0.2 - 1e-9);
+  for (let x = 0; x <= 0.1; x += 0.005) assert.ok(f(x) >= -1e-9 && f(x) <= 1 + 1e-9);
+  near(f(-1), 0); near(f(2), 0.2);
+});
+
+test('keyed outlines: every preset is keyed, landmarks in order, the profile follows its keys', () => {
+  for (const id of SPECIES_IDS) {
+    const sp = resolveSpecies(id);
+    const O = sp.body.outline;
+    assert.ok(O, `${id} outline`);
+    for (let i = 1; i < O.s.length; i++) assert.ok(O.s[i] > O.s[i - 1], `${id} stations rise`);
+    assert.equal(O.s[0], 0); assert.equal(O.s[O.s.length - 1], 1);
+    assert.ok(O.bodyEnd < (O.neck ?? 1) && (O.neck ?? 0) < O.headStart && O.headStart < 1, `${id} landmarks`);
+    const cv = outlineCurves(O);
+    const p = bodyProfile(sp);
+    assert.ok(p.keyed);
+    const L = sp.body.length;
+    for (let i = 1; i < O.s.length - 1; i++) {
+      const f = p.frame(O.s[i], {});
+      near(f.rd / L, O.rd[i], 0.012); near(f.rv / L, O.rv[i], 0.012); near(f.w / L, O.w[i], 0.012);
+      near(cv.rd(O.s[i]), O.rd[i], 1e-12);
+    }
+    // the head is the head: a section there is smaller than the torso's widest
+    const head = p.frame((O.headStart + 1) / 2, {});
+    assert.ok(head.w < p.W && head.rd + head.rv < p.rd0 + p.rv0, `${id} head smaller than the body`);
+  }
+  // the robin's head is bigger for its body than the eagle's; the owl's nearly as wide as its body
+  const ratio = (id) => { const p = bodyProfile(resolveSpecies(id)); return p.H / p.W; };
+  assert.ok(ratio('robin') > ratio('eagle'), 'robin big-headed');
+  assert.ok(ratio('barnowl') > 0.8, `owl head ${ratio('barnowl')}`);
+  assert.throws(() => outlineCurves({ s: [0, 1], rd: [1], rv: [1, 1], w: [1, 1] }));
+});
+
+test('perched stance: feet under the centre of mass, belly clear by `legs.show` tarsi, the heel tucked, the legs reach', () => {
+  for (const id of SPECIES_IDS) {
+    const sp = resolveSpecies(id);
+    const rig = createRig(sp);
+    const st = rig.stance;
+    near(st.pitch, sp.body.perchPitch * D, 1e-9);
+    // lowest belly point once pitched sits show × tarsus above the grip
+    near(st.rootY + st.low, (sp.legs.show ?? 0.6) * sp.legs.length, 1e-9);
+    // hip → heel → grip is exactly the two bones
+    const grip = new THREE.Vector3(0, -st.rootY, -st.rootZ);
+    const hipP = st.hip.clone().applyQuaternion(st.q);
+    // (the drumstick reaches the heel exactly, unless floored at half a tarsus)
+    if (st.tibio > sp.legs.length * 0.5) near(hipP.distanceTo(st.heel), st.tibio, 1e-9);
+    near(new THREE.Vector3(st.hip.x, grip.y, grip.z).distanceTo(st.heel), sp.legs.length, 1e-9);
+    assert.ok(st.heel.y > grip.y, `${id} heel above the grip`);
+    // the controller's perched offset is this stance
+    const o = perchedOffset({ species: sp, rig }, 0);
+    near(o.offset.y, st.rootY, 1e-12); near(o.pitch, st.pitch, 1e-12);
+  }
+  // a robin shows its legs, a kingfisher sits on its belly
+  const show = (id) => createRig(resolveSpecies(id)).stance.show;
+  assert.ok(show('robin') > 3 * show('kingfisher'));
+});
+
+test('neck carriage: zero-sum over the neck, so the head keeps its angle and only moves up and back', () => {
+  assert.ok(Math.abs(CARRIAGE.reduce((a, b) => a + b, 0)) < 1e-12);
+  const rig = createRig(resolveSpecies('robin'));
+  const pose = createPose();
+  const headOf = () => {
+    rig.root.updateMatrixWorld(true);
+    const q = rig.bones.head.getWorldQuaternion(new THREE.Quaternion());
+    return { q, p: rig.bones.head.getWorldPosition(new THREE.Vector3()) };
+  };
+  applyPose(rig, pose);
+  const a = headOf();
+  pose.neck.carriage = 25 * D;
+  applyPose(rig, pose);
+  const b = headOf();
+  assert.ok(a.q.angleTo(b.q) < 1e-6, `head angle kept (${a.q.angleTo(b.q)})`);
+  assert.ok(b.p.y > a.p.y && b.p.z < a.p.z, 'the head rises and draws back over the breast');
+});
+
+test('folded wings and tails by species: wingtip reach, a shallow raptor wedge, the closed fan', () => {
+  for (const id of SPECIES_IDS) {
+    const rig = rigOf(id);
+    const sp = rig.species;
+    if (sp.wing.foldTip == null) continue;
+    const reach = (rig.tail.userData.bind.z - foldedWingTip(rig).z) / sp.tail.length;
+    near(reach, sp.wing.foldTip, 1e-9);
+  }
+  const ft = (id) => resolveSpecies(id).wing.foldTip;
+  assert.ok(ft('barnowl') > 1 && ft('eagle') > 0.8 && ft('robin') < 0.4 && ft('macaw') < 0.3, 'owls past the tail, eagles near the tip, robins and macaws short');
+  const w = rectrixLengths(SPECIES.eagle);
+  assert.ok(w[w.length - 1] / w[0] > 0.72 && w[w.length - 1] / w[0] < 0.85, 'a shallow wedge');
+  // a closed eagle tail fans wider than the default
+  assert.ok(SPECIES.eagle.tail.closedFan > 1.5);
 });

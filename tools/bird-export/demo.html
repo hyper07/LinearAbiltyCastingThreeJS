@@ -29,7 +29,7 @@ for (const id of ids) {
   const sp = bird.species;
   if (mode === 'spread') { p.wingL.fold = p.wingR.fold = 0; p.wingL.fan = p.wingR.fan = 1; p.tail.fan = 0.6; p.legs.mode = 'tuck'; }
   else { p.wingL.fold = p.wingR.fold = 1; p.legs.mode = 'hang'; p.legs.grip = 1;
-    bird.root.rotation.x = -sp.body.perchPitch * Math.PI / 180; p.neck.pitch = -sp.body.perchPitch * Math.PI / 180 * 0.7; p.head.pitch = -sp.body.perchPitch * Math.PI / 180 * 0.3; p.tail.pitch = -0.1; }
+    bird.root.rotation.x = -sp.body.perchPitch * Math.PI / 180; p.neck.carriage = (sp.body.carriage ?? 0) * Math.PI / 180; p.head.pitch = -sp.body.perchPitch * Math.PI / 180; p.tail.pitch = (sp.tail.perch ?? 0) * Math.PI / 180; }
   if (q.has('fold')) p.wingL.fold = p.wingR.fold = +q.get('fold');
   if (mode === 'live') {
     const perch = { point: new THREE.Vector3(x, 0, 0), up: new THREE.Vector3(0, 1, 0), tangent: new THREE.Vector3(0, 0, 1), radius: sp.legs.toe * 0.6 };

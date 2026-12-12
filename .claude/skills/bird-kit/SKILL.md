@@ -26,9 +26,9 @@ Then read only the section of `knowledge/bird-kit.md` you need:
 | 1 | the kit's API; what is pure (node), portable, or bound |
 | 2–10 | Feather Lab: loft, feather builder, plumage shader, species table, rig and solver, behaviour layers, twig and sway, insects/seeds/ambience, post and settings, pitfalls |
 | 11 | feathers: shape maths, patterns, painting, atlas, `createFeather` |
-| 12 | the hero coat (loft, looks, contour rows, gorget, resting wing, fuzz, its material), the atlas cards, markings, body, bill, eyes, legs, owl disc |
-| 13 | the generic rig, wing folding, head stabilisation, leg IK |
-| 14 | the nine species and what makes each read; writing a new one |
+| 12 | the hero coat (loft, looks, contour rows, gorget, resting wing, tail coverts, fuzz, its material), the atlas cards, the keyed body outline, markings, body, bill, eyes, legs, owl disc |
+| 13 | the generic rig, wing folding, head stabilisation, leg IK, the perched stance and neck carriage |
+| 14 | the nine species, their shape and posture against field-guide numbers and photos; writing a new one |
 | 15 | movement: wingbeat scaling, flight styles, flight controller, perched behaviour, flocks |
 | 16 | LOD, quality, performance |
 | 17 | ready assets and the exporter |
@@ -92,6 +92,18 @@ coat look plastic.
 
 ## 3. Rules
 
+- **A bird's shape is keyed, not generated**: a species gets `body.outline` — its sagittal
+  outline as keys (`s`, `y`, `rd` back, `rv` belly, `w` half width, `n` squareness, landmarks
+  `bodyEnd`/`neck`/`headStart`/`eye`), drawn stretched straight (level flight), traced from a side
+  photo of the perched bird and checked against field-guide numbers (§12, §14). Keep the back line
+  running straight into the tail (the vent end high, the rump a little below the back: the folded
+  wings form the back line), the throat flowing into the breast, the neck as full as the species'.
+- **Posture is data**: `body.perchPitch` (body axis), `body.carriage` (the neck's perched S — a
+  zero-sum `pose.neck.carriage`, so the head keeps its level angle; 0 in flight), `legs.show`
+  (tarsi of leg below the belly: kingfisher .15 … robin .75), `wing.foldTip` (primary projection,
+  × tail), `tail.perch`, `tail.closedFan`. Judge it by silhouette: render the bird flat black side
+  and front in its perched pose and compare with a photo before looking at the feathers (§19 item 8).
+
 - **A new species starts sleek**: give `plumage.tousle` only where it is ruffled (a robin's breast, an owl's belly); the lab's numbers (all 1) are for its hummingbird's ragged crown.
 - **Eyes sit deep** (`EYE_DEPTH` radii under the skin): change the look with `eye.opening`, `eye.pupil`, `eye.ring` / `ringWidth`, `eye.lid`, `eye.brow` — never by pushing the eyeball out.
 - **Feather Lab must keep looking and behaving as it does.** Don't edit `src/shared/feather/` to change the kit; `bird/util.ts` only re-exports `birds/math.js` (one source). Before/after shots: `/feather-lab.html?still`.
@@ -106,6 +118,8 @@ coat look plastic.
 ## 4. Check the result
 
 1. `node --test tests/unit/birds.test.mjs` (in `npm test`).
+1b. Silhouettes (§19 item 8): side and front, flat black, in the controller's perched pose, beside
+   a traced reference photo — the shape must read as the species before the feathers do.
 2. Coverage (§19 rule 5): every species from the front, side, back, above and below, with `feathers` / `fuzz` / `body` hidden in turn; markings clean; compare with `/feather-lab.html?still` in the lab's framing (front, profile, back, three-quarter, fov 30) under the Lab look (`/aviary.html?look=lab`); a head zoom per species (the eye a dark bead in the feathers, no smooth ring); a back view at 3–10 body lengths for coverage crawl.
 3. Look at frames (Playwright, `--use-angle=metal`): `tools/bird-export/demo.html?species=…&pose=live|fly|spread`, `/aviary.html?nohelp&clean&species=…` with `aviary.flush()`, `aviary.hover()`, `aviary.setScene('flock')`. Watch several frames of a flight, not one; check landings land on the branch and no NaN black squares.
 4. `npm run build`.

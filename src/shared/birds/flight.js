@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { FLIGHT_STYLES, flapCycle, hoverCycle, bankAngle, createBurstSchedule, takeoffProfile, landingProfile, hopProfile, createGait, GRAVITY } from './biomech.js';
 import { createPerchBehaviour } from './perch.js';
 import { clamp, lerp, smoothstep, damp, dampAngle, noise1, wrapAngle } from './math.js';
-import { loftPoint, headAngles } from './rig.js';
+import { headAngles } from './rig.js';
 
 const D = Math.PI / 180;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -36,23 +36,11 @@ export function perchFrame(perch, out = { point: new THREE.Vector3(), up: new TH
  * the feet with the legs bent, the belly clear of the perch.
  */
 export function perchedOffset(bird, perchRadius = 0.02) {
-  const sp = bird.species;
-  const rig = bird.rig;
-  const pitch = sp.body.perchPitch * D;
-  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -pitch);
-  const hip = rig.legs.L.hip.clone().applyQuaternion(q);
-  const reach = (rig.legs.L.tibio + rig.legs.L.tarsus) * 0.5;
-  // the lowest belly point after the pitch
-  let low = 0;
-  const p = new THREE.Vector3();
-  for (let s = 0.15; s <= 0.75; s += 0.05) {
-    for (let th = -0.6; th <= 0.6; th += 0.2) {
-      loftPoint(rig.profile, s, th, p).applyQuaternion(q);
-      low = Math.min(low, p.y);
-    }
-  }
-  const y = Math.max(-hip.y + reach, -low + perchRadius * 0.15 + sp.body.length * 0.015);
-  return { offset: new THREE.Vector3(0, y, -hip.z), pitch, q };
+  // the species' stance (rig.js perchStance): the belly `legs.show` tarsi above the grip, the
+  // feet under the centre of mass
+  const st = bird.rig.stance;
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -st.pitch);
+  return { offset: new THREE.Vector3(0, st.rootY + perchRadius * 0.15, st.rootZ), pitch: st.pitch, q };
 }
 
 export function createFlightController(bird, options = {}) {
@@ -84,6 +72,7 @@ export function createFlightController(bird, options = {}) {
   let ground = null; // y of the ground when on it
   let foldK = 1; // the wings' fold while perched (folds over ~.4 s after landing)
   let tailFanK = 0;
+  let carriageK = 1; // the perched neck carriage, 0 in flight (the neck in line, streamlined)
   let timeScale = 1;
   const strobeHz = options.strobeHz ?? 7;
   const blurAbove = options.blurAbove ?? 26;
@@ -189,7 +178,7 @@ export function createFlightController(bird, options = {}) {
     tailFanK = damp(tailFanK, 0, 4, dt);
     for (const w of [P.wingL, P.wingR]) { w.fold = foldK; w.fan = 0.3; w.elev = (1 - foldK) * 25 * D; }
     P.tail.fan = tailFanK;
-    P.tail.pitch = (sp.body.perchPitch > 55 ? 4 : -8) * D;
+    P.tail.pitch = (sp.tail.perch ?? (sp.body.perchPitch > 55 ? 4 : -8)) * D;
     P.legs.mode = 'ik';
     P.legs.grip = 1;
     P.legs.spread = 0;
@@ -638,6 +627,12 @@ export function createFlightController(bird, options = {}) {
           break;
         }
       }
+      // the neck's perched S: raised on the perch, stretched in line in the air (zero-sum over
+      // the neck and head, so the head-level angles above stay right)
+      const st = gait.state;
+      const carTarget = st === 'perched' || st === 'hopping' || st === 'ground' || (st === 'landing' && landing && landing.t / landing.dur > 0.8) || (st === 'takeoff' && takeoff && !takeoff.launched) ? 1 : 0;
+      carriageK = damp(carriageK, carTarget, carTarget > carriageK ? 5 : 8, dt);
+      P.neck.carriage = carriageK * (sp.body.carriage ?? 0) * D;
       bird.applyPose();
     },
     setPosition(p) {

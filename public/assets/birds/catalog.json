@@ -4,9 +4,9 @@
       "file": "hummingbird.glb",
       "species": "Purple-throated mountain-gem",
       "latin": "Lampornis calolaemus",
-      "bytes": 2746400,
-      "triangles": 34952,
-      "vertices": 27571,
+      "bytes": 3056580,
+      "triangles": 39140,
+      "vertices": 31759,
       "bones": 83,
       "lod": "hero",
       "perchRadius": 0.0028,
@@ -46,15 +46,15 @@
       "wingbeatHz": 42,
       "flight": "hover",
       "iridescent": "baked as a colour shift toward the head-on hue; for the live lobe use createBird() (applyPlumage)",
-      "featherVertices": 20214
+      "featherVertices": 24402
     },
     "robin": {
       "file": "robin.glb",
       "species": "European robin",
       "latin": "Erithacus rubecula",
-      "bytes": 2820208,
-      "triangles": 33184,
-      "vertices": 25479,
+      "bytes": 2801204,
+      "triangles": 32908,
+      "vertices": 25203,
       "bones": 95,
       "lod": "hero",
       "perchRadius": 0.0066,
@@ -94,15 +94,15 @@
       "wingbeatHz": 18,
       "flight": "bounding",
       "iridescent": null,
-      "featherVertices": 18122
+      "featherVertices": 17846
     },
     "sparrow": {
       "file": "sparrow.glb",
       "species": "House sparrow (male)",
       "latin": "Passer domesticus",
-      "bytes": 2971076,
-      "triangles": 35140,
-      "vertices": 27435,
+      "bytes": 2899232,
+      "triangles": 34168,
+      "vertices": 26463,
       "bones": 95,
       "lod": "hero",
       "perchRadius": 0.0066,
@@ -142,15 +142,15 @@
       "wingbeatHz": 15,
       "flight": "bounding",
       "iridescent": null,
-      "featherVertices": 20078
+      "featherVertices": 19106
     },
     "kingfisher": {
       "file": "kingfisher.glb",
       "species": "Common kingfisher",
       "latin": "Alcedo atthis",
-      "bytes": 2801512,
-      "triangles": 33992,
-      "vertices": 26231,
+      "bytes": 2833740,
+      "triangles": 34412,
+      "vertices": 26651,
       "bones": 97,
       "lod": "hero",
       "perchRadius": 0.005,
@@ -190,15 +190,15 @@
       "wingbeatHz": 19,
       "flight": "direct",
       "iridescent": "baked as a colour shift toward the head-on hue; for the live lobe use createBird() (applyPlumage)",
-      "featherVertices": 18874
+      "featherVertices": 19294
     },
     "bluejay": {
       "file": "bluejay.glb",
       "species": "Blue jay",
       "latin": "Cyanocitta cristata",
-      "bytes": 2962724,
-      "triangles": 35920,
-      "vertices": 28206,
+      "bytes": 2941720,
+      "triangles": 35644,
+      "vertices": 27930,
       "bones": 95,
       "lod": "hero",
       "perchRadius": 0.0099,
@@ -238,15 +238,15 @@
       "wingbeatHz": 8.5,
       "flight": "flapGlide",
       "iridescent": "baked as a colour shift toward the head-on hue; for the live lobe use createBird() (applyPlumage)",
-      "featherVertices": 20849
+      "featherVertices": 20573
     },
     "swallow": {
       "file": "swallow.glb",
       "species": "Barn swallow",
       "latin": "Hirundo rustica",
-      "bytes": 2684984,
-      "triangles": 34684,
-      "vertices": 27089,
+      "bytes": 2742232,
+      "triangles": 35452,
+      "vertices": 27857,
       "bones": 91,
       "lod": "hero",
       "perchRadius": 0.005,
@@ -286,15 +286,15 @@
       "wingbeatHz": 8.5,
       "flight": "flapGlide",
       "iridescent": "baked as a colour shift toward the head-on hue; for the live lobe use createBird() (applyPlumage)",
-      "featherVertices": 19732
+      "featherVertices": 20500
     },
     "macaw": {
       "file": "macaw.glb",
       "species": "Scarlet macaw",
       "latin": "Ara macao",
-      "bytes": 2829824,
-      "triangles": 34772,
-      "vertices": 27011,
+      "bytes": 2928860,
+      "triangles": 36104,
+      "vertices": 28343,
       "bones": 97,
       "lod": "hero",
       "perchRadius": 0.022,
@@ -329,15 +329,15 @@
       "wingbeatHz": 5,
       "flight": "direct",
       "iridescent": null,
-      "featherVertices": 19654
+      "featherVertices": 20986
     },
     "barnowl": {
       "file": "barnowl.glb",
       "species": "Barn owl",
       "latin": "Tyto alba",
-      "bytes": 2634520,
-      "triangles": 30716,
-      "vertices": 22533,
+      "bytes": 2702272,
+      "triangles": 31640,
+      "vertices": 23457,
       "bones": 101,
       "lod": "hero",
       "perchRadius": 0.0143,
@@ -377,15 +377,15 @@
       "wingbeatHz": 3.2,
       "flight": "buoyant",
       "iridescent": null,
-      "featherVertices": 14726
+      "featherVertices": 15650
     },
     "eagle": {
       "file": "eagle.glb",
       "species": "Bald eagle",
       "latin": "Haliaeetus leucocephalus",
-      "bytes": 3121884,
-      "triangles": 39924,
-      "vertices": 31939,
+      "bytes": 3134972,
+      "triangles": 40104,
+      "vertices": 32119,
       "bones": 105,
       "lod": "hero",
       "perchRadius": 0.0385,
@@ -425,7 +425,7 @@
       "wingbeatHz": 2.6,
       "flight": "soar",
       "iridescent": null,
-      "featherVertices": 24582
+      "featherVertices": 24762
     }
   },
   "textures": {
@@ -520,7 +520,7 @@
             0.74976
           ],
           "type": "flight",
-          "lengthM": 0.0268
+          "lengthM": 0.0278
         },
         "wing.primaryOuter": {
           "rect": [
@@ -530,7 +530,7 @@
             0.74976
           ],
           "type": "flight",
-          "lengthM": 0.0295
+          "lengthM": 0.0306
         },
         "wing.secondary": {
           "rect": [
@@ -540,7 +540,7 @@
             0.74976
           ],
           "type": "flight",
-          "lengthM": 0.0105
+          "lengthM": 0.0109
         },
         "wing.tertial": {
           "rect": [
@@ -550,7 +550,7 @@
             0.74976
           ],
           "type": "flight",
-          "lengthM": 0.0094
+          "lengthM": 0.0098
         },
         "wing.greaterCovert": {
           "rect": [
@@ -560,7 +560,7 @@
             0.74976
           ],
           "type": "covert",
-          "lengthM": 0.0044
+          "lengthM": 0.0046
         },
         "wing.covert": {
           "rect": [
@@ -570,7 +570,7 @@
             0.74976
           ],
           "type": "covert",
-          "lengthM": 0.0031
+          "lengthM": 0.0033
         },
         "wing.alula": {
           "rect": [
@@ -580,7 +580,7 @@
             0.74976
           ],
           "type": "covert",
-          "lengthM": 0.0059
+          "lengthM": 0.0061
         },
         "tail.central": {
           "rect": [
@@ -617,7 +617,7 @@
             0.99951
           ],
           "type": "contour",
-          "lengthM": 0.0131
+          "lengthM": 0.0141
         },
         "look.breast": {
           "rect": [
@@ -627,7 +627,7 @@
             0.99951
           ],
           "type": "contour",
-          "lengthM": 0.0131
+          "lengthM": 0.0141
         },
         "look.border": {
           "rect": [
@@ -637,7 +637,7 @@
             0.99951
           ],
           "type": "contour",
-          "lengthM": 0.0131
+          "lengthM": 0.0141
         },
         "look.belly": {
           "rect": [
@@ -647,7 +647,7 @@
             0.99951
           ],
           "type": "contour",
-          "lengthM": 0.0131
+          "lengthM": 0.0141
         },
         "look.flank": {
           "rect": [
@@ -657,7 +657,7 @@
             0.99951
           ],
           "type": "contour",
-          "lengthM": 0.0131
+          "lengthM": 0.0141
         },
         "look.undertail": {
           "rect": [
@@ -667,7 +667,7 @@
             0.99951
           ],
           "type": "contour",
-          "lengthM": 0.0131
+          "lengthM": 0.0141
         },
         "wing.primary": {
           "rect": [
@@ -677,7 +677,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.038
+          "lengthM": 0.0377
         },
         "wing.primaryOuter": {
           "rect": [
@@ -687,7 +687,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.0418
+          "lengthM": 0.0415
         },
         "wing.secondary": {
           "rect": [
@@ -697,7 +697,7 @@
             0.49951
           ],
           "type": "flight",
-          "lengthM": 0.0335
+          "lengthM": 0.0332
         },
         "wing.tertial": {
           "rect": [
@@ -707,7 +707,7 @@
             0.49951
           ],
           "type": "flight",
-          "lengthM": 0.0301
+          "lengthM": 0.0299
         },
         "wing.greaterCovert": {
           "rect": [
@@ -717,7 +717,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.0141
+          "lengthM": 0.014
         },
         "wing.covert": {
           "rect": [
@@ -737,7 +737,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.0084
+          "lengthM": 0.0083
         },
         "tail.central": {
           "rect": [
@@ -854,7 +854,7 @@
             0.74976
           ],
           "type": "flight",
-          "lengthM": 0.0417
+          "lengthM": 0.0422
         },
         "wing.primaryOuter": {
           "rect": [
@@ -864,7 +864,7 @@
             0.74976
           ],
           "type": "flight",
-          "lengthM": 0.0459
+          "lengthM": 0.0464
         },
         "wing.secondary": {
           "rect": [
@@ -874,7 +874,7 @@
             0.74976
           ],
           "type": "flight",
-          "lengthM": 0.0368
+          "lengthM": 0.0372
         },
         "wing.tertial": {
           "rect": [
@@ -884,7 +884,7 @@
             0.74976
           ],
           "type": "flight",
-          "lengthM": 0.0331
+          "lengthM": 0.0334
         },
         "wing.greaterCovert": {
           "rect": [
@@ -894,7 +894,7 @@
             0.74976
           ],
           "type": "covert",
-          "lengthM": 0.0154
+          "lengthM": 0.0156
         },
         "wing.covert": {
           "rect": [
@@ -904,7 +904,7 @@
             0.74976
           ],
           "type": "covert",
-          "lengthM": 0.011
+          "lengthM": 0.0111
         },
         "wing.alula": {
           "rect": [
@@ -914,7 +914,7 @@
             0.74976
           ],
           "type": "covert",
-          "lengthM": 0.0092
+          "lengthM": 0.0093
         },
         "tail.central": {
           "rect": [
@@ -1011,7 +1011,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.0468
+          "lengthM": 0.0484
         },
         "wing.primaryOuter": {
           "rect": [
@@ -1021,7 +1021,7 @@
             0.49951
           ],
           "type": "flight",
-          "lengthM": 0.0515
+          "lengthM": 0.0532
         },
         "wing.secondary": {
           "rect": [
@@ -1031,7 +1031,7 @@
             0.49951
           ],
           "type": "flight",
-          "lengthM": 0.0412
+          "lengthM": 0.0426
         },
         "wing.tertial": {
           "rect": [
@@ -1041,7 +1041,7 @@
             0.49951
           ],
           "type": "flight",
-          "lengthM": 0.0371
+          "lengthM": 0.0383
         },
         "wing.greaterCovert": {
           "rect": [
@@ -1051,7 +1051,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.0173
+          "lengthM": 0.0179
         },
         "wing.covert": {
           "rect": [
@@ -1061,7 +1061,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.0124
+          "lengthM": 0.0128
         },
         "wing.alula": {
           "rect": [
@@ -1071,7 +1071,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.0103
+          "lengthM": 0.0106
         },
         "tail.central": {
           "rect": [
@@ -1158,7 +1158,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.0738
+          "lengthM": 0.0741
         },
         "wing.primaryOuter": {
           "rect": [
@@ -1168,7 +1168,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.0812
+          "lengthM": 0.0815
         },
         "wing.secondary": {
           "rect": [
@@ -1178,7 +1178,7 @@
             0.49951
           ],
           "type": "flight",
-          "lengthM": 0.065
+          "lengthM": 0.0652
         },
         "wing.tertial": {
           "rect": [
@@ -1188,7 +1188,7 @@
             0.49951
           ],
           "type": "flight",
-          "lengthM": 0.0585
+          "lengthM": 0.0587
         },
         "wing.greaterCovert": {
           "rect": [
@@ -1198,7 +1198,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.0273
+          "lengthM": 0.0274
         },
         "wing.covert": {
           "rect": [
@@ -1208,7 +1208,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.0195
+          "lengthM": 0.0196
         },
         "wing.alula": {
           "rect": [
@@ -1218,7 +1218,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.0162
+          "lengthM": 0.0163
         },
         "tail.central": {
           "rect": [
@@ -1295,7 +1295,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.07
+          "lengthM": 0.0707
         },
         "wing.primaryOuter": {
           "rect": [
@@ -1305,7 +1305,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.0769
+          "lengthM": 0.0777
         },
         "wing.secondary": {
           "rect": [
@@ -1315,7 +1315,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.0326
+          "lengthM": 0.033
         },
         "wing.tertial": {
           "rect": [
@@ -1325,7 +1325,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.0294
+          "lengthM": 0.0297
         },
         "wing.greaterCovert": {
           "rect": [
@@ -1335,7 +1335,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.0137
+          "lengthM": 0.0138
         },
         "wing.covert": {
           "rect": [
@@ -1345,7 +1345,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.0098
+          "lengthM": 0.0099
         },
         "wing.alula": {
           "rect": [
@@ -1355,7 +1355,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.0154
+          "lengthM": 0.0155
         },
         "tail.central": {
           "rect": [
@@ -1422,7 +1422,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.1868
+          "lengthM": 0.1892
         },
         "wing.primaryOuter": {
           "rect": [
@@ -1432,7 +1432,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.2055
+          "lengthM": 0.2082
         },
         "wing.secondary": {
           "rect": [
@@ -1442,7 +1442,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.1488
+          "lengthM": 0.1507
         },
         "wing.tertial": {
           "rect": [
@@ -1452,7 +1452,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.1339
+          "lengthM": 0.1357
         },
         "wing.greaterCovert": {
           "rect": [
@@ -1462,7 +1462,7 @@
             0.99951
           ],
           "type": "covert",
-          "lengthM": 0.0625
+          "lengthM": 0.0633
         },
         "wing.covert": {
           "rect": [
@@ -1472,7 +1472,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.0446
+          "lengthM": 0.0452
         },
         "wing.lesser": {
           "rect": [
@@ -1482,7 +1482,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.0298
+          "lengthM": 0.0301
         },
         "wing.alula": {
           "rect": [
@@ -1492,7 +1492,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.0411
+          "lengthM": 0.0416
         },
         "tail.central": {
           "rect": [
@@ -1599,7 +1599,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.1682
+          "lengthM": 0.1736
         },
         "wing.primaryOuter": {
           "rect": [
@@ -1609,7 +1609,7 @@
             0.49951
           ],
           "type": "flight",
-          "lengthM": 0.1851
+          "lengthM": 0.191
         },
         "wing.secondary": {
           "rect": [
@@ -1619,7 +1619,7 @@
             0.49951
           ],
           "type": "flight",
-          "lengthM": 0.1706
+          "lengthM": 0.176
         },
         "wing.tertial": {
           "rect": [
@@ -1629,7 +1629,7 @@
             0.49951
           ],
           "type": "flight",
-          "lengthM": 0.1535
+          "lengthM": 0.1584
         },
         "wing.greaterCovert": {
           "rect": [
@@ -1639,7 +1639,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.0716
+          "lengthM": 0.0739
         },
         "wing.covert": {
           "rect": [
@@ -1649,7 +1649,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.0512
+          "lengthM": 0.0528
         },
         "wing.alula": {
           "rect": [
@@ -1659,7 +1659,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.037
+          "lengthM": 0.0382
         },
         "tail.central": {
           "rect": [
@@ -1716,7 +1716,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.3488
+          "lengthM": 0.357
         },
         "wing.primaryOuter": {
           "rect": [
@@ -1726,7 +1726,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.3837
+          "lengthM": 0.3927
         },
         "wing.secondary": {
           "rect": [
@@ -1736,7 +1736,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.3755
+          "lengthM": 0.3844
         },
         "wing.tertial": {
           "rect": [
@@ -1746,7 +1746,7 @@
             0.99951
           ],
           "type": "flight",
-          "lengthM": 0.338
+          "lengthM": 0.3459
         },
         "wing.greaterCovert": {
           "rect": [
@@ -1756,7 +1756,7 @@
             0.99951
           ],
           "type": "covert",
-          "lengthM": 0.1577
+          "lengthM": 0.1614
         },
         "wing.covert": {
           "rect": [
@@ -1766,7 +1766,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.1127
+          "lengthM": 0.1153
         },
         "wing.alula": {
           "rect": [
@@ -1776,7 +1776,7 @@
             0.49951
           ],
           "type": "covert",
-          "lengthM": 0.0767
+          "lengthM": 0.0785
         },
         "tail.central": {
           "rect": [
