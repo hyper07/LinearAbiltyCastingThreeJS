@@ -986,8 +986,22 @@ exposes state, fps, the bird, its controller, the flocks and every action.
 2. Look: `tools/bird-export/demo.html?species=robin,eagle&pose=live` (perched), `&pose=fly&slow=0.25` (flight), `/aviary.html?nohelp&clean&species=…` with `aviary.flush()` / `aviary.hover()`.
 3. GLBs: `tools/bird-export/view.html`.
 4. Feather Lab must look as it did: `/feather-lab.html?still` before/after.
+5. Coverage: look at every species from the front, back, above and below with the feathers hidden
+   (`bird.meshes.hero.feathers.visible = false`) and with the body hidden. The body loft must face
+   outward (from behind you must see the back, not the inside of the breast) and the feathers must
+   cover it with nothing smooth showing. Rules that keep it so:
+   - the loft quads are wound outward (`geo.quad(a, a + 1, a + nT + 1, a + nT + 2)`); wound the
+     other way the body is an empty shell that shows through every gap;
+   - under the coat the loft sits ~14 % of a feather's length inside, fading to none on the face;
+   - each contour feather rides `dip` (its cup × width) above the loft, its tip is raised by twice
+     the depth its straight chord sinks below the round body halfway, and every vertex is skinned
+     by where it lies along the body (it bends with the neck instead of cutting through it);
+   - a feather's colour is looked up under its tip (the part that shows), not at its root;
+   - the body material draws overlapping feather rows from `aFeath` (s, around, weight, rows), so a
+     gap shows feathers, never plastic; the owl's facial disc uses it radially;
+   - the folded wing leans 30° out from the flank (`rig.foldRoll`), else it stands edge-on from behind.
 
 Known issues: contour cards still show faint row structure on big flat tracts at the hero LOD;
-the folded wing of the broad-winged owl stands a little off the flank; the blur fan is a flat
+the barn owl's folded primaries reach a little low; the blur fan is a flat
 envelope (no per-phase density); flocks don't avoid trees; the GLB's iridescence is a baked tint;
 the barn owl's face is a separate dish and reads best from the front.

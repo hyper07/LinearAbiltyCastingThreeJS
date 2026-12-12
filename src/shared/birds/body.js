@@ -352,6 +352,7 @@ function buildFacialDisc(geo, rig, lod) {
 }
 
 /** The body loft (skin painted with the plumage) and every bare part, as one skinned geometry. */
+const frameTmp = {};
 export function buildBodyGeometry(rig, { lod = 'hero' } = {}) {
   const sp = rig.species;
   const geo = new SkinGeo();
@@ -371,23 +372,72 @@ export function buildBodyGeometry(rig, { lod = 'hero' } = {}) {
       loftPoint(rig.profile, ss, th, p);
       const { phi } = thetaToPhi(th);
       const c = bodyColourAt(sp, cols, ss, phi);
+      // under the coat the skin sits a feather's thickness in, so the feathers always lie on
+      // top of it (bends, the round breast); none on the face, where eyes, lids and bill meet it
+      if (!c.bare) {
+        const f = rig.profile.frame(ss, frameTmp);
+        const P = Math.PI * Math.sqrt((f.w * f.w + ((f.rv + f.rd) / 2) ** 2) * 2);
+        const feather = clamp(P * 0.07, rig.profile.L * 0.025, rig.profile.L * 0.3);
+        const hs = rig.profile.headStart;
+        const k = 1 - smoothstep(hs + (1 - hs) * 0.35, hs + (1 - hs) * 0.7, ss);
+        const inset = feather * 0.14 * k;
+        const dx = p.x, dy = p.y - f.y;
+        const r = Math.hypot(dx, dy);
+        if (r > inset * 2) {
+          p.x -= (dx / r) * inset;
+          p.y -= (dy / r) * inset;
+        }
+      }
       // a touch darker under the feathers (the gaps between them read as depth)
       const k = c.bare ? 1 : 0.9;
       geo.vert(p, c.colour.map((v) => v * k), [0.5, 0.5], skin, c.iri ? [...c.iri.slice(0, 3), c.iri[3] * 0.6] : null, c.graze ? [...c.graze, ((i * 7 + j * 13) % 17) / 17] : null);
     }
   }
+  const loftCount = geo.count;
   for (let i = 0; i < nS; i++) for (let j = 0; j < nT; j++) {
     const a = i * (nT + 1) + j;
-    geo.quad(a, a + nT + 1, a + 1, a + nT + 2);
+    // wound so the faces point out of the body (the other way round, the inside of the
+    // shell showed through every gap between the feathers)
+    geo.quad(a, a + 1, a + nT + 1, a + nT + 2);
   }
   // close the vent and the bill base
   buildBeak(geo, rig, lod);
   buildLegs(geo, rig, lod);
   buildArmTubes(geo, rig, lod);
   buildLidsAndRings(geo, rig, lod);
+  const discFrom = geo.count;
   buildFacialDisc(geo, rig, lod);
+  const discTo = geo.count;
   const g = geo.build();
   g.name = `${sp.id}-body-${lod}`;
+  // aFeath: where each loft vertex is (s, around) and how feathered it is, plus the rows
+  // the pattern draws per unit s — about as many as the contour feathers have
+  const prof = rig.profile;
+  const mid = prof.frame(prof.bodyEnd * 0.6, frameTmp);
+  const girth = Math.PI * Math.sqrt((mid.w * mid.w + ((mid.rv + mid.rd) / 2) ** 2) * 2);
+  const fLen = clamp(girth * 0.07, prof.L * 0.025, prof.L * 0.3);
+  const rows = Math.round(prof.L / (fLen * 0.42));
+  const fe = new Float32Array(g.attributes.position.count * 4);
+  for (let i = 0; i <= nS; i++) for (let j = 0; j <= nT; j++) {
+    const v = i * (nT + 1) + j;
+    if (v >= loftCount) break;
+    const t = i / nS;
+    const ss = Math.min(1, t < 0.62 ? t * (prof.headStart / 0.62) : prof.headStart + (t - 0.62) / 0.38 * (1 - prof.headStart));
+    const { phi } = thetaToPhi((j / nT) * Math.PI * 2);
+    const bare = isBare(sp, ss, phi) || (sp.facialDisc && ss > 1 - (1 - prof.headStart) * 0.75 && phi < 0.6);
+    // the pattern thins out over the bill end of the face (tiny feathers there)
+    const w = bare ? 0 : 1 - smoothstep(0.93, 0.99, ss);
+    fe.set([ss, j / nT, w, rows], v * 4);
+  }
+  // an owl's facial disc: fine feathers radiating from the middle out to the ruff
+  if (discTo > discFrom) {
+    const na = lod === 'far' ? 16 : 40, nr = lod === 'far' ? 5 : 10;
+    for (let v = discFrom; v < discTo; v++) {
+      const i = Math.floor((v - discFrom) / (na + 1)), j = (v - discFrom) % (na + 1);
+      fe.set([1 - i / nr, j / na, smoothstep(0.05, 0.25, i / nr), 12], v * 4);
+    }
+  }
+  g.setAttribute('aFeath', new THREE.BufferAttribute(fe, 4));
   return g;
 }
 

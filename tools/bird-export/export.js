@@ -42,7 +42,8 @@ function bakeIridescence(geo, amount = 0.45) {
       col.setXYZ(i, r * (1 - k) + ir * s * k, g * (1 - k) + ig * s * k, b * (1 - k) + ib * s * k);
     }
   }
-  for (const a of ['aIri', 'aIri2', 'aLift']) geo.deleteAttribute(a);
+  // (aFeath drives the live body's feather pattern: a stock material can't draw it)
+  for (const a of ['aIri', 'aIri2', 'aLift', 'aFeath']) geo.deleteAttribute(a);
   return geo;
 }
 
@@ -153,6 +154,9 @@ async function build(id) {
     m.material = m.material.clone();
     m.material.onBeforeCompile = () => {};
     m.material.name = k === 'feathers' ? 'Feathers' : k === 'eyes' ? 'Eyes' : 'Skin and bill';
+    // matte: the live material damps feather specular in its shader patch; a stock one can't,
+    // so the GLB carries the roughness instead (no grey sheen over the plumage)
+    if (k !== 'eyes') m.material.roughness = 1;
     m.name = `${sp.name} ${k}`;
   }
   lod.feathers.material.alphaTest = 0.42;

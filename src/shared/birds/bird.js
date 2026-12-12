@@ -48,7 +48,7 @@ export function createBird(speciesIn, options = {}) {
   const featherMat = createPlumageMaterial({ map: atlas.texture, flash });
   const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
   bodyMat.name = 'Skin and bare parts';
-  applyPlumage(bodyMat, { flash, fluff: false, rim: 1.2, specular: 0.55, key: 'bird-body-v1' });
+  applyPlumage(bodyMat, { flash, fluff: false, rim: 1.2, specular: 0.55, scales: true, key: 'bird-body-v2' });
   const eyeMat = new THREE.MeshStandardMaterial({ map: irisTexture(sp.eye.colour), roughness: 0.08, metalness: 0, envMapIntensity: 1.6 });
   eyeMat.name = 'Eye';
 
@@ -66,7 +66,7 @@ export function createBird(speciesIn, options = {}) {
     root.add(m);
     return m;
   };
-  const densityK = { high: 1, low: 0.6 }[quality] ?? 1;
+  const densityK = { high: 1, low: 0.75 }[quality] ?? 1;
   for (const L of lods) {
     const key = `${sp.id}:${L}:${tile.tileW}:${densityK}`;
     let geos = lodCache.get(key);

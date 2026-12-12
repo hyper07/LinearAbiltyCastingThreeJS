@@ -306,7 +306,9 @@ export function createRig(species) {
   }
 
   // the folded wing leans out with the flank: from the shoulder down to where the body is widest
-  const foldRoll = 90 - Math.atan2(Math.max(0, profile.W - shoulderX), secLen * 0.8) / D - 2;
+  // (and 30° further out than that: lying flat on the widest flank, the wing stood edge-on
+  // from behind, a plank beside the body; leaning out it shows as a wing from every side)
+  const foldRoll = 90 - Math.atan2(Math.max(0, profile.W - shoulderX), secLen * 0.8) / D - 2 - 30;
   root.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(list);
   const index = Object.fromEntries(list.map((b, i) => [b.name, i]));

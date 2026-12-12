@@ -100,7 +100,9 @@ export function createPlumage(rig, { lod = 'hero', atlas = null, density = 1, ti
       _p.copy(o).addScaledVector(C, x * k * widthScale).addScaledVector(A, y * k).addScaledVector(N, z * k);
       const [uu, vv] = S.uvs[i];
       const along = clamp(y / t.spec.length, 0, 1);
-      geo.vert(_p, tintC, [lerp(u0, u1, uu), lerp(v0, v1, vv)], skin, iri ? [...iri.iri.slice(0, 3), iri.iri[3]] : null, iri ? [...iri.graze, rnd] : null, lift ? [lift.x, lift.y, lift.z, length * 0.55 * along] : null);
+      // skin may be a function of the way along the feather: a contour feather then bends
+      // with the body under it instead of riding its root bone stiffly through a bend
+      geo.vert(_p, tintC, [lerp(u0, u1, uu), lerp(v0, v1, vv)], typeof skin === 'function' ? skin(along) : skin, iri ? [...iri.iri.slice(0, 3), iri.iri[3]] : null, iri ? [...iri.graze, rnd] : null, lift ? [lift.x, lift.y, lift.z, length * 0.55 * along] : null);
     }
     const idx = gridIndices(S.along, S.across, base);
     for (let i = 0; i < idx.length; i += 3) {
@@ -114,7 +116,7 @@ export function createPlumage(rig, { lod = 'hero', atlas = null, density = 1, ti
     const prof = rig.profile;
     const L = prof.L;
     const lenK = (lod === 'hero' ? 0.07 : 0.15) / Math.sqrt(density);
-    const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), n = new THREE.Vector3(), tan = new THREE.Vector3();
+    const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), n = new THREE.Vector3(), tan = new THREE.Vector3(), pm = new THREE.Vector3(), nm = new THREE.Vector3();
     const perimeter = (s) => {
       let P = 0;
       loftPoint(prof, s, 0, p0);
@@ -154,10 +156,22 @@ export function createPlumage(rig, { lod = 'hero', atlas = null, density = 1, ti
         const sTip = Math.max(0, sF - (len * 0.85) / L);
         loftPoint(prof, sTip, th, p1);
         loftNormal(prof, sTip, th, tan);
-        const lookName = lookAt(sp, sF, phi, (rng() * 2 - 1) * 0.35);
+        // the colour is the one under its tip: that is the part of a feather that shows
+        const lookName = lookAt(sp, Math.max(0, sF - (len * 0.6) / L), phi, (rng() * 2 - 1) * 0.35);
         const loose = sp.plumage.looks[lookName]?.loose ?? 0.3;
-        p1.addScaledVector(tan, len * (0.05 + 0.05 * loose + 0.04 * rng()));
-        const o = p0.clone().addScaledVector(n, -len * 0.05);
+        const fLen = len * (0.8 + 0.4 * rng());
+        // a cupped card dips toward the skin at its edges: the whole feather rides that much
+        // above the body loft, or the loft (painted, opaque) swallows its sides
+        const ts = atlas.tiles[`look.${lookName}`]?.spec;
+        const dip = ts ? (ts.cup ?? 0) * fLen * (ts.width / ts.length) + fLen * 0.015 : fLen * 0.04;
+        p1.addScaledVector(tan, dip + len * (0.05 + 0.05 * loose + 0.04 * rng()));
+        const o = p0.clone().addScaledVector(n, dip);
+        // the body is round: a straight feather from root to tip is a chord that cuts into it.
+        // Measure how deep the chord sinks below the skin halfway and raise the tip to clear it.
+        loftPoint(prof, (sF + sTip) / 2, th, pm);
+        loftNormal(prof, (sF + sTip) / 2, th, nm);
+        const sink = pm.clone().addScaledVector(nm, dip).sub(o.clone().add(p1).multiplyScalar(0.5)).dot(nm);
+        if (sink > 0) p1.addScaledVector(nm, sink * 2);
         tan.copy(p1).sub(o);
         if (!Number.isFinite(tan.x) || tan.lengthSq() < 1e-12) tan.set(0, 0, -1);
         tan.normalize();
@@ -166,7 +180,8 @@ export function createPlumage(rig, { lod = 'hero', atlas = null, density = 1, ti
         const C = new THREE.Vector3().crossVectors(n, A).normalize();
         const N = new THREE.Vector3().crossVectors(A, C).normalize();
         o.addScaledVector(A, -len * 0.08);
-        place(o, A, C, N, len * (0.8 + 0.4 * rng()), `look.${lookName}`, 'contour', spineSkin(rig, sF), { lift: n, iri: irisOf(lookName), tint: 0.93 + 0.14 * rng() });
+        const sEnd = Math.max(0, sF - (fLen * 0.9) / L);
+        place(o, A, C, N, fLen, `look.${lookName}`, 'contour', (f) => spineSkin(rig, lerp(sF, sEnd, f)), { lift: n, iri: irisOf(lookName), tint: 0.93 + 0.14 * rng() });
         counts.contour++;
       }
       s += (len * (lod === 'hero' ? 0.3 : 0.38)) / L;

@@ -3,7 +3,7 @@
 // reads the WebGL renderer string (the 'auto' choice).
 export const BIRD_QUALITY = {
   high: { name: 'high', heroLod: 'hero', heroLods: ['hero'], flockLods: ['hero', 'mid', 'far'], tile: 'high', shadows: true, shadowMap: 2048, pixelRatio: 2, density: 1 },
-  low: { name: 'low', heroLod: 'mid', heroLods: ['mid'], flockLods: ['far'], tile: 'low', shadows: true, shadowMap: 1024, pixelRatio: 1, density: 0.6 },
+  low: { name: 'low', heroLod: 'hero', heroLods: ['hero'], flockLods: ['far'], tile: 'low', shadows: true, shadowMap: 1024, pixelRatio: 1, density: 0.75 },
 };
 
 const WEAK_GPU = /(swiftshader|llvmpipe|softpipe|mesa offscreen|intel\(r\) (hd|uhd) graphics [2-6]\d\d|intel hd|mali-[gt][0-7]\d|adreno \(tm\) [3-5]\d\d|powervr|apple gpu.*a(9|10|11))/i;

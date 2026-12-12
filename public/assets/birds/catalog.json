@@ -4,9 +4,9 @@
       "file": "hummingbird.glb",
       "species": "Purple-throated mountain-gem",
       "latin": "Lampornis calolaemus",
-      "bytes": 2302316,
-      "triangles": 26916,
-      "vertices": 21739,
+      "bytes": 2538124,
+      "triangles": 30132,
+      "vertices": 24955,
       "bones": 83,
       "lod": "hero",
       "perchRadius": 0.0028,
@@ -30,7 +30,7 @@
         {
           "name": "Hover",
           "seconds": 0.5,
-          "tracks": 11
+          "tracks": 9
         },
         {
           "name": "Land",
@@ -46,15 +46,15 @@
       "wingbeatHz": 42,
       "flight": "hover",
       "iridescent": "baked as a colour shift toward the head-on hue; for the live lobe use createBird() (applyPlumage)",
-      "featherVertices": 16938
+      "featherVertices": 20154
     },
     "robin": {
       "file": "robin.glb",
       "species": "European robin",
       "latin": "Erithacus rubecula",
-      "bytes": 2452868,
-      "triangles": 26312,
-      "vertices": 20713,
+      "bytes": 2627764,
+      "triangles": 28676,
+      "vertices": 23077,
       "bones": 95,
       "lod": "hero",
       "perchRadius": 0.0066,
@@ -94,15 +94,15 @@
       "wingbeatHz": 18,
       "flight": "bounding",
       "iridescent": null,
-      "featherVertices": 15722
+      "featherVertices": 18086
     },
     "sparrow": {
       "file": "sparrow.glb",
       "species": "House sparrow (male)",
       "latin": "Passer domesticus",
-      "bytes": 2531228,
-      "triangles": 27188,
-      "vertices": 21687,
+      "bytes": 2767424,
+      "triangles": 30380,
+      "vertices": 24879,
       "bones": 95,
       "lod": "hero",
       "perchRadius": 0.0066,
@@ -142,15 +142,15 @@
       "wingbeatHz": 15,
       "flight": "bounding",
       "iridescent": null,
-      "featherVertices": 16886
+      "featherVertices": 20078
     },
     "kingfisher": {
       "file": "kingfisher.glb",
       "species": "Common kingfisher",
       "latin": "Alcedo atthis",
-      "bytes": 2412272,
-      "triangles": 26700,
-      "vertices": 21143,
+      "bytes": 2598728,
+      "triangles": 29220,
+      "vertices": 23663,
       "bones": 97,
       "lod": "hero",
       "perchRadius": 0.005,
@@ -190,15 +190,15 @@
       "wingbeatHz": 19,
       "flight": "direct",
       "iridescent": "baked as a colour shift toward the head-on hue; for the live lobe use createBird() (applyPlumage)",
-      "featherVertices": 16342
+      "featherVertices": 18862
     },
     "bluejay": {
       "file": "bluejay.glb",
       "species": "Blue jay",
       "latin": "Cyanocitta cristata",
-      "bytes": 2535536,
-      "triangles": 28136,
-      "vertices": 22626,
+      "bytes": 2756636,
+      "triangles": 31124,
+      "vertices": 25614,
       "bones": 95,
       "lod": "hero",
       "perchRadius": 0.0099,
@@ -238,15 +238,15 @@
       "wingbeatHz": 8.5,
       "flight": "flapGlide",
       "iridescent": null,
-      "featherVertices": 17825
+      "featherVertices": 20813
     },
     "swallow": {
       "file": "swallow.glb",
       "species": "Barn swallow",
       "latin": "Hirundo rustica",
-      "bytes": 2282292,
-      "triangles": 27236,
-      "vertices": 21845,
+      "bytes": 2479428,
+      "triangles": 29900,
+      "vertices": 24509,
       "bones": 91,
       "lod": "hero",
       "perchRadius": 0.005,
@@ -286,15 +286,15 @@
       "wingbeatHz": 8.5,
       "flight": "flapGlide",
       "iridescent": "baked as a colour shift toward the head-on hue; for the live lobe use createBird() (applyPlumage)",
-      "featherVertices": 17044
+      "featherVertices": 19708
     },
     "macaw": {
       "file": "macaw.glb",
       "species": "Scarlet macaw",
       "latin": "Ara macao",
-      "bytes": 2428428,
-      "triangles": 27312,
-      "vertices": 21755,
+      "bytes": 2628220,
+      "triangles": 30012,
+      "vertices": 24455,
       "bones": 97,
       "lod": "hero",
       "perchRadius": 0.022,
@@ -329,15 +329,15 @@
       "wingbeatHz": 5,
       "flight": "direct",
       "iridescent": null,
-      "featherVertices": 16954
+      "featherVertices": 19654
     },
     "barnowl": {
       "file": "barnowl.glb",
       "species": "Barn owl",
       "latin": "Tyto alba",
-      "bytes": 2285612,
-      "triangles": 24292,
-      "vertices": 18274,
+      "bytes": 2395716,
+      "triangles": 25780,
+      "vertices": 19762,
       "bones": 101,
       "lod": "hero",
       "perchRadius": 0.0143,
@@ -377,15 +377,15 @@
       "wingbeatHz": 3.2,
       "flight": "buoyant",
       "iridescent": null,
-      "featherVertices": 13022
+      "featherVertices": 14510
     },
     "eagle": {
       "file": "eagle.glb",
       "species": "Bald eagle",
       "latin": "Haliaeetus leucocephalus",
-      "bytes": 2524896,
-      "triangles": 29812,
-      "vertices": 24031,
+      "bytes": 2757548,
+      "triangles": 32956,
+      "vertices": 27175,
       "bones": 105,
       "lod": "hero",
       "perchRadius": 0.0385,
@@ -425,7 +425,7 @@
       "wingbeatHz": 2.6,
       "flight": "soar",
       "iridescent": null,
-      "featherVertices": 19230
+      "featherVertices": 22374
     }
   },
   "textures": {
