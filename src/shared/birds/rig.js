@@ -20,6 +20,8 @@ import { primaryLengths, rectrixLengths } from './species.js';
 const D = Math.PI / 180;
 /** the eyelid shell is built rolled this far up and back (radians); a blink rolls it down */
 export const LID_OPEN = 1.75;
+/** how deep the eyeball's centre lies under the skin, in eye radii */
+export const EYE_DEPTH = 0.6;
 
 // ------------------------------------------------------------------ body profile
 
@@ -35,12 +37,16 @@ export function bodyProfile(species) {
   const dep = b.depth * L; // dorsal + ventral
   const head = b.head; // head diameter / L
   const H = (head * L) / 2; // head radius
+  // (a long-headed bird — a raptor — has a head longer than it is tall: headLength / L, default = head)
+  const HL = b.headLength ?? head;
+  const crownK = b.crown ?? 1; // < 1 flattens the crown
   const neck = b.neck;
-  const bodyEnd = clamp(1 - head * 0.85 - neck, 0.45, 0.85);
-  const headStart = 1 - head * 0.95;
+  const bodyEnd = clamp(1 - HL * 0.85 - neck, 0.45, 0.85);
+  const headStart = 1 - HL * 0.95;
   const rd0 = dep * 0.42, rv0 = dep * 0.58 * (b.belly ?? 1);
   // feathered birds hide the neck: it tapers smoothly from the chest to the head; only long necks narrow
-  const neckW = lerp(lerp(W * 0.8, H, 0.55), H * 0.82, smoothstep(0.06, 0.18, neck));
+  // (`neckFill` 0…1: a thick-necked bird — a raptor — carries the body's girth up to the head)
+  const neckW = lerp(lerp(lerp(W * 0.8, H, 0.55), H * 0.82, smoothstep(0.06, 0.18, neck)), lerp(W * 0.8, H * 1.05, 0.5), b.neckFill ?? 0);
   const neckS = (bodyEnd + headStart) / 2;
   const headRise = H * 0.35;
   const k = (s, w, rd, rv, y = 0) => ({ s, w, rd, rv, y });
@@ -53,9 +59,9 @@ export function bodyProfile(species) {
     k(bodyEnd, W * 0.8, rd0 * 0.82, rv0 * 0.72, headRise * 0.1),
     k(neckS, neckW, Math.max(neckW * 0.95, H * 0.7), Math.max(neckW * 1.05, H * 0.75), headRise * 0.55),
     k(headStart, H * 0.86, H * 0.86, H * 0.86, headRise * 0.9),
-    k(1 - head * 0.68, H * 0.98, H * 1.0, H * 0.95, headRise),
-    k(1 - head * 0.42, H * 0.97, H * 0.98, H * 0.9, headRise),
-    k(1 - head * 0.18, H * 0.78, H * 0.78, H * 0.7, headRise * 0.95),
+    k(1 - HL * 0.68, H * 0.98, H * 1.0 * crownK, H * 0.95, headRise),
+    k(1 - HL * 0.42, H * 0.97, H * 0.98 * crownK, H * 0.9, headRise),
+    k(1 - HL * 0.18, H * 0.78, H * 0.78 * crownK, H * 0.7, headRise * 0.95),
     k(1, Math.max(species.beak.width * 0.62, H * 0.32), Math.max(species.beak.depth * 0.6, H * 0.34), Math.max(species.beak.depth * 0.5, H * 0.28), headRise * 0.85),
   ];
   // the centre of mass sits about 45 % along the torso
@@ -191,16 +197,31 @@ export function createRig(species) {
     const n = loftNormal(profile, sEye, th, new THREE.Vector3());
     const r = species.eye.radius;
     const gaze = n.clone().lerp(new THREE.Vector3(side * 0.18, 0.05, 1), clamp(fwd, 0, 1) * 0.85).normalize();
-    // the eyeball sits half in the head; owls' are tubes set deep in the disc
-    const centre = surf.clone().addScaledVector(n, -r * (fwd > 0.8 ? 0.15 : 0.42));
-    if (fwd > 0.8) { centre.x = side * Math.max(Math.abs(centre.x), profile.H * 0.32); centre.z = Math.max(centre.z, surf.z); }
+    // the eyeball sits deep, only its front cap (~0.4 of its radius) out of the skin, so it is
+    // flush with the face feathers (the bare surround meets the skin there, body.js); owls'
+    // look straight ahead from the hollow of the facial disc
+    const centre = surf.clone().addScaledVector(n, -r * EYE_DEPTH);
+    if (fwd > 0.8) { centre.x = side * Math.max(Math.abs(centre.x), profile.H * 0.32); centre.z = surf.z; }
     const axis = new THREE.Vector3().crossVectors(gaze, new THREE.Vector3(0, 1, 0)).normalize();
-    const lid = make(`lid${S}`, head, centre);
+    eyes[S] = { centre, gaze, radius: r, axis, s: sEye, theta: th, surfaceZ: surf.z };
+  }
+  // an owl's facial disc: the dish is anchored to the face, the eyes set into its hollows so
+  // only their front shows (an eye in front of the dish bulged out of the side of the face)
+  let disc = null;
+  if (species.facialDisc) {
+    disc = discFrame(species, eyes);
+    for (const S of ['L', 'R']) {
+      const E = eyes[S];
+      E.centre.z = discDepthAt(disc, E.centre.x, E.centre.y) - E.radius * EYE_DEPTH;
+    }
+  }
+  for (const S of ['L', 'R']) {
+    const E = eyes[S];
+    const lid = make(`lid${S}`, head, E.centre);
     // (body.js sets the lid's axis and angles when it builds the shell)
-    lid.userData.axis = axis;
+    lid.userData.axis = E.axis;
     lid.userData.open = 0;
     lid.userData.closed = -LID_OPEN;
-    eyes[S] = { centre, gaze, radius: r, axis, s: sEye, theta: th };
   }
   // tail: the pygostyle at the top of the vent
   const f0 = fr(0.02);
@@ -312,8 +333,61 @@ export function createRig(species) {
   root.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(list);
   const index = Object.fromEntries(list.map((b, i) => [b.name, i]));
-  return { species, profile, stations: st, bones, list, index, skeleton, root, wings, legs, eyes, rectrices: rect, tail, halfSpan, billBase, nP, nS, nT, foldRoll };
+  return { species, profile, stations: st, bones, list, index, skeleton, root, wings, legs, eyes, disc, rectrices: rect, tail, halfSpan, billBase, nP, nS, nT, foldRoll };
 }
+
+// ------------------------------------------------------------------ an owl's facial disc
+
+/**
+ * The facial disc's frame: centre (between and a little below the eyes, a touch in front of
+ * the face), half width W and half height H (m). Shared by body.js (the dish), coat.js (its
+ * feathers) and the coat's "inside the disc" test.
+ */
+export function discFrame(species, eyes) {
+  const fd = species.facialDisc;
+  const L = eyes.L, R = eyes.R;
+  const c = new THREE.Vector3((L.centre.x + R.centre.x) / 2, (L.centre.y + R.centre.y) / 2 - fd.height * 0.08, (L.surfaceZ + R.surfaceZ) / 2 + L.radius * 0.25);
+  return { c, W: fd.width / 2, H: fd.height / 2, height: fd.height };
+}
+
+/** The heart outline's radius factor at angle a (notch over the bill, point at the chin). */
+export function discHeart(a) {
+  const sa = Math.sin(a), ca = Math.cos(a);
+  return 1 - 0.22 * Math.pow(Math.max(0, sa), 10) - 0.18 * Math.pow(Math.max(0, -sa), 2) * (1 - Math.abs(ca));
+}
+
+/**
+ * A point of the dish at (r 0 centre … 1 rim, a angle round the face): a hollow round each
+ * eye, a ridge down the middle to the bill, the ruff raised at the rim, wrapping round the
+ * head's sides.
+ */
+export function discPoint(disc, r, a, out = new THREE.Vector3()) {
+  const { c, W, H, height } = disc;
+  const sa = Math.sin(a), ca = Math.cos(a);
+  const R = discHeart(a);
+  const x = ca * W * R * r;
+  const y = sa * H * R * r * (sa < 0 ? 1.12 : 1);
+  const dish = -height * 0.13 * (1 - r * r);
+  const ridge = height * 0.11 * Math.exp(-Math.pow(x / (W * 0.16), 2)) * (1 - r * 0.6) * (sa < 0.3 ? 1 : 0.4);
+  const ruff = height * 0.08 * smoothstep(0.82, 1, r);
+  const wrap = -height * 0.32 * Math.pow(Math.abs(ca) * r, 2.4);
+  return out.set(c.x + x, c.y + y, c.z + dish + ridge + ruff + wrap);
+}
+
+/** (r, a) of a face point (x, y) in the disc's frame. */
+export function discPolar(disc, x, y) {
+  const xx = (x - disc.c.x) / disc.W;
+  const yy = (y - disc.c.y) / (disc.H * (y < disc.c.y ? 1.12 : 1));
+  const a = Math.atan2(yy, xx);
+  return { r: Math.hypot(xx, yy) / discHeart(a), a };
+}
+
+/** z of the dish's surface in front of (x, y). */
+export function discDepthAt(disc, x, y) {
+  const { r, a } = discPolar(disc, x, y);
+  return discPoint(disc, Math.min(r, 1), a, _discP).z;
+}
+const _discP = new THREE.Vector3();
 
 // ------------------------------------------------------------------ the pose
 
@@ -482,12 +556,17 @@ export function applyPose(rig, pose) {
   B.tail.quaternion.multiply(qAxis(Y, P.tail.yaw, _q));
   const sp = rig.species.tail.shape;
   const maxFan = sp === 'graduated' || sp === 'streamers' ? 6 : sp === 'forked' ? 8 : 9;
-  const restFan = 0.8;
+  // closed, the rectrices still fan a little and lie like a shallow roof: each outer one a
+  // touch further out and rolled down under its neighbour, so the stack reads as feathers
+  // (stepped tips, overlapping edges) from above and below, not as one board
+  const restFan = 1.5;
+  const fanK = clamp(P.tail.fan, 0, 1);
   for (const b of rig.rectrices) {
     const R = b.userData.rectrix;
     const n = rig.rectrices.length / 2;
-    const ang = R.side * ((R.index + 0.5) / n) * n * lerp(restFan, maxFan, clamp(P.tail.fan, 0, 1)) * D;
+    const ang = R.side * ((R.index + 0.5) / n) * n * lerp(restFan, maxFan, fanK) * D;
     qAxis(Y, -ang, b.quaternion);
+    b.quaternion.multiply(qAxis(Z, -R.side * (R.index / n) * 16 * D * (1 - 0.7 * fanK), _q));
     b.quaternion.multiply(qAxis(X, -P.tail.lift * (R.index / n) * 0.2, _q));
   }
   wingBones(rig, 'L', P.wingL);

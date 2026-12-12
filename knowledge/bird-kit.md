@@ -835,9 +835,39 @@ geometry comes back in metres; `uUnit` carries the scale to the shader's built-i
   the feather's **tip** (a marking's edge lies where the region puts it); bare faces
   (`isBare`) and an owl's disc (`inDisc`, the dish's heart outline) carry none.
 - *Gorget* (`addGorget`): the lab's arcs, scale size from the throat's girth.
-- *Owl disc* (`addFacialDisc`): 11 rings of soft feathers on body.js's dish, radiating from the
-  nearer eye (down the ridge over the bill), longer outward; the rim ruff (`rim` look) shorter
-  and laid forward round the face.
+- *Owl disc* (`addFacialDisc`, rebuilt for close-ups): no smooth surface shows. The dish (rig.js
+  `discFrame` / `discPoint` / `discPolar` / `discHeart`, shared by body.js and the coat) is drawn a
+  shadowed grey-white, and the loft's face is pressed back behind it (it poked through the dish).
+  On it: **disc feathers** — ~2,600 fine, narrow (width .2–.32 × length), very loose (.9: the barbs
+  stand apart, hair-like) feathers in rings round each eye, each half belonging to its own eye,
+  short by the eye and longer toward the rim, a rusty shadow in front of each eye's inner corner;
+  a **ridge** of buff-white feathers down the middle from between the eyes, lying down over the
+  bill's base so only its pale hooked tip shows; a **ruff** of four staggered rows of short, stiff
+  (loose .22) feathers, buff with a dark tip band (the `rim` look's `tipBand` tile), lying out over
+  the rim and curled forward. The eyes sit `EYE_DEPTH` radii behind the dish in its hollows
+  (rig.js), so only a dark cap shows.
+- *Tousle per species and region* (`tousleAt`, `TOUSLE_SLEEK`): the lab's unruly crown, strays,
+  clumps and per-feather jitter were tuned for its hummingbird; every species now starts sleek
+  (`crown 0, head 0, stray .15, jitter .45, clump .35, scapular .35`) and names in
+  `plumage.tousle` where it is ruffled (`regions: [{ band | blob, …keys }]`, later wins). The
+  hummingbird takes the lab's own (all 1); the robin, sparrow and owl fluff their underparts; the
+  kingfisher, swallow and eagle lie tight (jitter .25–.3, scapular 0–.15). `jitter` scales the
+  tilt, yaw, roll and size noise; `stray` the lab's 3.5 % strays; `scapular` the scapulars' lift.
+- *Borders lie flat*: a feather whose root and tip lie in different tracts, or whose neighbours
+  across it do, lies at its look's tilt, with a third of the jitter, no strays, and its root
+  coloured like its tip (dark down between pale tips made a toothed edge). A feather's look is
+  taken where its tip really lies (0.92 of its length, was 0.6: hood feathers carried their
+  white over the brown). A feather never rises more than its tilt + 9° off the skin at its root
+  (where the body swells under the tip — the neck into the breast — the aim stood them up in a
+  ruff), and it widens with the girth it lies on (`spreadK`, ≤ 1.7), so a row running from a
+  neck onto a breast leaves no dark gaps between its tips.
+- *The eyes stay clear*: roots come within .92 eye radii of the centre (the eye sits deep), and a
+  feather whose shaft would cross the eye stops at its rim (`clipShaft`: first approach within
+  `.98 R + .12 w`; a stub under .2 of its length is dropped). Fuzz fades 1.0–1.6 R from the eye.
+- *Underparts and vent*: belly and lower flanks are softer than their tract (loose → ≥ .82 by
+  60 %), the vent downy (loose .9, fuzz .9): frayed tips and a furry outline.
+- *A brow* (`eye.brow`, the eagle): feathers over and a little in front of the eye are raised
+  `brow × .55 R` and tilted 10° more, a ridge that shades it.
 - *Resting wing* (`addRestWing`, §10 note 8): on a strip of the body loft (`restWingDef`: from
   lab s ≈ 5.1 / 93° to 0.6 / 147°, half-widths [.05, .105, .04] × `wide` = secondaries ÷
   girth, clamped .85–1.45), skinned to the spine. Seven covert rows (lesser ×3 — a species
@@ -907,15 +937,41 @@ for the outer two pairs. **Crest**: `crest.count` cards on the crest bone, fanne
 lower on the jaw; shapes `needle`, `thin`, `cone`, `dagger`, `gape`, `hook` (eagle: upper tip
 curls `hook·depth·.75` below, lower 74 % long, cere colour on the base 22 %), `parrot` (lower 62 %
 long, black edges), `owl`; horn paler toward the tip ×0.85→1.12; a dark tomium strip closes each
-mandible); eyelid shells (hemispheres at 1.07 × the eye, rolled 1.75 rad up and back; a blink rolls
-them down); eye rings (robin); legs (tibiotarsus feathered or belly-coloured, tarsus `r =
+mandible); the eye surround and upper lid (below); legs (tibiotarsus feathered or belly-coloured, tarsus `r =
 0.0045·mass^0.42` — robin 0.8 mm, eagle 8.5 mm — owls' feathered stockings, eagles' trousers to
 45 %), toes on their own bones (anisodactyl −24/0/24/180°, zygodactyl ±18/±160°, owl
 −12/22/180/−80°), claws (raptors: long, curled, black); the wing's leading edge (a tapered tube on
 humerus/ulna/manus); the barn owl's facial disc (a heart-shaped dish: notch over the bill, point at
 the chin, a dish round each eye, a ridge down the middle, a raised buff ruff at the rim, wrapping
-round the head's sides). Eyes: separate glossy material (roughness .08, env 1.6) with a canvas iris
-(fibres, dark limbal ring, pupil 42 %).
+round the head's sides; drawn in shadow under its feathers). Eyes: below.
+
+**Eyes (close-up)**, after Feather Lab's (`body.js createEyeMaterial`, `buildEyeGeometry`,
+`buildEyeSurround`, `eyeSpec`): the eyeball sits `EYE_DEPTH` (.6) radii under the skin, so only a
+cap shows, flush with the face feathers. A sphere with a 2.8 % cornea bulge; uv is a polar map
+round the gaze. The material is a wet bead: `MeshPhysicalMaterial` (rough .35 near-black base,
+clearcoat 1 at .03, env .45), the iris and pupil drawn from uv in the shader (pupil black, the
+iris the species' colour with radial fibres, a paler collarette and a dark limbus; pale-eyed
+species — eagle, macaw — show a pale ring round a small pupil: `eye.pupil`, `eye.iris` in
+radians), **one sharp catch-light** (a small window mirrored by the cornea, `uCatchDir` in view
+space, up-left of the camera, so every close-up has it), glints capped as the lab's. The canvas
+iris stays as the map for the GLB. Round the eye, the lab's **lemon-shaped surround**: the
+opening `eye.opening` ([43°, 29°] front-back × up-down, owls [40, 36], eagle [40, 24]) in a
+shell of bare skin at 1.05 R whose thin lip is the only part that shows — the species' ring
+colour if it has one (`eye.ring`, `ringWidth`: the robin's faint buff at .15), else dark slate
+(`eye.lid`) — darkening outside the lip to the shadowed feather bases and sinking to the skin,
+so the face feathers overlap it; no flat ring. The upper lid is a cap under the lip whose edge
+sits 2° inside the opening (a hair-thin lid line); a blink rolls it down over the eye.
+
+**Bare-part shading** (`iridescence.js BARE_GLSL`, the body material with `bare: true`, per-vertex
+`aBare` = kind, a, b, c from body.js): bills — a gloss gradient (roughness .55 at the base → .22 at
+the tip, specular up), a dark gape line along the cutting edge, faint horn striations; tarsi — rows
+of transverse scutes down the front, small round scales behind; toes — scutes across the top;
+claws — glossy dark horn; the eye skin a soft sheen. Every pattern fades to its average before its
+cells are a couple of pixels. The loft is closed at the vent and round the bill base (a shallow
+shadowed cone: an open end showed as a black hole beside big bills), and the skin under the coat
+takes the colour of the feathers rooted a little nearer the head (what lies over a gap). The body
+material is double-sided, as the lab's skin: through the throat hole the inside of the neck shows
+plumage colour, not black.
 
 **Plumage material** (`iridescence.js applyPlumage`): MeshStandard + per-vertex `aIri`
 (head-on rgb, strength), `aIri2` (grazing rgb, per-feather random): lobe `pow(N·V, uPower = 7)`,
@@ -941,6 +997,13 @@ crest, lidL/R`; `hips – tail – rect{L,R}0…n`; `hips – leg – ankle – 
 - Head: `pose.head` yaw/pitch/roll shared 22/30/48 % over neck1/neck2/head (birds turn the head, not the neck), `pose.neck.pitch` 30/30/40 %. **`headAngles(dir, up)`** gives the exact angles for a bill direction and an up seen from the body — head stabilisation.
 - Legs: `mode` `'ik'` (two-bone, the intertarsal joint bending back, feet at `pose.legs.footL/R` root-local, toes level on `pose.legs.up`), `'tuck'`, `'hang'`; `grip` curls every toe down round the perch (−0.12 → 1.45 rad), `spread` fans them for a landing.
 - Tail: `pitch` (+ up), `yaw`, `fan` (0 → max 6–9° per rectrix by shape), `lift`.
+  Closed (fan 0) the rectrices still fan 1.5° per step and each outer one rolls down under its
+  neighbour (up to 16°, less as the tail fans): a shallow roof of stepped feathers from above and
+  below, not one board.
+- Head and neck shape: `body.headLength` (/ L, default `head`) makes a long head (a raptor's is
+  longer than tall), `body.crown` (< 1) flattens the crown, `body.neckFill` (0…1) carries the
+  body's girth up the neck (thick-necked birds). Eyes: centre `EYE_DEPTH` radii under the loft;
+  owls' set into the facial disc's hollows (`rig.disc`, `discDepthAt`).
 
 ## 14. Kit: species — `species.js`
 
@@ -1019,6 +1082,12 @@ rate, head level) — no per-bird controller — and switches LOD by distance.
 | mid | a quarter, bigger cards | 4 × 2 | 34 × 24 | ≈ 6 k |
 | far | none (painted loft) | flat quads | 18 × 12 | ≈ 2 k |
 
+Close-up pass (2026-12): GPU-synced frame times in the Aviary at 1280 × 720 (headless Chromium,
+Metal, M-series; a 1-pixel read after every frame): one hero robin 2.2 ms high (Lab look, the
+lab's post) / 2.1 ms low, meadow light 2.2 ms; eagle 2.1 / 2.1 ms; the 31-bird flock 1.9 ms high,
+1.7 ms low. The barn owl's coat is ~3,400 contour + ~2,600 disc feathers; coats build in
+0.15–0.3 s (node).
+
 Coat cost (M-series, 1280 × 720, scene render timed with a sync): a perched robin's coat + fuzz
 ≈ 1.9 ms of GPU; a coat builds in ≈ 0.35–0.5 s per species (cached per species × quality),
 so a mixed flock that can come near the camera builds six (page ready ≈ 3.4 s high, 0.8 s
@@ -1047,6 +1116,20 @@ attributes. Check them in `tools/bird-export/view.html?ids=robin,eagle&clip=Fly`
 GLTFLoader) and `tools/bird-export/demo.html?species=…&pose=live|fly|spread` (the live kit).
 
 ## 18. The Aviary — `/aviary.html`, `src/shared/aviary/`
+
+**Lab look** (default on the branch; `?look=lab|meadow`, key K, the Light button, saved;
+`labLook.js`): Feather Lab's own light, backdrop and lens, imported from `src/shared/feather`
+(not copied): the misty out-of-focus forest sphere with bokeh discs (`env/backdrop.ts`) and the
+same sphere, brighter from above, baked into the environment (intensity 1.6); hemisphere fill
+(0xeef2e6 / 0x3a3826, .6), a warm key (0xfff4e6, 2.2) from high front-left with soft shadows
+fitted round the bird, a cool rim (0xf2fae8, 1.4) from behind — the lab's directions, scaled to the
+bird's size; and the lab's post (`post.ts`): 4× MSAA HalfFloat target, the depth-of-field gather
+focused on the head (aperture 85; `?nopost` shuts the lens only), Neutral tone mapping, the lab's
+grade (exposure 1.15, contrast .87, saturation .97, cool white, plum lift, vignette .22, grain).
+The leafy side twigs hide (the lab's twig is bare). Low quality keeps the light and backdrop and
+draws straight to the antialiased canvas. Flights (the tracking shot) and the flock are filmed
+over the meadow; the look switches back as the camera returns to the tripod. `aviary.setLook()`,
+`aviary.lab`.
 
 Rendering: high quality draws the scene into a 4× MSAA HalfFloat `WebGLRenderTarget`
 (`EffectComposer`: RenderPass → BokehPass on the branch scene → OutputPass; the canvas without
@@ -1101,11 +1184,22 @@ exposes state, fps, the bird, its controller, the flocks and every action.
    flock) and `/feather-lab.html?still` before/after (mean pixel difference 2.2/255 against 3.1
    between two "before" frames of the live bird).
 
-Known issues: the coat's averaged fuzz and barbs show a fine alpha-to-coverage dither on pale
-coats at small sizes (Apple GPUs dither coverage; the lab hides it in darker plumage and its
-grain); the owl's disc reads best from the front and its ruff is a bowl in profile; folded
-wingtips of short-winged birds lie a little out at the sides from behind; the coat builds in
-≈ 0.4 s per species; atlas LODs: contour cards still show faint row structure on big flat tracts;
-the barn owl's folded primaries reach a little low; the blur fan is a flat
-envelope (no per-phase density); flocks don't avoid trees; the GLB's iridescence is a baked tint;
-the barn owl's face is a separate dish and reads best from the front.
+7. Close-up pass (2026-12): per species the lab's framing (front, profile, back, three-quarter
+   at fov 30, ~2.3 body lengths, Lab look) beside `lab-poses.png`; the 8-view close-up (front,
+   side, back, other side, above, below, two head zooms) high and low; a head zoom with the
+   feathers / body hidden in turn (the eye must sit in the feathers, nothing smooth on an owl's
+   face); flight strips (flush, hover, land, hop, ruffle, flock); a mid-distance back view at
+   3 / 6 / 10 lengths for coverage crawl (fractional alpha is dithered by alpha-to-coverage: the
+   fuzz's average now fades out past its LOD and far feathers get a crisp antialiased outline);
+   Feather Lab before/after (mean |difference| 1.96 / 2.01 against 3.15 between two "before"
+   frames of the live bird).
+
+Known issues: an eagle's hood still ends in a slightly ragged white fringe where the neck runs
+into the much wider breast; the macaw's bill reads a little tusk-like (thin for its depth); the
+owl's disc is a flat mask in profile (a lip of ruff at its edge) and its ruff reads as rings
+close up; the folded primaries of short-winged birds still show a little from below; frames
+that cut back to the Lab look after a flight are soft until the lens refocuses; pale coats at
+small sizes keep a faint alpha-to-coverage dither (Apple GPUs dither coverage); coats build in
+≈ 0.15–0.3 s per species; atlas LODs: contour cards still show faint row structure on big flat
+tracts; the blur fan is a flat envelope (no per-phase density); flocks don't avoid trees; the
+GLB's iridescence is a baked tint and its eyes a stock glossy material over the painted iris.

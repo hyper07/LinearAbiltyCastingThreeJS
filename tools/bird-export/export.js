@@ -152,7 +152,11 @@ async function build(id) {
   const lod = bird.meshes[LOD];
   for (const [k, m] of Object.entries(lod)) {
     m.geometry = bakeIridescence(m.geometry.clone(), k === 'feathers' ? 0.5 : 0.35);
-    m.material = m.material.clone();
+    // (the live eye is a clearcoat bead with a shader iris and catch-light; the GLB keeps a stock
+    // glossy material over its painted iris. The bare-part shading tags are live-only too)
+    if (k === 'eyes') m.material = new THREE.MeshStandardMaterial({ map: m.material.map, roughness: 0.12, metalness: 0 });
+    else m.material = m.material.clone();
+    if (m.geometry.getAttribute('aBare')) m.geometry.deleteAttribute('aBare');
     m.material.onBeforeCompile = () => {};
     m.material.name = k === 'feathers' ? 'Feathers' : k === 'eyes' ? 'Eyes' : 'Skin and bill';
     // matte: the live material damps feather specular in its shader patch; a stock one can't,

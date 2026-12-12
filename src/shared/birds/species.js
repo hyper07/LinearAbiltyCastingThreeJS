@@ -62,7 +62,8 @@ export const SPECIES = {
       density: 1,
       // the hero coat (coat.js): a ragged crown that stands up and back, half its scales dark
       // feathers; the lab's flank/underside shading and bronze-gold wash
-      tousle: { crown: 1, crownMix: 'face', head: 1 },
+      // (the lab's own numbers: this is the one species they were tuned for)
+      tousle: { crown: 1, crownMix: 'face', head: 1, stray: 1, jitter: 1, clump: 1, scapular: 1 },
       shading: { flank: 0.6, under: 0.6, patch: 0.3, gold: 0x5a5a2c, goldAmount: 0.22 },
       looks: {
         // (`lab`: the hero coat takes Feather Lab's own look for this tract, the atlas keeps the kit's)
@@ -103,19 +104,22 @@ export const SPECIES = {
     size: { length: 0.14, span: 0.22, mass: 0.018, area: 0.0085 },
     body: { length: 0.082, width: 0.36, depth: 0.64, neck: 0.06, head: 0.31, perchPitch: 40, belly: 1.15 },
     beak: { shape: 'thin', length: 0.0115, depth: 0.0036, width: 0.0038, curve: 0.04, colour: 0x24201c },
-    eye: { colour: 0x150d08, radius: 0.0034, ring: 0xc8b48c, forward: 0.15 },
+    // (a robin's eye ring is faint buff and very thin: only the lip of the bare surround)
+    eye: { colour: 0x1a0f09, radius: 0.0034, ring: 0xa08c6c, ringWidth: 0.15, forward: 0.15 },
     legs: { length: 0.026, colour: 0x8f6f60, feet: 'perching', toe: 0.012 },
     wing: { planform: 'elliptical', primaries: 10, secondaries: 9, tertials: 3 },
     tail: { shape: 'notched', length: 0.06, rectrices: 12, width: 0.2 },
     plumage: {
       density: 1,
+      // a round, soft little bird: the breast and belly a touch fluffed, the back and head smooth
+      tousle: { jitter: 0.5, stray: 0.2, clump: 0.4, scapular: 0.4, regions: [{ band: [0, 0.7, 0, 0.5], jitter: 0.7, stray: 0.3 }] },
       looks: {
         back: look(0x6f6142, 0x85744f),
-        breast: look(0xd9662a, 0xec7c34, { loose: 0.5 }),
-        border: look(0x8f9a9e, 0xa9b2b4),
-        belly: look(0xe6e0d4, 0xf3efe6, { loose: 0.7 }),
-        flank: look(0xb9a588, 0xcab79a, { loose: 0.6 }),
-        undertail: look(0xe8e0d0, 0xf4eee4, { loose: 0.7 }),
+        breast: look(0xc85e2a, 0xe07434, { loose: 0.62 }),
+        border: look(0x8a959a, 0xa3acaf, { loose: 0.45 }),
+        belly: look(0xe0dace, 0xefebe2, { loose: 0.85 }),
+        flank: look(0xb09c80, 0xc2af92, { loose: 0.78 }),
+        undertail: look(0xe2dacb, 0xf0eadf, { loose: 0.88 }),
       },
       regions: [
         { look: 'belly', band: [0, 0.58, 0, 0.42], soft: 0.05 },
@@ -149,16 +153,17 @@ export const SPECIES = {
     tail: { shape: 'notched', length: 0.058, rectrices: 12, width: 0.2 },
     plumage: {
       density: 1,
+      tousle: { jitter: 0.45, stray: 0.2, clump: 0.4, scapular: 0.5, regions: [{ band: [0, 0.65, 0, 0.5], jitter: 0.6 }] },
       looks: {
         back: look(0x9a6a3a, 0xa87444, { pattern: [{ kind: 'streak', colour: 0x2a1c12, width: 0.42, amount: 0.85 }, { kind: 'edging', colour: 0xc8a272, width: 0.16, amount: 0.7 }] }),
         mantle: look(0x8a6038, 0x9a6e44, { pattern: [{ kind: 'streak', colour: 0x2a1c12, width: 0.3, amount: 0.7 }] }),
         rump: look(0x8a8070, 0x9a9080),
         crown: look(0x7d7d7a, 0x8f8f8b),
         nape: look(0x8c4a20, 0x9d5628),
-        cheek: look(0xc9c7be, 0xdedcd4, { loose: 0.5 }),
+        cheek: look(0xc9c7be, 0xdedcd4, { loose: 0.55 }),
         bib: look(0x17130f, 0x241e18, { pattern: [{ kind: 'edging', colour: 0x6a6660, width: 0.12, tipOnly: true, amount: 0.5 }] }),
-        belly: look(0xa4a49c, 0xbcbcb4, { loose: 0.6 }),
-        undertail: look(0xbdb9ae, 0xd4d0c6, { loose: 0.7 }),
+        belly: look(0xa4a49c, 0xbcbcb4, { loose: 0.78 }),
+        undertail: look(0xbdb9ae, 0xd4d0c6, { loose: 0.86 }),
       },
       regions: [
         { look: 'belly', band: [0, 0.8, 0, 0.5], soft: 0.05 },
@@ -194,13 +199,16 @@ export const SPECIES = {
     tail: { shape: 'rounded', length: 0.032, rectrices: 12, width: 0.24 },
     plumage: {
       density: 1,
+      // a sleek diver: every tract lies tight, the back stripe and scapulars flush
+      tousle: { jitter: 0.25, stray: 0.03, clump: 0.15, scapular: 0 },
       looks: {
         crown: look(0x1a5a74, 0x1f6c86, { pattern: [{ kind: 'tipBand', colour: 0x5ac8e8, width: 0.16 }], iridescence: { colour: 0x2a9ad0, graze: 0x2a5aa0, strength: 0.8 } }),
-        stripe: look(0x2ab0d8, 0x40d0f0, { iridescence: { colour: 0x40e0ff, graze: 0x2a6ae0, strength: 2.2 } }),
+        // (the electric blue is structural: a dark pigment, the colour comes from the flash)
+        stripe: look(0x135e78, 0x1d86a6, { iridescence: { colour: 0x40e0ff, graze: 0x2a6ae0, strength: 2.6 } }),
         mantle: look(0x1a5a70, 0x1e6a80, { iridescence: { colour: 0x2a9ac0, graze: 0x2a4a9a, strength: 0.8 } }),
-        orange: look(0xd0642a, 0xe2783a, { loose: 0.5 }),
+        orange: look(0xc25a26, 0xd86e34, { loose: 0.66 }),
         cheek: look(0xd86c2e, 0xe8803e),
-        white: look(0xf0ece2, 0xfaf8f2, { loose: 0.5 }),
+        white: look(0xf0ece2, 0xfaf8f2, { loose: 0.6 }),
         moustache: look(0x1a5a74, 0x2a7090, { iridescence: { colour: 0x2a9ad0, graze: 0x2a5aa0, strength: 0.8 } }),
       },
       regions: [
@@ -236,11 +244,12 @@ export const SPECIES = {
     crest: { length: 0.03, count: 9, look: 'crest' },
     plumage: {
       density: 1,
+      tousle: { jitter: 0.4, stray: 0.12, clump: 0.3, scapular: 0.3 },
       looks: {
         crest: look(0x4e6fb6, 0x6286c8),
-        back: look(0x5a77a8, 0x6a86b8),
-        white: look(0xe6e8ec, 0xf4f5f7, { loose: 0.6 }),
-        grey: look(0xc4c8d0, 0xd8dbe0, { loose: 0.6 }),
+        back: look(0x4a6696, 0x5a78aa, { iridescence: { colour: 0x6a9ae8, graze: 0x3a4ab0, strength: 0.6 } }),
+        white: look(0xe6e8ec, 0xf4f5f7, { loose: 0.78 }),
+        grey: look(0xc4c8d0, 0xd8dbe0, { loose: 0.75 }),
         black: look(0x131416, 0x1c1d20),
         face: look(0xeceef0, 0xf8f8fa),
       },
@@ -276,11 +285,12 @@ export const SPECIES = {
     tail: { shape: 'forked', length: 0.095, rectrices: 12, width: 0.16 },
     plumage: {
       density: 1,
+      tousle: { jitter: 0.25, stray: 0.03, clump: 0.15, scapular: 0 },
       looks: {
         steel: look(0x101a3a, 0x16224a, { iridescence: { colour: 0x2a48b8, graze: 0x5a2aa0, strength: 0.8 } }),
         rust: look(0x9a3a24, 0xb04a2c),
         band: look(0x121c40, 0x18244e, { iridescence: { colour: 0x2a48b8, graze: 0x5a2aa0, strength: 0.6 } }),
-        cream: look(0xe6d8c2, 0xf2e8d8, { loose: 0.6 }),
+        cream: look(0xe6d8c2, 0xf2e8d8, { loose: 0.78 }),
       },
       regions: [
         { look: 'cream', band: [0, 1, 0, 0.5], soft: 0.03 },
@@ -305,13 +315,14 @@ export const SPECIES = {
     size: { length: 0.84, span: 1.0, mass: 1.0, area: 0.2 },
     body: { length: 0.28, width: 0.3, depth: 0.5, neck: 0.1, head: 0.3, perchPitch: 58, belly: 1.02 },
     beak: { shape: 'parrot', length: 0.06, depth: 0.055, width: 0.03, curve: 0.7, hook: 1, colour: 0xe6dccb, lower: 0x1a1614, edge: 0x1a1614 },
-    eye: { colour: 0xe8dc9a, radius: 0.0075, ring: null, forward: 0.15 },
+    eye: { colour: 0xe8dc9a, radius: 0.0075, ring: null, forward: 0.15, pupil: 0.28, lid: 0x8a8480 },
     face: { colour: 0xf2ece6, at: [0.92, 0.48], r: [0.085, 0.2] },
     legs: { length: 0.035, colour: 0x5a585c, feet: 'zygodactyl', toe: 0.04 },
     wing: { planform: 'pointed', primaries: 10, secondaries: 10, tertials: 3 },
     tail: { shape: 'graduated', length: 0.48, rectrices: 12, width: 0.12 },
     plumage: {
       density: 1,
+      tousle: { jitter: 0.3, stray: 0.05, clump: 0.2, scapular: 0.2 },
       looks: {
         scarlet: look(0xc41416, 0xd82020),
         rump: look(0x3a7ad0, 0x4a8ae0),
@@ -339,20 +350,25 @@ export const SPECIES = {
     size: { length: 0.34, span: 0.9, mass: 0.35, area: 0.15 },
     body: { length: 0.2, width: 0.42, depth: 0.62, neck: 0.04, head: 0.44, perchPitch: 72, belly: 1.0 },
     beak: { shape: 'owl', length: 0.016, depth: 0.012, width: 0.008, curve: 0.5, hook: 0.6, colour: 0xe4d2c2 },
-    eye: { colour: 0x080604, radius: 0.0085, ring: null, forward: 1 },
+    eye: { colour: 0x0c0805, radius: 0.0085, ring: null, forward: 1, pupil: 0.55, lid: 0x5a4438 },
     facialDisc: { colour: 0xf6f2ec, rim: 0xc4935a, width: 0.084, height: 0.092 },
     legs: { length: 0.065, colour: 0x8a7c72, feet: 'raptor', toe: 0.026, feathered: 0xf2eee8 },
     wing: { planform: 'owl', primaries: 10, secondaries: 12, tertials: 3 },
     tail: { shape: 'square', length: 0.12, rectrices: 12, width: 0.24 },
     plumage: {
       density: 1,
+      // soft and dense: the white underparts loose and fluffy, the back smooth, the head sleek
+      tousle: { jitter: 0.4, stray: 0.1, clump: 0.3, scapular: 0.2, regions: [{ band: [0, 0.72, 0, 0.5], jitter: 0.65, stray: 0.2 }] },
       looks: {
         gold: look(0xd4a35c, 0xc79a5a, { loose: 0.5, pattern: [{ kind: 'gradient', from: 0xd4a35c, to: 0xa8a4a0, start: 0.45, end: 0.9 }, { kind: 'spots', colour: 0xfaf8f4, ring: 0x1a1612, count: 1, size: 0.07, start: 0.82, end: 0.82, centre: true }] }),
         mantle: look(0xd8aa64, 0xcfa060, { loose: 0.5, pattern: [{ kind: 'gradient', from: 0xd8aa64, to: 0xb0aaa2, start: 0.5, end: 0.92 }] }),
-        white: look(0xf2eee8, 0xfaf8f4, { loose: 0.7 }),
-        buffWhite: look(0xf0e2cc, 0xf6eee0, { loose: 0.7, pattern: [{ kind: 'spots', colour: 0x5a4030, count: 1, size: 0.05, start: 0.8, end: 0.8, centre: true }] }),
-        disc: look(0xf6f2ec, 0xfcfaf6, { loose: 0.85 }),
-        rim: look(0xc8955a, 0xb8854c, { loose: 0.6 }),
+        white: look(0xf2eee8, 0xfaf8f4, { loose: 0.84 }),
+        buffWhite: look(0xf0e2cc, 0xf6eee0, { loose: 0.8, pattern: [{ kind: 'spots', colour: 0x5a4030, count: 1, size: 0.05, start: 0.8, end: 0.8, centre: true }] }),
+        disc: look(0xf6f2ec, 0xfcfaf6, { loose: 0.9, lab: { base: 0xc8c2b8 } }),
+        // the ridge down to the bill: a touch buff
+        ridge: look(0xece0cc, 0xf4ecde, { loose: 0.75 }),
+        // the ruff: short stiff buff feathers with dark tips
+        rim: look(0xc8955a, 0xcc9a60, { loose: 0.22, pattern: [{ kind: 'tipBand', colour: 0x3a2616, width: 0.24 }] }),
       },
       regions: [
         { look: 'white', band: [0, 1, 0, 0.52], soft: 0.04 },
@@ -377,21 +393,25 @@ export const SPECIES = {
     latin: 'Haliaeetus leucocephalus',
     note: 'Dark chocolate body and wings, white head and tail, massive hooked yellow bill, pale eye under a heavy brow, yellow feet with black talons, long broad wings with spread fingers. Soars on flat wings, slow deep beats.',
     size: { length: 0.85, span: 2.0, mass: 4.5, area: 0.6 },
-    body: { length: 0.46, width: 0.33, depth: 0.55, neck: 0.12, head: 0.2, perchPitch: 55, belly: 1.0 },
+    // (a raptor's head is longer than it is tall, with a flat crown)
+    body: { length: 0.46, width: 0.31, depth: 0.52, neck: 0.12, neckFill: 0.7, head: 0.18, headLength: 0.25, crown: 0.86, perchPitch: 52, belly: 1.0 },
     beak: { shape: 'hook', length: 0.065, depth: 0.04, width: 0.022, curve: 0.55, hook: 1, colour: 0xf2b71e, cere: 0xf0c040 },
-    eye: { colour: 0xeedc8a, radius: 0.0095, ring: null, forward: 0.4, brow: 0.6 },
+    // a pale eye with a small pupil under a heavy brow (the opening shallow, the brow feathers jut over it)
+    eye: { colour: 0xeedc8a, radius: 0.0095, ring: null, forward: 0.4, brow: 0.6, opening: [40, 24], pupil: 0.3, lid: 0x5a4a2a },
     legs: { length: 0.1, colour: 0xf0b820, feet: 'raptor', toe: 0.07, feathered: 0x3a2618 },
     wing: { planform: 'slotted', primaries: 10, secondaries: 14, tertials: 3 },
     tail: { shape: 'wedge', length: 0.3, rectrices: 12, width: 0.24 },
     plumage: {
       density: 1,
       looks: {
-        brown: look(0x3a2618, 0x4a3220, { pattern: [{ kind: 'edging', colour: 0x5a4030, width: 0.12, tipOnly: true, amount: 0.6 }] }),
-        dark: look(0x2e1e14, 0x3a281a),
+        // (an eagle's body feathers are big and firm: they lie in clean overlapping rows)
+        brown: look(0x3a2618, 0x4a3220, { loose: 0.22, pattern: [{ kind: 'edging', colour: 0x5a4030, width: 0.12, tipOnly: true, amount: 0.6 }] }),
+        dark: look(0x2e1e14, 0x3a281a, { loose: 0.25 }),
         // (the hood's feathers are lanceolate and lie sleek: the hero coat keeps them crisper)
-        white: look(0xeeece6, 0xf8f6f2, { loose: 0.45, lab: { loose: 0.28 } }),
+        white: look(0xeeece6, 0xf8f6f2, { loose: 0.45, lab: { loose: 0.2, fuzz: 0.12, base: 0xd2cec6 } }),
       },
-      tousle: { head: 0.08 },
+      // sleek and tight: the hood's lanceolate feathers lie flat over the brown at a clean edge
+      tousle: { jitter: 0.28, stray: 0.03, clump: 0.15, scapular: 0.15 },
       regions: [
         { look: 'brown', band: [0, 1, 0, 1] },
         { look: 'dark', band: [0.15, 0.62, 0, 0.45], soft: 0.05 },

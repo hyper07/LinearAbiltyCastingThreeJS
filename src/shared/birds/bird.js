@@ -24,7 +24,7 @@ import * as THREE from 'three';
 import { resolveSpecies } from './species.js';
 import { clamp } from './math.js';
 import { createRig, createPose, applyPose, setBindAngles } from './rig.js';
-import { buildBodyGeometry, buildEyeGeometry, irisTexture, lookColours } from './body.js';
+import { buildBodyGeometry, buildEyeGeometry, createEyeMaterial, lookColours } from './body.js';
 import { createPlumage, plumageTiles } from './plumage.js';
 import { createFeatherAtlas } from './feather.js';
 import { createPlumageMaterial, applyPlumage } from './iridescence.js';
@@ -56,11 +56,13 @@ export function createBird(speciesIn, options = {}) {
   rig.root.userData.isBirdRoot = true;
 
   const featherMat = createPlumageMaterial({ map: atlas.texture, flash });
-  const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
+  // (both sides, as the lab's skin: through the throat hole, between the throat feathers, the
+  // inside of the neck shows its own plumage colour, not black)
+  const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, side: THREE.DoubleSide });
   bodyMat.name = 'Skin and bare parts';
-  applyPlumage(bodyMat, { flash, fluff: false, rim: 1.2, specular: 0.55, scales: true, key: 'bird-body-v2' });
-  const eyeMat = new THREE.MeshStandardMaterial({ map: irisTexture(sp.eye.colour), roughness: 0.08, metalness: 0, envMapIntensity: 1.6 });
-  eyeMat.name = 'Eye';
+  applyPlumage(bodyMat, { flash, fluff: false, rim: 1.2, specular: 0.55, scales: true, bare: true, key: 'bird-body-v3' });
+  // the eye: Feather Lab's wet black bead (clearcoat over a dark base) with one sharp catch-light
+  const eyeMat = createEyeMaterial(sp);
 
   const bound = new THREE.Sphere(new THREE.Vector3(), Math.max(sp.size.span, sp.size.length) * 0.75);
   const meshes = {};

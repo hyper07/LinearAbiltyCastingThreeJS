@@ -187,6 +187,8 @@ export function createBranch({ scale = 1, at = new THREE.Vector3(0, 2, 0), seed 
   const leafMat = new THREE.MeshStandardMaterial({ color: 0x5d8a3a, roughness: 0.7, side: THREE.DoubleSide });
   const nTw = 5;
   const leaves = new THREE.InstancedMesh(leafGeo, leafMat, nTw * 9);
+  // (the leafy side twigs: hidden in the Lab look, whose twig is bare)
+  const extras = [leaves];
   let li = 0;
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   for (let k = 0; k < nTw; k++) {
@@ -200,6 +202,7 @@ export function createBranch({ scale = 1, at = new THREE.Vector3(0, 2, 0), seed 
     const twig = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 0.9 }));
     twig.castShadow = true;
     inner.add(twig);
+    extras.push(twig);
     for (let j = 0; j < 9 && li < leaves.count; j++) {
       const u = 0.35 + 0.65 * (j / 8);
       const lp = tw.getPoint(u);
@@ -245,6 +248,7 @@ export function createBranch({ scale = 1, at = new THREE.Vector3(0, 2, 0), seed 
     perch,
     curve,
     scale,
+    extras,
     /** a push down (kg × something): landings, take-offs */
     push(strength) {
       spring.kick(-strength);

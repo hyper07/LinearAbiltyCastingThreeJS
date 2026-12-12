@@ -12,14 +12,17 @@ export class SkinGeo {
     this.iri = [];
     this.iri2 = [];
     this.lift = [];
+    this.bare = [];
     this.idx = [];
     this.count = 0;
   }
   /**
    * Add a vertex. skin: [[boneIndex, weight], …] (≤ 4). colour linear rgb.
-   * iri: [r, g, b, strength] head-on, iri2: [r, g, b, rnd] grazing, lift: [x, y, z, w].
+   * iri: [r, g, b, strength] head-on, iri2: [r, g, b, rnd] grazing, lift: [x, y, z, w],
+   * bare: [kind, a, b, c] for the bare parts' shading (iridescence.js BARE_GLSL: 1 upper bill,
+   * 2 lower bill, 3 tarsus, 4 toe, 5 claw, 6 bare eye skin; 0 feathered).
    */
-  vert(p, colour = [1, 1, 1], uv = [0.5, 0.5], skin = [[0, 1]], iri = null, iri2 = null, lift = null) {
+  vert(p, colour = [1, 1, 1], uv = [0.5, 0.5], skin = [[0, 1]], iri = null, iri2 = null, lift = null, bare = null) {
     this.pos.push(p.x ?? p[0], p.y ?? p[1], p.z ?? p[2]);
     this.col.push(colour[0], colour[1], colour[2]);
     this.uv.push(uv[0], uv[1]);
@@ -33,6 +36,7 @@ export class SkinGeo {
     this.iri.push(...(iri ?? [0, 0, 0, 0]));
     this.iri2.push(...(iri2 ?? [0, 0, 0, 0.5]));
     this.lift.push(...(lift ?? [0, 0, 0, 0]));
+    this.bare.push(...(bare ?? [0, 0, 0, 0]));
     return this.count++;
   }
   tri(a, b, c) {
@@ -54,6 +58,7 @@ export class SkinGeo {
       g.setAttribute('aIri2', new THREE.Float32BufferAttribute(this.iri2, 4));
     }
     if (this.lift.some((x) => x !== 0)) g.setAttribute('aLift', new THREE.Float32BufferAttribute(this.lift, 4));
+    if (this.bare.some((x) => x !== 0)) g.setAttribute('aBare', new THREE.Float32BufferAttribute(this.bare, 4));
     g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(this.idx, 1) : new THREE.Uint16BufferAttribute(this.idx, 1));
     if (normals) g.computeVertexNormals();
     return g;

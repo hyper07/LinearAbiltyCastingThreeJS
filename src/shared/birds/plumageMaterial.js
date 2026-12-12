@@ -210,9 +210,12 @@ float fFuzz;`,
       float a = step(1.0 - density, hs) * w * taper;
       if (a > alpha) { alpha = a; tone = fract(hs * 7.31); dash = smoothstep(0.25, 0.5, fy) * (1.0 - smoothstep(0.5, 0.8, fy)) * w; pick = fract(hs * 3.17 + hc); }
     }
-    // too far to resolve single hairs: their average
-    float lodF = clamp(fwidth(vFUv.x) * 1.3, 0.0, 1.0);
-    alpha = mix(alpha, density * 0.45, lodF);
+    // too far to resolve single hairs: their average (kit: across the columns AND along them —
+    // dashes shorter than a few pixels alias into bands across the body)
+    float lodF = clamp(max(fwidth(vFUv.x) * 1.3, smoothstep(0.004, 0.012, fwidth(vFUv.y))), 0.0, 1.0);
+    // (kit: and too far for even that, it goes: a fractional alpha everywhere is dithered by
+    // alpha-to-coverage, a screen-door that crawls as the bird or the camera moves)
+    alpha = mix(alpha, density * 0.45 * (1.0 - smoothstep(0.5, 1.0, lodF)), lodF);
     // seen edge-on a shell is a film, not hairs: let it go, the frayed feathers make the outline
     alpha *= smoothstep(0.34, 0.74, abs(dot(normalize(vNormal), normalize(vViewPosition))));
     // (kit: nearer the tip colour than the lab's 0.75 — pale coats, a robin's breast, a white belly,
@@ -252,7 +255,10 @@ float fFuzz;`,
   sFan += 0.035 * sin(sFan * 9.0 + rnd * 40.0 + v * 2.5) + 0.018 * sin(sFan * 23.0 + rnd * 91.0 - v * 4.0);
   float arg = scallop ? sFan * mix(8.0, 12.5, fract(rnd * 57.3)) * 6.2832 + rnd * 6.28 : flight ? v * 520.0 - au * 38.0 + rnd * 6.28 : fanX * (scale ? 7.0 : mix(8.5, 6.5, loose)) * 6.2832 + rnd * 6.28;
   float fw = fwidth(arg);
-  float lod = smoothstep(1.2, 3.0, fw); // 0 = barbs resolved, 1 = sub-pixel
+  // 0 = barbs resolved, 1 = sub-pixel. (kit: they go to their average while each is still
+  // ~5 px wide — the lab's 1.2…3.0 rad per pixel let barbs 2–3 px apart alias into stripes
+  // across a back seen at a distance; up close nothing changes)
+  float lod = smoothstep(0.7, 1.7, fw);
   float id = floor(arg / 6.2832 + 0.5);
   // a thin bright strand with a dark gap either side
   float h = fract(sin(id * 12.9898 + rnd * 78.233) * 43758.5453);
@@ -294,6 +300,10 @@ float fFuzz;`,
     pig *= mix(vec3(1.05, 0.98, 0.93), vec3(0.95, 0.98, 1.06), r1);
     pig *= mix(0.87 + 0.26 * r2, 0.76 + 0.08 * r2, plush);
     pig *= 1.0 + 0.2 * step(0.95, fract(rnd * 7.73)) * smoothstep(0.6, 1.0, v);
+    // (kit) the exposed tips vary a little more than the rest: some paler and greyer (worn),
+    // some richer, so a tract reads as many feathers, not one paint
+    float r3 = fract(rnd * 29.37);
+    pig = mix(pig, mix(pig * 1.12 + 0.004, vec3(dot(pig, vec3(0.3, 0.5, 0.2))) * 1.15, 0.35) * mix(0.92, 1.1, r3), smoothstep(0.65, 1.0, v) * 0.55 * (1.0 - plush * 0.5));
   }
   if (flight) {
     // blades lie in a stack: each shows a strip along one edge. Shade across that strip
@@ -351,6 +361,10 @@ float fFuzz;`,
     float fine = alive * (1.0 - gap);
     // too far to resolve barbs: the same thing on average, a soft feathered outline
     float far = 1.0 - smoothstep(mix(0.82, 0.5, loose), 1.06, edge) * mix(0.35, 0.8, loose);
+    // (kit) and once a whole feather is only a few pixels, a crisp antialiased outline: the soft
+    // fractional rim is dithered by alpha-to-coverage and crawls
+    float px = fwidth(edge);
+    far = mix(far, 1.0 - smoothstep(mix(0.92, 0.8, loose) - px, mix(0.92, 0.8, loose) + px, edge), smoothstep(0.08, 0.25, px));
     diffuseColor.a = mix(fine, far, lod) * fTexA;
   } else {
     // a few barbs have come unzipped near the edge of the vane
@@ -436,7 +450,7 @@ roughnessFactor = clamp((vFData.y > 3.5 ? 0.95 : vFData.y > 2.5 ? 0.8 : vFData.y
 }`,
       );
   };
-  material.customProgramCacheKey = () => `bird-coat-v3${coverage ? '' : '-test'}`;
+  material.customProgramCacheKey = () => `bird-coat-v4${coverage ? '' : '-test'}`;
   material.userData.coat = uniforms;
   return { material, uniforms };
 }

@@ -75,11 +75,25 @@ Pieces: `buildCoat(rig, { atlas })`, `createCoatMaterial`, `Loft` (the coat), `c
 `resolveBirdQuality`. Pure and node-importable: `biomech.js`, `flock.js`, `featherShape.js`,
 `species.js`, `math.js`.
 
+**Close-ups at the lab's quality.** Every species has the lab's eye (a deep-set clearcoat bead
+with one sharp catch-light, a lemon-shaped opening whose thin lip is the only ring — a robin's
+faint buff, else dark), sleek per-species tousle (`plumage.tousle`, `tousleAt`: ruffled only
+where a species is), clean colour borders, soft frayed underparts, scuted legs and glossy bills
+with a gape line, and a barn owl whose disc is all feathers (radiating hair-like disc feathers,
+a ridge over the bill, a buff ruff with dark tips). To show a bird as the lab does, light it as
+the lab does: the Aviary's **Lab look** (`src/shared/aviary/labLook.js`, `createLabLook(renderer,
+{ post })`) imports the lab's misty backdrop, its env map, hemi/key/rim lights and its post
+(DOF on the head, Neutral tone mapping, grade, grain) — call `update(dt, camera, birdCentre,
+birdLength, headPos)` and `render(scene, camera)`. Flat light on low-poly hills makes the same
+coat look plastic.
+
 **Feather Lab's hero hummingbird.** `import { createLabBird } from '../shared/birds/lab.js'`
 (Vite only): the lab's own bird with per-barb glints, scallop gorget, fuzz shells, foraging IK.
 
 ## 3. Rules
 
+- **A new species starts sleek**: give `plumage.tousle` only where it is ruffled (a robin's breast, an owl's belly); the lab's numbers (all 1) are for its hummingbird's ragged crown.
+- **Eyes sit deep** (`EYE_DEPTH` radii under the skin): change the look with `eye.opening`, `eye.pupil`, `eye.ring` / `ringWidth`, `eye.lid`, `eye.brow` — never by pushing the eyeball out.
 - **Feather Lab must keep looking and behaving as it does.** Don't edit `src/shared/feather/` to change the kit; `bird/util.ts` only re-exports `birds/math.js` (one source). Before/after shots: `/feather-lab.html?still`.
 - **Units are metres and kilograms**; the root is the centre of mass, +Z is the bill, +X the bird's left.
 - **Real numbers first**: give a new species its real length, span, mass and wing area; the wingbeat comes from the Pennycuick model unless you set a measured `flight.hz`.
@@ -92,6 +106,6 @@ Pieces: `buildCoat(rig, { atlas })`, `createCoatMaterial`, `Loft` (the coat), `c
 ## 4. Check the result
 
 1. `node --test tests/unit/birds.test.mjs` (in `npm test`).
-2. Coverage (§19 rule 5): every species from the front, side, back, above and below, with `feathers` / `fuzz` / `body` hidden in turn; markings clean; compare with `/feather-lab.html?still`.
+2. Coverage (§19 rule 5): every species from the front, side, back, above and below, with `feathers` / `fuzz` / `body` hidden in turn; markings clean; compare with `/feather-lab.html?still` in the lab's framing (front, profile, back, three-quarter, fov 30) under the Lab look (`/aviary.html?look=lab`); a head zoom per species (the eye a dark bead in the feathers, no smooth ring); a back view at 3–10 body lengths for coverage crawl.
 3. Look at frames (Playwright, `--use-angle=metal`): `tools/bird-export/demo.html?species=…&pose=live|fly|spread`, `/aviary.html?nohelp&clean&species=…` with `aviary.flush()`, `aviary.hover()`, `aviary.setScene('flock')`. Watch several frames of a flight, not one; check landings land on the branch and no NaN black squares.
 4. `npm run build`.

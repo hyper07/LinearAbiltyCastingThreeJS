@@ -15,6 +15,7 @@ import { createBird, createFlightController, createFlock, createFlockSim, resolv
 import { createSky, createGround, createBranch, heightAt, LAKE } from './world.js';
 import { createAviaryAudio } from './audio.js';
 import { createInspector } from './inspector.js';
+import { createLabLook } from './labLook.js';
 import { clamp, damp, lerp } from '../birds/math.js';
 
 const $ = (s) => document.querySelector(s);
@@ -80,6 +81,36 @@ if (composer) {
   bokeh = new BokehPass(scene, camera, { focus: 1, aperture: 0.0025, maxblur: 0.018 });
   composer.addPass(bokeh);
   composer.addPass(new OutputPass());
+}
+
+// the close-up's look: 'lab' (default) is Feather Lab's misty backdrop, light and lens (labLook.js);
+// 'meadow' the landscape above. Flights and the flock are always filmed over the meadow.
+const lab = createLabLook(renderer, { post: usePost });
+lab.group.visible = false;
+scene.add(lab.group);
+if (lab.post && params.has('nopost')) lab.post.dof.uAperture.value = 0;
+const meadowEnv = { environment: scene.environment, intensity: scene.environmentIntensity, fog: scene.fog };
+let look = ['lab', 'meadow'].includes(params.get('look')) ? params.get('look') : localStorage.getItem('aviary.look') ?? 'lab';
+if (look !== 'lab' && look !== 'meadow') look = 'lab';
+let shownLook = '';
+function showLook(name) {
+  if (name === shownLook) return;
+  shownLook = name;
+  const isLab = name === 'lab';
+  lab.group.visible = isLab;
+  sky.visible = world.group.visible = hemi.visible = sun.visible = !isLab;
+  scene.fog = isLab ? null : meadowEnv.fog;
+  scene.environment = isLab ? lab.environment : meadowEnv.environment;
+  scene.environmentIntensity = isLab ? lab.environmentIntensity : meadowEnv.intensity;
+  renderer.toneMapping = isLab ? lab.toneMapping : THREE.AgXToneMapping;
+  renderer.toneMappingExposure = isLab ? lab.exposure : 1.05;
+}
+function setLook(name) {
+  if (name !== 'lab' && name !== 'meadow') return;
+  look = name;
+  localStorage.setItem('aviary.look', name);
+  renderBar();
+  toast(name === 'lab' ? 'Lab light: Feather Lab’s backdrop, light and lens' : 'Meadow light');
 }
 
 // ------------------------------------------------------------------ state
@@ -392,6 +423,7 @@ const BTN = [
   ['hopL', '◀ Hop', 'A', () => hop(-1)],
   ['hopR', 'Hop ▶', 'D', () => hop(1)],
   ['slow', 'Slow ¼×', 'T', () => setSlow(timeScale === 1)],
+  ['look', 'Meadow', 'K', () => setLook(look === 'lab' ? 'meadow' : 'lab')],
 ];
 function renderBar() {
   const perched = fc?.state === 'perched';
@@ -404,7 +436,8 @@ function renderBar() {
   $('#bar').style.display = show ? '' : 'none';
   $('#bar').innerHTML = BTN.map(([id, label, k]) => {
     const off = (id === 'hover' && (!bird?.species.flight.hover || !perched)) || (['flush', 'sing', 'ruffle', 'preen', 'hopL', 'hopR'].includes(id) && !perched) || (id === 'land' && perched);
-    return `<button data-act="${id}" ${off ? 'disabled' : ''} aria-pressed="${id === 'slow' && timeScale < 1}">${id === 'slow' && timeScale < 1 ? 'Real time' : label}<kbd>${k}</kbd></button>`;
+    const text = id === 'slow' && timeScale < 1 ? 'Real time' : id === 'look' ? (look === 'lab' ? 'Meadow light' : 'Lab light') : label;
+    return `<button data-act="${id}" ${off ? 'disabled' : ''} aria-pressed="${id === 'slow' && timeScale < 1}">${text}<kbd>${k}</kbd></button>`;
   }).join('');
 }
 $('#bar').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act === 'follow') return cycleFlockCam(); BTN.find((x) => x[0] === b.dataset.act)?.[3](); });
@@ -438,6 +471,7 @@ const CONTROLS = {
       { id: 'orbit', keys: ['Left-drag'], codes: [], does: 'Look around the bird' },
       { id: 'zoom', keys: ['Wheel'], codes: [], does: 'Zoom' },
       { id: 'slow', keys: ['T'], codes: ['KeyT'], does: 'Slow motion ¼× (see the wingbeats)', touch: 'Slow button' },
+      { id: 'look', keys: ['K'], codes: ['KeyK'], does: 'Lab light (Feather Lab’s misty backdrop, light and lens) or meadow light, on the branch', touch: 'Light button' },
     ] },
     { name: 'Scenes', rows: [
       { id: 'branch', keys: ['B'], codes: ['KeyB'], does: 'The bird on its branch', touch: 'Branch tab' },
@@ -459,6 +493,7 @@ const KEYS = {
   KeyF: flush, KeyV: hover, KeyN: land, KeyS: sing, KeyR: ruffle, KeyG: preen,
   KeyA: () => hop(-1), ArrowLeft: () => hop(-1), KeyD: () => hop(1), ArrowRight: () => hop(1),
   KeyT: () => setSlow(timeScale === 1),
+  KeyK: () => sceneName === 'perch' && setLook(look === 'lab' ? 'meadow' : 'lab'),
   KeyB: () => setScene('perch'), KeyL: () => setScene('flock'), KeyI: () => setScene('feathers'),
   KeyM: () => { audio.start(); audio.setMuted(!audio.muted); syncMute(); },
   KeyC: cycleFlockCam,
@@ -479,6 +514,7 @@ function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
   composer?.setSize(w, h);
+  lab.setSize(w, h, renderer.getPixelRatio());
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   inspector.resize(w, h);
@@ -611,7 +647,14 @@ renderer.setAnimationLoop((now) => {
     const floor = Math.max(heightAt(camera.position.x, camera.position.z), -0.35) + 0.25; // ground or lake
     if (camera.position.y < floor) { camera.position.y = floor; if (!controls.enabled) camera.lookAt(lookAt); }
     if (controls.enabled) controls.update();
-    if (composer) {
+    // the Lab look for close-ups on the branch; flights (the tracking shot) and the flock over the meadow
+    const labNow = look === 'lab' && sceneName === 'perch' && !!bird && camMode !== 'follow';
+    showLook(labNow ? 'lab' : 'meadow');
+    if (branch) for (const m of branch.extras) m.visible = !labNow;
+    if (labNow) {
+      lab.update(dt * timeScale, camera, bird.root.position, Math.max(bird.species.size.length, 0.06), bird.headPosition(tmp));
+      lab.render(scene, camera);
+    } else if (composer) {
       bokeh.enabled = useBokeh && sceneName === 'perch' && !!bird;
       if (bokeh.enabled) {
         // focus on the bird; the aperture opens as the lens zooms in on a flying bird
@@ -650,6 +693,8 @@ window.aviary = {
   quality: Q.name,
   renderer, camera, controls, inspector,
   fps,
-  setSpecies, setScene, flush, hover, land, sing, ruffle, preen, hop, setSlow, cycleFlockCam,
+  get look() { return look; },
+  lab,
+  setSpecies, setScene, flush, hover, land, sing, ruffle, preen, hop, setSlow, cycleFlockCam, setLook,
   ready: true,
 };

@@ -27,6 +27,7 @@
 // lab's) and build() returns metres.
 import * as THREE from 'three';
 import { Loft, restWingDef } from './loft.js';
+import { discPoint, discPolar, discHeart } from './rig.js';
 import { lookAt as kitLookAt } from './species.js';
 import { isBare, lookColours } from './body.js';
 import { featherSurface } from './feather.js';
@@ -387,6 +388,55 @@ function specFromLook(look, rng, shade = 1, gold = 0, goldHex = 0x6a6420, glit =
 
 const DEFAULT_SHADING = { flank: 0.85, under: 0.88, patch: 0.14, gold: 0x6a6420, goldAmount: 0 };
 
+/**
+ * How unruly the coat is. Feather Lab's numbers were tuned for a hummingbird, whose crown
+ * stands up in a ragged haircut; most birds lie sleek. Every species starts sleek
+ * (TOUSLE_SLEEK) and names where it is ruffled in `plumage.tousle`:
+ *   crown     the lab's haircut on the hind crown (0 … 1), crownMix the look mixed into it
+ *   head      rows broken by gaps and clumps on the crown and nape (lab: 1)
+ *   stray     how many strays stand off the coat (× the lab's 3.5 % × looseness)
+ *   jitter    how far each soft feather is off in tilt, yaw, roll and size (lab: 1)
+ *   clump     how much whole patches lean together (lab: 1)
+ *   scapular  the long scapulars' extra lift over the shoulder (lab: 1)
+ *   regions   [{ band | blob (as markings), …any of the above }], later entries win
+ */
+export const TOUSLE_SLEEK = { crown: 0, crownMix: null, head: 0, stray: 0.15, jitter: 0.45, clump: 0.35, scapular: 0.35 };
+const TOUSLE_KEYS = ['crown', 'head', 'stray', 'jitter', 'clump', 'scapular'];
+
+/** The tousle numbers at a point of the body (kit s 0 vent … 1 bill base, phi 0 belly … 1 back). */
+export function tousleAt(species, s01, phi, out = {}) {
+  const T = species.plumage.tousle ?? {};
+  for (const k of TOUSLE_KEYS) out[k] = T[k] ?? TOUSLE_SLEEK[k];
+  out.crownMix = T.crownMix ?? null;
+  for (const r of T.regions ?? []) {
+    let inside = false;
+    if (r.band) {
+      const [s0, s1, p0, p1] = r.band;
+      inside = s01 >= s0 && s01 <= s1 && phi >= p0 && phi <= p1;
+    } else if (r.blob) {
+      const [cs, cp, rs, rp] = r.blob;
+      inside = ((s01 - cs) / rs) ** 2 + ((phi - cp) / rp) ** 2 <= 1;
+    }
+    if (inside) for (const k of TOUSLE_KEYS) if (r[k] != null) out[k] = r[k];
+  }
+  return out;
+}
+
+/**
+ * Where a straight feather of `len` from `root` along `dir` first comes within `clear` of a
+ * point (an eye): the length to stop it at, or `len` when it passes clear (all lab units).
+ */
+export function clipShaft(root, dir, len, centre, clear) {
+  const ox = centre.x - root.x, oy = centre.y - root.y, oz = centre.z - root.z;
+  const b = ox * dir.x + oy * dir.y + oz * dir.z;
+  const c = ox * ox + oy * oy + oz * oz - clear * clear;
+  if (c <= 0) return 0; // the root itself is inside
+  const disc = b * b - c;
+  if (disc <= 0 || b <= 0) return len;
+  const t0 = b - Math.sqrt(disc);
+  return t0 < len ? t0 : len;
+}
+
 // ------------------------------------------------------------------ the coat
 
 /**
@@ -414,7 +464,7 @@ function addContour(b, ctx, rng) {
   const iriN = new THREE.Vector3();
   const root = new THREE.Vector3();
   const TAU = Math.PI * 2;
-  const tousle = { crown: 0, head: 0.3, crownMix: null, ...(species.plumage.tousle ?? {}) };
+  const tz = {};
   const arcsLook = Object.values(looks).find((l) => l.arcs) ?? null;
   const prof = loft.profile;
   const disc = species.facialDisc;
@@ -473,7 +523,8 @@ function addContour(b, ctx, rng) {
     if (isBare(species, s01, phi)) return;
     loft.surface(sj, a, sfc);
     if (disc && ctx.inDisc(sfc.p)) return;
-    for (const e of eyes) if (sfc.p.distanceTo(e) < eyeR * 1.1) return;
+    // (the eye sits EYE_DEPTH radii under the skin: roots come right up to its rim)
+    for (const e of eyes) if (sfc.p.distanceTo(e) < eyeR * 0.92) return;
     // the folded wings are feathered separately (addRestWing); the coat stops at their edge
     const wuv = loft.wingUV(sj, a);
     // (but flank fluff drapes over its bend: soft feathers spill onto the leading edge near the wrist)
@@ -486,8 +537,11 @@ function addContour(b, ctx, rng) {
     const sjit = (rng() - 0.5) * 0.06, pjit = clamp(phi + (rng() - 0.5) * 0.012, 0, 1), rnd = rng();
     const atRoot = sizeAt(sj + sjit, pjit, rnd);
     const localSpeed = loft.point(Math.min(sj + 0.01, loft.sMax), a, tmpA).distanceTo(loft.point(Math.max(sj - 0.01, 0), a, tmpB)) / 0.02;
-    const sized = { ...sizeAt(Math.max(sj - (atRoot.width * atRoot.aspect * 0.6) / Math.max(localSpeed, 0.02), 0) + sjit, pjit, rnd), width: atRoot.width };
+    // (looked up where the tip really lies — at 0.6 of the length, a hood's feathers carried
+    // their white out over the brown below in a spiky fringe)
+    const sized = { ...sizeAt(Math.max(sj - (atRoot.width * atRoot.aspect * 0.92) / Math.max(localSpeed, 0.02), 0) + sjit, pjit, rnd), width: atRoot.width };
     const width = sized.width;
+    const tousle = tousleAt(species, s01, phi, tz);
     // the haircut (species with `tousle.crown`, the hummingbird): on the top and back of the head the
     // dark feathers do not lie on the skull, they stand up and back, uneven, with the crown scales
     // glinting underneath. Strongest on the hind crown, fading toward the forehead, the nape and
@@ -501,7 +555,7 @@ function addContour(b, ctx, rng) {
     const standing = look.fine ? 0 : hair;
     // and nothing up there is regular: rows broken by gaps, clumps that lean together
     const unruly = look.fine || look.crisp ? 0 : smoothstep(6.0, 6.7, sj) * smoothstep(0.35, 0.6, phi) * (0.35 + 0.65 * rise) * tousle.head;
-    const clump = noise1(sj * 11 + phi * 37, 51);
+    const clump = noise1(sj * 11 + phi * 37, 51) * tousle.clump;
     if (unruly > 0 && clump > 0.45 && rng() < 0.4 * unruly) return;
     // the gorget is laid out on its own, in arcs around the chin (addGorget)
     if (look.arcs) return;
@@ -516,51 +570,106 @@ function addContour(b, ctx, rng) {
     const tone = toneAt(sh, look, sj, phi);
     const { gold, glit } = tone;
     const shade = tone.shade * wingShadow(loft, sj, a);
+    // (kit) a feather on a colour border lies flat and straight, so the two tracts overlap in a
+    // clean edge instead of one colour's feathers flaring out over the other's
+    const across = width / Math.max(loft.radius(sj) * Math.PI, 1e-3);
+    const border = atRoot.look !== sized.look || lookOf(sj, phi + across) !== look || lookOf(sj, Math.max(phi - across, 0)) !== look ? 1 : 0;
+    const J = tousle.jitter * (1 - 0.65 * border);
     // tousle: every soft feather is a little off in length, lie and twist, and whole
     // patches lean together (slow noise), so there are clumps and partings
     const loose = look.loose ?? 0;
     const nA = noise1(sj * 4.3 + phi * 17, 21);
     const nB = noise1(sj * 3.1 - phi * 23, 22);
-    const size = 1 + (rng() - 0.5) * lerp(0.26, 0.65, loose);
-    const len = width * sized.aspect * size * (1 + standing * (0.3 + 1.3 * rng() * rng()) + unruly * (rng() - 0.5) * 0.5);
-    // a few strays per hundred stand off the coat at an odd angle
-    const stray = rng() < 0.035 * loose + 0.14 * standing ? 1 : 0;
-    let tilt = (look.tilt + sized.tiltAdd + (rng() - 0.5) * lerp(6, 17, loose) + nB * 7 * loose + stray * (8 + rng() * 10)) * DEG;
-    const yaw = (rng() - 0.5) * lerp(0.17, 0.72, loose) + nA * 0.4 * loose + stray * (rng() - 0.5) * 0.9 + ((rng() - 0.5) * 0.9 + clump * 0.45) * unruly;
-    const roll = ((rng() - 0.5) * 0.7 + nB * 0.3) * loose + ((rng() - 0.5) * 1.1 + clump * 0.5) * unruly;
+    const size = 1 + (rng() - 0.5) * lerp(0.26, 0.65, loose) * lerp(0.55, 1, J);
+    let len = width * sized.aspect * size * (1 + standing * (0.3 + 1.3 * rng() * rng()) + unruly * (rng() - 0.5) * 0.5);
+    // a few strays per hundred stand off the coat at an odd angle (never on a border)
+    const stray = rng() < (0.035 * loose * tousle.stray + 0.14 * standing) * (1 - border) ? 1 : 0;
+    let tilt = (look.tilt + sized.tiltAdd * tousle.scapular + ((rng() - 0.5) * lerp(6, 17, loose) + nB * 7 * loose) * J + stray * (8 + rng() * 10)) * DEG;
+    const yaw = ((rng() - 0.5) * lerp(0.17, 0.72, loose) + nA * 0.4 * loose) * J + stray * (rng() - 0.5) * 0.9 + ((rng() - 0.5) * 0.9 + clump * 0.45) * unruly;
+    const roll = ((rng() - 0.5) * 0.7 + nB * 0.3) * loose * J + ((rng() - 0.5) * 1.1 + clump * 0.5) * unruly;
     // right beside the folded wing the coat lies closer, so the wing is not sunk in a trench
     if (beside || under) tilt *= 0.35;
+    if (border) tilt = Math.min(tilt, (look.tilt + 2) * DEG);
     if (drape) tilt += 9 * DEG;
     else if (wuv.u > 0 && wuv.u < 1 && Math.abs(wuv.v) < 1.7 && !stray) {
       const near = 1 - smoothstep(0.9, 1.7, Math.abs(wuv.v));
       tilt *= 1 - 0.6 * near;
     }
     const gain = look.lift + standing * 0.9;
+    // (kit) a raptor's brow: the feathers over the eye jut out as a ridge that shades it
+    if (ctx.brow > 0) {
+      for (const B of ctx.brows) {
+        const w = ctx.brow * (1 - smoothstep(eyeR * 0.5, eyeR * 1.7, sfc.p.distanceTo(B)));
+        if (w > 0) {
+          sfc.p.addScaledVector(sfc.n, w * eyeR * 0.55);
+          tilt += w * 10 * DEG;
+        }
+      }
+    }
     tilt = tilt * (1 - 0.55 * sleek) + standing * (14 + 30 * rng() * rng() + 9 * clump) * DEG;
     // lay the feather along the skin: aim it at the surface point under its tip, raised by the
     // tilt, so it rides over bulges and bridges hollows instead of cutting through them
     const local = loft.point(Math.min(sj + 0.01, loft.sMax), a, tmpA).distanceTo(loft.point(Math.max(sj - 0.01, 0), a, tmpB)) / 0.02;
     root.copy(sfc.p);
     skinN.copy(sfc.n);
-    loft.surface(Math.max(sj - (len * 0.85) / Math.max(local, 0.02), 0), a, sfc2);
+    const sTip = Math.max(sj - (len * 0.85) / Math.max(local, 0.02), 0);
+    loft.surface(sTip, a, sfc2);
+    // (kit) where the body widens under the tip (a neck running into the breast) the row's
+    // feathers spread apart over it and left dark gaps between their tips (a toothed edge to a
+    // hood): they widen with the girth they lie on
+    const spreadK = clamp(loft.radius(sTip) / Math.max(loft.radius(sj), 1e-4), 1, 1.7);
     dir.copy(sfc2.p).addScaledVector(sfc2.n, len * Math.sin(tilt)).sub(root);
     if (dir.lengthSq() < 1e-8) dir.copy(sfc.t);
     dir.normalize();
+    // (kit) where the body swells under the tip (the neck running into the breast and the
+    // shoulders) the aim stood feathers up off the coat in a ruff; never more than its tilt and a
+    // little over the skin at the root — it lies over the bulge, under the next rows' feathers
+    if (!standing) {
+      const maxUp = Math.sin(Math.max(tilt, 4 * DEG) + 9 * DEG);
+      const up = dir.dot(skinN);
+      if (up > maxUp) {
+        tmpA.copy(dir).addScaledVector(skinN, -up).normalize();
+        dir.copy(tmpA).multiplyScalar(Math.sqrt(1 - maxUp * maxUp)).addScaledVector(skinN, maxUp);
+      }
+    }
     nrm.copy(skinN).add(sfc2.n).addScaledVector(dir, -skinN.dot(dir) - sfc2.n.dot(dir)).normalize();
     dir.applyAxisAngle(nrm, yaw);
     nrm.applyAxisAngle(dir, roll);
+    // (kit) the eye stays clear: a feather whose shaft would run over it stops at its rim
+    // (the bare surround, body.js), and one that would be only a stub there is left out
+    let clipped = false;
+    for (const e of eyes) {
+      const l2 = clipShaft(root, dir, len, e, eyeR * 0.98 + width * size * 0.12);
+      if (l2 < len) {
+        clipped = true;
+        len = l2;
+      }
+    }
+    if (clipped) ctx.counts.clipped = (ctx.counts.clipped ?? 0) + 1;
+    if (clipped && len < width * sized.aspect * 0.2) return;
 
     // platelet normal: skin-following, pulled toward the tract's aim, plus per-feather noise
     iriNormal(iriN, nrm, look, rng);
 
+    // (kit) the vent: soft, downy feathers whatever the tract, so the underside reads plush
+    const vent = (1 - smoothstep(0.6, 1.3, sj)) * (1 - smoothstep(0.3, 0.5, phi));
+    const spec = specFromLook(look, rng, shade, gold, sh.gold, glit);
+    if (vent > 0 && !look.fine) spec.loose = lerp(spec.loose, Math.max(spec.loose, 0.9), vent);
+    // and the belly and the lower flanks are softer than the tract's own feathers: frayed tips,
+    // a furry outline (Feather Lab's underparts), whatever their colour
+    const belly = (1 - smoothstep(0.3, 0.5, phi)) * (1 - smoothstep(4.4, 5.4, sj));
+    if (belly > 0 && !look.fine && !border) spec.loose = lerp(spec.loose, Math.max(spec.loose, 0.82), belly * 0.6);
+    // on a border the roots that show between the other colour's tips are the feather's own
+    // colour, not its dark down (dark roots between pale tips made a toothed edge)
+    if (border && !look.fine) spec.base.lerp(spec.tip, 0.75);
     b.add({
-      ...specFromLook(look, rng, shade, gold, sh.gold, glit),
+      ...spec,
       root,
       dir,
       normal: nrm,
       skinNormal: skinN,
       iriNormal: iriN,
-      width: width * size,
+      width: width * size * (look.fine ? 1 : spreadK),
       length: len,
       cols: look.fine ? 5 : 3,
       rows: 4,
@@ -974,7 +1083,9 @@ function addRestWing(b, ctx, side, rng) {
     root.copy(sfc.p).addScaledVector(sfc.n, lift);
     // a blade that would cut the body is swung away from it: mostly up over the rump (the
     // wingtips stay together over the tail, flush in the coat), a little out
-    out.copy(sfc.n).multiplyScalar(0.5).addScaledVector(tailUp, 1).normalize();
+    // (kit: mostly up, hardly out — swung out, the folded primaries splayed off the flanks
+    // and showed from below as blades beside the body)
+    out.copy(sfc.n).multiplyScalar(0.18).addScaledVector(tailUp, 1).normalize();
     let len = bl.len;
     if (bl.to) {
       tip.copy(bl.to);
@@ -991,13 +1102,13 @@ function addRestWing(b, ctx, side, rng) {
       let ok = true;
       for (const tt of [0.25, 0.45, 0.65, 0.85, 1]) {
         P.copy(root).addScaledVector(dir, tt * len).addScaledVector(nrm, -curl * len * tt * tt);
-        if (clearance(P.clone()) < (0.005 + 0.012 * tt - kk * 0.0003) * wide) {
+        if (clearance(P.clone()) < (0.004 + 0.008 * tt - kk * 0.0002) * wide) {
           ok = false;
           break;
         }
       }
       if (ok) break;
-      tip.addScaledVector(out, 0.005 * wide);
+      tip.addScaledVector(out, 0.003 * wide);
     }
     const sk = loft.skin(clamp(q.s, 0.02, loft.sMax));
     // across: the outer (leading) vane toward the belly-side edge of the strip
@@ -1195,97 +1306,136 @@ function addCrest(b, ctx, rng) {
 }
 
 /**
- * An owl's facial disc as feathers: fine, soft feathers radiating from each eye across the
- * dish (body.js buildFacialDisc gives its shape), longer toward the rim, where a ruff of
- * stiffer, darker feathers curls forward round the face.
+ * An owl's facial disc as feathers (the dish under them: rig.js discPoint, body.js).
+ *   disc   fine, white, hair-like feathers (long, narrow, their barbs standing apart) radiating
+ *          from each eye in rings, short by the eye and longer toward the rim, a rusty shadow
+ *          in front of each eye;
+ *   ridge  a feathered ridge down the middle between the eyes to the bill, the feathers lying
+ *          down over the bill's base so only its pale hooked tip shows;
+ *   ruff   a crisp rim of short, stiff, dense feathers, buff with dark tips, standing forward
+ *          round the face and over the edge of the head's coat.
+ * Every one is bound to the head; nothing of the dish shows between them.
  */
 function addFacialDisc(b, ctx, rng) {
   const { rig, species: sp, k, loft } = ctx;
   const fd = sp.facialDisc;
-  if (!fd) return;
+  const D0 = rig.disc;
+  if (!fd || !D0) return;
   const I = rig.index;
-  // the disc's centre, as body.js buildFacialDisc puts it
-  const c = rig.eyes.L.centre.clone().add(rig.eyes.R.centre).multiplyScalar(0.5);
-  c.y -= fd.height * 0.08;
-  c.z += rig.eyes.L.radius * 0.25;
-  const W = fd.width / 2, Hh = fd.height / 2;
-  // the dish (body.js), as a function of (r, a)
-  const dish = (r, a, out) => {
-    const sa = Math.sin(a), ca = Math.cos(a);
-    const R = 1 - 0.22 * Math.pow(Math.max(0, sa), 10) - 0.18 * Math.pow(Math.max(0, -sa), 2) * (1 - Math.abs(ca));
-    const x = ca * W * R * r;
-    const y = sa * Hh * R * r * (sa < 0 ? 1.12 : 1);
-    const dsh = -fd.height * 0.13 * (1 - r * r);
-    const ridge = fd.height * 0.11 * Math.exp(-Math.pow(x / (W * 0.16), 2)) * (1 - r * 0.6) * (sa < 0.3 ? 1 : 0.4);
-    const ruff = fd.height * 0.08 * smoothstep(0.82, 1, r);
-    const wrap = -fd.height * 0.32 * Math.pow(Math.abs(ca) * r, 2.4);
-    return out.set(c.x + x, c.y + y, c.z + dsh + ridge + ruff + wrap);
-  };
+  const { c, W, H } = D0;
   const discLook = ctx.looks.disc ?? Object.values(ctx.looks)[0];
   const rimLook = ctx.looks.rim ?? discLook;
+  const ridgeLook = ctx.looks.ridge ?? discLook;
+  const skin = { bones: [I.head, 0, 0, 0], weights: [1, 0, 0, 0] };
+  const size = Math.min(W, H);
+  const eyeR = sp.eye.radius;
   const p = new THREE.Vector3(), q = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
   const nrm = new THREE.Vector3(), dir = new THREE.Vector3();
-  const skin = { bones: [I.head, 0, 0, 0], weights: [1, 0, 0, 0] };
   const normalAt = (r, a, out) => {
-    dish(Math.min(r + 0.02, 1), a, e1).sub(dish(Math.max(r - 0.02, 0), a, q));
-    dish(r, a + 0.03, e2).sub(dish(r, a - 0.03, q));
+    discPoint(D0, Math.min(r + 0.02, 1.05), a, e1).sub(discPoint(D0, Math.max(r - 0.02, 0), a, q));
+    discPoint(D0, r, a + 0.03, e2).sub(discPoint(D0, r, a - 0.03, q));
     out.crossVectors(e1, e2).normalize();
     if (out.z < 0) out.negate();
     return out;
   };
-  // each half of the face radiates from its eye: rings out from the eye to the rim
-  const eyeL = rig.eyes.L.centre, eyeR = rig.eyes.R.centre;
-  const size = Math.min(W, Hh);
-  const rings = 11;
-  for (let ri = 0; ri < rings; ri++) {
-    const f = ri / (rings - 1);
-    const r = lerp(0.12, 1.02, f);
-    const rimK = smoothstep(0.8, 0.95, r);
-    const look = rimK > 0.5 ? rimLook : discLook;
-    const len = size * lerp(0.16, 0.3, f) * (1 - 0.25 * rimK);
-    const wid = len * lerp(0.55, 0.42, f);
-    const circ = 2 * Math.PI * r * size;
-    const n = Math.max(10, Math.round(circ / (wid * 0.55)));
+  const rust = col(0x8a5a3a);
+  /** plant one feather at face point (x, y) running along xy direction (dx, dy) */
+  const plant = (x, y, dx, dy, len, wid, look, opts = {}) => {
+    const { r, a } = discPolar(D0, x, y);
+    if (r > 1.04) return false;
+    discPoint(D0, Math.min(r, 1.04), a, p);
+    normalAt(Math.min(r, 1.0), a, nrm);
+    // the direction on the dish: the face-plane direction lifted onto the surface
+    const pr = discPolar(D0, x + dx * len * 0.5, y + dy * len * 0.5);
+    discPoint(D0, Math.min(pr.r, 1.04), pr.a, q);
+    dir.copy(q).sub(p);
+    if (opts.forward) dir.addScaledVector(nrm, opts.forward * dir.length());
+    dir.addScaledVector(nrm, -dir.dot(nrm) * (opts.forward ? 0 : 1));
+    if (dir.lengthSq() < 1e-14) return false;
+    dir.normalize();
+    const tilt = ((opts.tilt ?? 5) + (rng() - 0.5) * 4) * DEG;
+    const n2 = nrm.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(dir, -Math.sin(tilt)).normalize();
+    const d2 = dir.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(nrm, Math.sin(tilt)).normalize();
+    const root = p.clone().addScaledVector(nrm, size * 0.012).multiplyScalar(k);
+    const sp2 = specFromLook(look, rng, (opts.shade ?? 1) * (0.92 + 0.12 * rng()));
+    if (opts.tint) {
+      sp2.tip.lerp(opts.tint.clone().multiplyScalar(sp2.tip.r + sp2.tip.g + sp2.tip.b > 1.5 ? 1 : 0.5), opts.tintK);
+      sp2.base.lerp(opts.tint.clone().multiplyScalar(0.4), opts.tintK);
+    }
+    const lj = 0.85 + 0.3 * rng();
+    b.add({
+      ...sp2,
+      loose: opts.loose ?? Math.max(sp2.loose, 0.9),
+      root,
+      dir: d2,
+      normal: n2,
+      skinNormal: nrm.clone(),
+      iriNormal: n2,
+      width: wid * k * (0.85 + 0.3 * rng()),
+      length: len * k * lj,
+      cols: 3,
+      rows: 4,
+      curl: opts.curl ?? 0.04 + rng() * 0.06,
+      asym: 0,
+      ...skin,
+      rand: rng(),
+      coord: loft.bodyCoord(loft.sMax) * 0.8,
+      gain: 0.2,
+      cover: opts.cover ?? 0.55,
+    });
+    ctx.counts.disc++;
+    return true;
+  };
+  const midW = W * 0.1;
+  // --- the disc: rings out from each eye; each half belongs to its own eye
+  for (const S of ['L', 'R']) {
+    const E = rig.eyes[S].centre;
+    const side = S === 'L' ? 1 : -1;
+    let rho = eyeR * 1.15;
+    let ring = 0;
+    while (rho < size * 2.2) {
+      const f = clamp(rho / (size * 1.6), 0, 1);
+      const len = size * lerp(0.1, 0.34, Math.pow(f, 0.8));
+      const wid = len * lerp(0.32, 0.2, f);
+      const n = Math.max(12, Math.round((2 * Math.PI * rho) / (wid * 0.42)));
+      for (let j = 0; j < n; j++) {
+        const th = ((j + (ring % 2) * 0.5 + (rng() - 0.5) * 0.5) / n) * Math.PI * 2;
+        const x = E.x + Math.cos(th) * rho, y = E.y + Math.sin(th) * rho;
+        if ((x - c.x) * side < midW * 0.6) continue; // the other eye's half, or the ridge
+        // a rusty shadow in front of and under the inner corner of each eye
+        const inner = clamp(1 - Math.hypot((x - (E.x - side * eyeR * 0.9)) / (eyeR * 1.8), (y - (E.y - eyeR * 0.3)) / (eyeR * 1.6)), 0, 1);
+        const near = 1 - smoothstep(eyeR * 1.2, eyeR * 2.4, rho);
+        plant(x, y, Math.cos(th), Math.sin(th), len, wid, discLook, { tint: rust, tintK: 0.7 * inner * inner, shade: lerp(1, 0.8, near), tilt: 4 + 6 * f });
+      }
+      rho += len * 0.3;
+      ring++;
+    }
+  }
+  // --- the ridge: down the middle from between the eyes over the base of the bill
+  const eyeY = (rig.eyes.L.centre.y + rig.eyes.R.centre.y) / 2;
+  const billY = rig.billBase.y;
+  const yTop = eyeY + H * 0.35, yBot = Math.min(billY - sp.beak.depth * 0.15, eyeY - H * 0.25);
+  for (let y = yTop; y > yBot; y -= size * 0.022) {
+    const t = (yTop - y) / Math.max(yTop - yBot, 1e-6);
+    for (let i = -2; i <= 2; i++) {
+      const x = c.x + (i + (rng() - 0.5) * 0.6) * midW * 0.45;
+      const len = size * lerp(0.12, 0.3, t);
+      plant(x, y, -i * 0.12, -1, len, len * 0.3, ridgeLook, { tilt: lerp(6, 16, t), forward: 0.25 * t, loose: 0.8, shade: 0.95 });
+    }
+  }
+  // --- the ruff: four rows of short stiff feathers round the rim, lying out over it and
+  // curled forward, so from the front it is a crisp buff band with dark tips
+  for (let row = 0; row < 4; row++) {
+    const r = lerp(0.84, 1.02, row / 3);
+    const len = size * lerp(0.2, 0.15, row / 3);
+    const wid = len * 0.55;
+    const n = Math.round((2 * Math.PI * size * r * 1.05) / (wid * 0.45));
     for (let j = 0; j < n; j++) {
-      const a = ((j + (ri % 2) * 0.5 + (rng() - 0.5) * 0.4) / n) * Math.PI * 2;
-      dish(r, a, p);
-      // radiate from the nearer eye (or from the middle for the ridge over the bill)
-      const eye = p.x >= 0 ? eyeL : eyeR;
-      normalAt(r, a, nrm);
-      dir.copy(p).sub(eye);
-      if (Math.abs(p.x - c.x) < W * 0.08 && Math.sin(a) < 0.3) dir.set(0, -1, 0.15); // the ridge down to the bill
-      // the ruff at the rim lies forward round the face (it frames the disc, it is not a halo)
-      dir.normalize().multiplyScalar(1 - 0.75 * rimK).add(q.set(0, 0, 0.75 * rimK));
-      dir.addScaledVector(nrm, -dir.dot(nrm));
-      if (dir.lengthSq() < 1e-12) dir.set(Math.cos(a), Math.sin(a), 0);
-      dir.normalize();
-      // the ruff curls forward at the rim
-      const tilt = (6 + rimK * 14 + (rng() - 0.5) * 6) * DEG;
-      const n2 = nrm.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(dir, -Math.sin(tilt)).normalize();
-      const d2 = dir.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(nrm, Math.sin(tilt)).normalize();
-      const root = p.clone().multiplyScalar(k).addScaledVector(nrm, size * 0.035 * k);
-      const sp2 = specFromLook(look, rng, 0.92 + 0.12 * rng());
-      b.add({
-        ...sp2,
-        loose: Math.max(sp2.loose, 0.55),
-        root,
-        dir: d2,
-        normal: n2,
-        skinNormal: nrm.clone(),
-        iriNormal: n2,
-        width: wid * k * (0.85 + 0.3 * rng()),
-        length: len * k * (0.85 + 0.3 * rng()),
-        cols: 3,
-        rows: 4,
-        curl: 0.06 + rng() * 0.1,
-        asym: 0,
-        ...skin,
-        rand: rng(),
-        coord: loft.bodyCoord(loft.sMax) * 0.8,
-        gain: 0.3,
-        cover: 0.6,
-      });
-      ctx.counts.disc++;
+      const a = ((j + (row % 2) * 0.5 + (rng() - 0.5) * 0.3) / n) * Math.PI * 2;
+      const hr = discHeart(a);
+      const rj = r + (rng() - 0.5) * 0.05;
+      const x = c.x + Math.cos(a) * W * hr * rj, y = c.y + Math.sin(a) * H * hr * rj * (Math.sin(a) < 0 ? 1.12 : 1);
+      plant(x, y, Math.cos(a), Math.sin(a), len * (0.85 + 0.3 * rng()), wid, rimLook, { tilt: 10 + row * 5, forward: 0.2, loose: 0.25, curl: 0.1, cover: 0.45 });
     }
   }
 }
@@ -1335,8 +1485,10 @@ function buildFuzz(ctx, layers = 3, rings = 120, segs = 80) {
       const { gold, glit } = tone;
       const shade = tone.shade * wingShadow(loft, g.s, g.a);
       let fuzz = look.fuzz ?? Math.min(0.55 + (look.loose ?? 0) * 0.6, 1);
+      // (kit) down at the vent
+      fuzz = Math.max(fuzz, 0.9 * (1 - smoothstep(0.6, 1.3, g.s)) * (1 - smoothstep(0.3, 0.5, phi)));
       // keep the eyes and the root of the bill clear
-      for (const e of eyes) fuzz *= smoothstep(eyeR * 1.25, eyeR * 2.1, g.p.distanceTo(e));
+      for (const e of eyes) fuzz *= smoothstep(eyeR * 1.0, eyeR * 1.6, g.p.distanceTo(e));
       fuzz *= 1 - smoothstep(loft.sMax - 0.7, loft.sMax - 0.2, g.s);
       // nor over a bare face or an owl's disc
       const s01 = loft.toKit(g.s);
@@ -1428,6 +1580,13 @@ export function buildCoat(rig, { atlas, density = 1, fuzz = {}, seed } = {}) {
     rig, species, loft, k, rest, looks, colours, atlas, sizeK, shading, lookOf, sizeAt, foldTip, seed: seed ?? species.id.length * 977 + 13,
     eyes: [rig.eyes.L.centre.clone().multiplyScalar(k), rig.eyes.R.centre.clone().multiplyScalar(k)],
     eyeR: species.eye.radius * k,
+    brow: species.eye.brow ?? 0,
+    // the brow ridge's line: over each eye, a little forward
+    brows: ['L', 'R'].map((S) => {
+      const E = rig.eyes[S];
+      const up = new THREE.Vector3().crossVectors(E.axis, E.gaze).normalize();
+      return E.centre.clone().addScaledVector(up, E.radius * 1.15).addScaledVector(E.gaze, E.radius * 0.5).multiplyScalar(k);
+    }),
     counts: { contour: 0, gorget: 0, restWing: 0, flight: 0, covert: 0, tail: 0, disc: 0, fuzz: 0 },
     /** inside an owl's facial disc (lab units): the heart outline of body.js's dish, on the front of the face */
     inDisc: discTest(rig, k),
@@ -1486,19 +1645,12 @@ export function buildCoat(rig, { atlas, density = 1, fuzz = {}, seed } = {}) {
 }
 
 function discTest(rig, k) {
-  const fd = rig.species.facialDisc;
-  if (!fd) return () => false;
-  const c = rig.eyes.L.centre.clone().add(rig.eyes.R.centre).multiplyScalar(0.5);
-  c.y -= fd.height * 0.08;
-  c.z += rig.eyes.L.radius * 0.25;
-  const W = fd.width / 2, H = fd.height / 2;
+  const D0 = rig.disc;
+  if (!D0) return () => false;
   return (pLab, edge = 0.97) => {
-    const x = pLab.x / k - c.x, y = pLab.y / k - c.y, z = pLab.z / k;
-    if (z < c.z - H * 0.45) return false;
-    const yy = y / (H * (y < 0 ? 1.12 : 1)), xx = x / W;
-    const a = Math.atan2(yy, xx), sa = Math.sin(a), ca = Math.cos(a);
-    const R = 1 - 0.22 * Math.pow(Math.max(0, sa), 10) - 0.18 * Math.pow(Math.max(0, -sa), 2) * (1 - Math.abs(ca));
-    return Math.hypot(xx, yy) / R < edge;
+    const x = pLab.x / k, y = pLab.y / k, z = pLab.z / k;
+    if (z < D0.c.z - D0.H * 0.45) return false;
+    return discPolar(D0, x, y).r < edge;
   };
 }
 

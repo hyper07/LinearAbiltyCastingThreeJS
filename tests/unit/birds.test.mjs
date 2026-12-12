@@ -407,3 +407,105 @@ test('markings: a soft border never dithers off the belly line (phi 0) into the 
   const sp = resolveSpecies('robin');
   for (const j of [-1, -0.5, 0, 0.5, 1]) assert.equal(lookAt(sp, 0.75, 0, j), 'breast');
 });
+
+// ---------------------------------------------------------------- close-up quality: tousle, eyes, the owl's disc
+import { tousleAt, TOUSLE_SLEEK, clipShaft } from '../../src/shared/birds/coat.js';
+import { discFrame, discPoint, discPolar, discHeart, discDepthAt, EYE_DEPTH, bodyProfile } from '../../src/shared/birds/rig.js';
+import { eyeSpec } from '../../src/shared/birds/body.js';
+
+test('tousle: sleek by default, the lab’s ragged crown only on the hummingbird, regions override', () => {
+  const k = resolveSpecies('kingfisher');
+  const t = tousleAt(k, 0.5, 0.8);
+  assert.equal(t.crown, 0);
+  assert.ok(t.jitter < 0.5 && t.stray < 0.2 && t.scapular === 0, JSON.stringify(t));
+  const h = tousleAt(resolveSpecies('hummingbird'), 0.95, 0.9);
+  assert.equal(h.crown, 1);
+  assert.equal(h.jitter, 1);
+  assert.equal(h.crownMix, 'face');
+  // the robin's breast is fluffier than its back
+  const r = resolveSpecies('robin');
+  assert.ok(tousleAt(r, 0.4, 0.2).jitter > tousleAt(r, 0.4, 0.9).jitter);
+  // a species with no tousle at all is sleek
+  const bare = { plumage: {} };
+  assert.deepEqual({ ...tousleAt(bare, 0.5, 0.5), crownMix: undefined }, { ...TOUSLE_SLEEK, crownMix: undefined });
+});
+
+test('eye clearance: a shaft stops where it first comes within reach of the eye; one passing wide is untouched', () => {
+  const root = new THREE.Vector3(0, 0, 0);
+  const dir = new THREE.Vector3(1, 0, 0);
+  // straight over an eye 1 unit ahead: stops at its rim
+  near(clipShaft(root, dir, 3, new THREE.Vector3(1.5, 0, 0), 0.5), 1, 1e-9);
+  // passing 0.6 beside an eye of reach 0.5: whole
+  near(clipShaft(root, dir, 3, new THREE.Vector3(1.5, 0.6, 0), 0.5), 3, 1e-9);
+  // the eye behind the root: whole; the root inside the reach: nothing
+  near(clipShaft(root, dir, 3, new THREE.Vector3(-1, 0, 0), 0.5), 3, 1e-9);
+  assert.equal(clipShaft(root, dir, 3, new THREE.Vector3(0.2, 0, 0), 0.5), 0);
+  // too short to reach it: whole
+  near(clipShaft(root, dir, 0.8, new THREE.Vector3(1.5, 0, 0), 0.5), 0.8, 1e-9);
+});
+
+test('eyes: set EYE_DEPTH radii under the skin, so only a cap shows; species openings and pupils', () => {
+  for (const id of SPECIES_IDS) {
+    const rig = rigOf(id);
+    for (const S of ['L', 'R']) {
+      const E = rig.eyes[S];
+      assert.ok(Number.isFinite(E.centre.x + E.centre.y + E.centre.z), `${id} eye`);
+      near(E.gaze.length(), 1, 1e-6);
+      near(E.axis.dot(E.gaze), 0, 1e-6);
+    }
+    const es = eyeSpec(rig.species);
+    assert.ok(es.opening[0] >= es.opening[1] && es.opening[1] > 15, `${id} opening ${es.opening}`);
+    assert.ok(es.pupil > 0.2 && es.pupil < es.iris, `${id} pupil`);
+  }
+  assert.ok(EYE_DEPTH > 0.4 && EYE_DEPTH < 0.8);
+  // a robin's ring is thin; the eagle's pupil small in a pale iris
+  assert.ok(eyeSpec(resolveSpecies('robin')).ringWidth < 0.25);
+  assert.ok(eyeSpec(resolveSpecies('eagle')).pupil < eyeSpec(resolveSpecies('robin')).pupil);
+});
+
+test('owl disc: a heart (notch over the bill, point at the chin), polar round trip, the eyes in its hollows', () => {
+  assert.ok(discHeart(Math.PI / 2) < 0.8, 'notch at the top');
+  near(discHeart(0), 1, 1e-9);
+  const rig = rigOf('barnowl');
+  const D0 = rig.disc;
+  assert.ok(D0 && D0.W > 0 && D0.H > 0);
+  for (const [r, a] of [[0.3, 0.4], [0.7, 2.5], [0.95, -1.2]]) {
+    const p = discPoint(D0, r, a);
+    const q = discPolar(D0, p.x, p.y);
+    near(q.r, r, 1e-9);
+    near(Math.atan2(Math.sin(q.a - a), Math.cos(q.a - a)), 0, 1e-9);
+  }
+  // each eye's centre lies EYE_DEPTH radii behind the dish in front of it: only its front shows
+  for (const S of ['L', 'R']) {
+    const E = rig.eyes[S];
+    near(discDepthAt(D0, E.centre.x, E.centre.y) - E.centre.z, E.radius * EYE_DEPTH, 1e-9);
+  }
+  // frame from the eyes: between them, a little below
+  const f = discFrame(rig.species, rig.eyes);
+  near(f.c.x, 0, 1e-9);
+  assert.ok(f.c.y < rig.eyes.L.centre.y);
+});
+
+test('the coat keeps the eyes clear and the owl wears a dense disc, a ridge and a ruff', () => {
+  const owl = rigOf('barnowl');
+  const o = buildCoat(owl, { atlas: fakeAtlas(owl.species, owl), fuzz: false });
+  assert.ok(o.counts.disc > 2000, `disc ${o.counts.disc}`);
+  // no feather root inside either eye
+  const g = o.feathers, R = g.attributes.aRoot;
+  for (const S of ['L', 'R']) {
+    const E = owl.eyes[S];
+    for (let i = 0; i < R.count; i += 7) {
+      const d = Math.hypot(R.getX(i) - E.centre.x, R.getY(i) - E.centre.y, R.getZ(i) - E.centre.z);
+      assert.ok(d > E.radius * 0.9, `root in the ${S} eye`);
+    }
+  }
+});
+
+test('body profile: a raptor’s head is longer than tall, a thick neck carries the girth up', () => {
+  const e = resolveSpecies('eagle');
+  const p = bodyProfile(e);
+  const plain = bodyProfile({ ...e, body: { ...e.body, headLength: undefined, neckFill: undefined, crown: undefined } });
+  assert.ok(p.headStart < plain.headStart, 'longer head');
+  const neck = (pp) => pp.frame(pp.neckS, {}).w;
+  assert.ok(neck(p) > neck(plain), 'thicker neck');
+});

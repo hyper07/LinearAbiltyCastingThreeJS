@@ -49,11 +49,58 @@ if (vFeath.z > 0.001) {
   diffuseColor.rgb *= mix(1.0, shade * shaft * barbs, vFeath.z * aa);
 }`;
 
+// The bare parts (aBare = kind, a, b, c; body.js): bills are glossy horn, darker and duller at
+// the base, with a dark gape line where the mandibles meet; legs and toes carry scutes —
+// transverse plates down the front of the tarsus and across the top of the toes, small round
+// scales behind and below; claws are glossy. Everything fades to its average before the
+// cells get smaller than a couple of pixels (no shimmer).
+export const BARE_GLSL = /* glsl */ `
+fBareRough = -1.0; fBareSpec = 1.0;
+if (vBare.x > 0.5) {
+  float kind = vBare.x;
+  if (kind < 2.5) {
+    // bill: the gape line along the cutting edge, a gloss gradient base → tip
+    float e = vBare.z;
+    float aw = fwidth(e) + 1e-4;
+    float gape = smoothstep(0.9 - aw, 0.97, e);
+    diffuseColor.rgb *= 1.0 - 0.6 * gape;
+    diffuseColor.rgb *= 1.0 + 0.04 * sin(vBare.y * 90.0 + e * 6.0) * (1.0 - smoothstep(0.02, 0.2, fwidth(vBare.y * 90.0)));
+    fBareRough = mix(0.55, 0.22, smoothstep(0.05, 0.85, vBare.y)) + 0.25 * gape;
+    fBareSpec = mix(1.4, 2.6, smoothstep(0.1, 0.9, vBare.y));
+  } else if (kind < 4.5) {
+    // scutes: rows along the leg (b: 1 on the scuted face … −1 behind)
+    float y = vBare.y;
+    float face = smoothstep(-0.1, 0.45, vBare.z);
+    float fwy = fwidth(y) + 1e-4;
+    float g = fract(y);
+    float plate = smoothstep(0.0, 0.12 + fwy, g) * (1.0 - smoothstep(0.82 - fwy, 1.0, g));
+    // behind: little round scales in staggered rows round the leg
+    vec2 q = vec2(vBare.w * 2.6, y * 2.0);
+    q.x += mod(floor(q.y), 2.0) * 0.5;
+    vec2 f = fract(q) - 0.5;
+    float fwq = fwidth(q.x) + fwidth(q.y);
+    float bead = 1.0 - smoothstep(0.32, 0.5 + fwq, length(f));
+    float pat = mix(mix(0.72, 1.06, bead), mix(0.62, 1.08, plate), face);
+    float res = 1.0 - smoothstep(0.25, 0.6, max(fwy, fwq * 0.5));
+    diffuseColor.rgb *= mix(0.95, pat, res);
+    fBareRough = mix(0.75, 0.6, face * plate * res);
+    fBareSpec = 0.8;
+  } else if (kind < 5.5) {
+    // claw: dark horn, glossy toward the point
+    fBareRough = mix(0.45, 0.28, vBare.y);
+    fBareSpec = 1.6;
+  } else {
+    // the bare skin round the eye: soft sheen
+    fBareRough = 0.5;
+    fBareSpec = 1.2;
+  }
+}`;
+
 /**
  * Patch a MeshStandardMaterial with the structural-colour lobe, the ruffle hinge,
  * a downy rim light and matte feather specular. Returns the uniforms.
  */
-export function applyPlumage(material, { flash = 1, power = 7, fluff = true, rim = 1.4, specular = 0.35, scales = false, key = 'bird-plumage-v3' } = {}) {
+export function applyPlumage(material, { flash = 1, power = 7, fluff = true, rim = 1.4, specular = 0.35, scales = false, bare = false, key = 'bird-plumage-v3' } = {}) {
   const uniforms = { uFluff: { value: 0 }, uFlash: { value: flash }, uPower: { value: power }, uRim: { value: rim }, uSpec: { value: specular } };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -64,9 +111,9 @@ attribute vec4 aIri2;
 attribute vec4 aLift;
 uniform float uFluff;
 varying vec4 vIri;
-varying vec4 vIri2;${scales ? '\nattribute vec4 aFeath;\nvarying vec4 vFeath;' : ''}`)
+varying vec4 vIri2;${scales ? '\nattribute vec4 aFeath;\nvarying vec4 vFeath;' : ''}${bare ? '\nattribute vec4 aBare;\nvarying vec4 vBare;' : ''}`)
       .replace('#include <begin_vertex>', `vec3 transformed = vec3(position)${fluff ? ' + aLift.xyz * aLift.w * uFluff' : ''};
-vIri = aIri; vIri2 = aIri2;${scales ? ' vFeath = aFeath;' : ''}`);
+vIri = aIri; vIri2 = aIri2;${scales ? ' vFeath = aFeath;' : ''}${bare ? ' vBare = aBare;' : ''}`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform float uFlash;
@@ -76,9 +123,13 @@ uniform float uSpec;
 varying vec4 vIri;
 varying vec4 vIri2;
 ${scales ? 'varying vec4 vFeath;' : ''}
+${bare ? 'varying vec4 vBare;\nfloat fBareRough;\nfloat fBareSpec;' : ''}
 ${IRIDESCENCE_GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-${scales ? SCALES_GLSL : ''}`)
+${scales ? SCALES_GLSL : ''}
+${bare ? BARE_GLSL : ''}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+${bare ? 'if (fBareRough >= 0.0) roughnessFactor = fBareRough;' : ''}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
 {
   vec3 V = geometryViewDir;
@@ -103,11 +154,13 @@ ${scales ? SCALES_GLSL : ''}`)
   // downy edge light: thin barbs scatter at grazing angles (clamped base: never pow of a negative)
   float fres = pow(clamp(1.0 - abs(dot(normal, V)), 0.0, 1.0), 3.0);
   reflectedLight.indirectDiffuse += diffuseColor.rgb * ambient * fres * uRim;
-  reflectedLight.directSpecular *= uSpec;
-  reflectedLight.indirectSpecular *= uSpec;
+  float fSpecK = uSpec;
+  ${bare ? 'if (vBare.x > 0.5) { fSpecK = fBareSpec; reflectedLight.indirectDiffuse -= diffuseColor.rgb * ambient * fres * uRim * 0.8; }' : ''}
+  reflectedLight.directSpecular *= fSpecK;
+  reflectedLight.indirectSpecular *= fSpecK;
 }`);
   };
-  material.customProgramCacheKey = () => `${key}-${fluff ? 1 : 0}${scales ? '-s' : ''}`;
+  material.customProgramCacheKey = () => `${key}-${fluff ? 1 : 0}${scales ? '-s' : ''}${bare ? '-b' : ''}`;
   material.userData.plumage = uniforms;
   return uniforms;
 }
