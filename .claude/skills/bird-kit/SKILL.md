@@ -1,0 +1,86 @@
+---
+name: bird-kit
+description: Use when building anything with birds in this repo for any game or app. It covers birds and bird species (hummingbird, European robin, house sparrow, common kingfisher, blue jay, barn swallow, scarlet macaw / parrots, barn owl / owls, bald eagle / raptors, and new species from presets), feathers (flight feathers, primaries, secondaries, tertials, coverts, contour feathers, down, rectrices, rachis, vanes, barbs, feather patterns — bars, spots, edging, gradients, eye-spots, tip bands, streaks), plumage and markings, iridescence and structural colour (thin-film sheen, gorgets, glossy backs), beaks, eyes, eyelids and blinks, legs, feet and perching grip, owl facial discs, crests, wings (elliptical, high-aspect, slotted, pointed, hovering), wing folding, tails (forked, square, rounded, wedge, graduated, streamers), bird flight and realistic movement (wingbeat frequency by size, flapping with up/down-stroke asymmetry, bounding flight, flap-gliding, gliding, soaring with banking turns, hovering, figure-eight strokes, wing blur, take-off, landing with flare and feet forward), perching on swaying branches, hopping, perched idle behaviour (breathing, head-stabilised glances and saccades, blinks, preening, ruffle-and-shake, tail flicks, song), flocks and boids with species spacing, birdsong and calls (WebAudio), bird LOD and low-GPU quality, rigged bird GLB assets with animation clips, feather textures and atlases, a feather inspector, and Feather Lab's hero hummingbird. It draws on Feather Lab (src/shared/feather, after ttillberg's codevember-2026/12 "Feather", MIT), catalogued in knowledge/bird-kit.md, with the API in src/shared/birds/, ready GLBs in public/assets/birds/ and the Aviary demo (/aviary.html).
+---
+
+# Bird kit: Feather Lab's feathers and behaviour, for every bird
+
+Feather Lab (`/feather-lab.html`, `src/shared/feather/`) is one hummingbird built feather by
+feather. The bird kit (`src/shared/birds/`) turns what it knows into reusable functions: a
+feather, a plumage, a generic avian rig with nine real species, and movement controllers
+driven by real biomechanics. Don't model a bird, a wing or a flock again. Take these.
+
+## 1. Find the piece (cheap)
+
+```bash
+npm run kb -- bird                        # every own.birds.* record
+npm run kb -- feather pattern             # own.birds.feather
+npm run kb -- flock boids                 # own.birds.flock
+npm run kb -- --show own.birds.assets     # the GLB list
+```
+
+Then read only the section of `knowledge/bird-kit.md` you need:
+
+| § | covers |
+|---|---|
+| 1 | the kit's API; what is pure (node), portable, or bound |
+| 2–10 | Feather Lab: loft, feather builder, plumage shader, species table, rig and solver, behaviour layers, twig and sway, insects/seeds/ambience, post and settings, pitfalls |
+| 11 | feathers: shape maths, patterns, painting, atlas, `createFeather` |
+| 12 | plumage, markings, body, bill, eyes, legs, owl disc, the plumage material |
+| 13 | the generic rig, wing folding, head stabilisation, leg IK |
+| 14 | the nine species and what makes each read; writing a new one |
+| 15 | movement: wingbeat scaling, flight styles, flight controller, perched behaviour, flocks |
+| 16 | LOD, quality, performance |
+| 17 | ready assets and the exporter |
+| 18 | the Aviary demo |
+| 19 | checking; known issues |
+
+## 2. Three ways to use it
+
+**Ready GLBs: drop them in.** `public/assets/birds/<id>.glb` (`catalog.json`): one skinned bird
+per species, perched rest pose (feet at the origin, bill toward +Z, metres), MeshStandardMaterial
+(vertex colours × an alpha-tested feather atlas), clips `Perch`, `Fly`, `Glide`, `Hover`,
+`TakeOff`, `Land`. Stock `GLTFLoader` + `AnimationMixer`. Feather atlases and showcase feathers
+in `textures/`. Regenerate: `npm run bird:export` (dev server up). Check:
+`tools/bird-export/view.html?ids=robin,eagle&clip=Fly`.
+
+**Live kit (WebGL2): birds that fly, perch, flock.**
+
+```js
+import { createBird, createFlightController, createFlock, createFlockSim, resolveSpecies } from '../shared/birds/index.js';
+const bird = createBird('robin', { lod: 'hero' });          // 'hero' | 'mid' | 'far'; lods: [...] to switch
+scene.add(bird.root);
+const fly = createFlightController(bird, { perch, onPush: (p, kg) => branch.kick(kg) });
+fly.perchAt(perch, { facing: -1 });                          // perch.at(out) → { point, up, tangent, radius }
+fly.update(dt);                                              // every frame
+fly.takeOff(); fly.wander({ centre, radius, height }); fly.land(perch); fly.hover(point, faceTo); fly.hopBy(0.05);
+fly.perchLayer.sing(1.5); fly.perchLayer.ruffle(); fly.perchLayer.preen(1); fly.perchLayer.setAttention(camera.position);
+const sp = resolveSpecies('sparrow');
+const flock = createFlock(() => createBird('sparrow', { lods: ['mid', 'far'], lod: 'mid' }), createFlockSim({ count: 30, spacing: sp.flight.spacing, minSpeed: 6, maxSpeed: 9 }));
+scene.add(flock.group);  /* each frame */ flock.update(dt, camera);
+```
+
+Pieces: `createFeather(spec)` (one feather mesh), `createFeatherAtlas`, `createPlumage(rig)`,
+`applyPlumage(material)` (structural colour + ruffle + downy rim for any MeshStandardMaterial),
+`createRig` / `applyPose` / `headAngles`, `createPerchBehaviour`, `createBirdSong(ctx)`,
+`resolveBirdQuality`. Pure and node-importable: `biomech.js`, `flock.js`, `featherShape.js`,
+`species.js`, `math.js`.
+
+**Feather Lab's hero hummingbird.** `import { createLabBird } from '../shared/birds/lab.js'`
+(Vite only): the lab's own bird with per-barb glints, scallop gorget, fuzz shells, foraging IK.
+
+## 3. Rules
+
+- **Feather Lab must keep looking and behaving as it does.** Don't edit `src/shared/feather/` to change the kit; `bird/util.ts` only re-exports `birds/math.js` (one source). Before/after shots: `/feather-lab.html?still`.
+- **Units are metres and kilograms**; the root is the centre of mass, +Z is the bill, +X the bird's left.
+- **Real numbers first**: give a new species its real length, span, mass and wing area; the wingbeat comes from the Pennycuick model unless you set a measured `flight.hz`.
+- **Pose through `bird.pose`**, then `bird.applyPose()` (controllers do it in `update`). Head angles are body-relative: use `headAngles(dir, up)` for anything that should look at the world.
+- **Over ~26 Hz a 60 fps frame can't show a wingbeat**: the controller strobes the blades and shows the blur fan. Use slow motion (`fly.timeScale = 0.25`) to show strokes.
+- **Flocks share** geometry (per species × LOD) and the atlas (per species × tile size): build birds through `createBird` with the same options.
+- **Credit**: Feather Lab is ttillberg's codevember-2026/12 "Feather", MIT; keep `src/shared/feather/LICENSE`; both are in `docs/third-party.md`.
+
+## 4. Check the result
+
+1. `node --test tests/unit/birds.test.mjs` (in `npm test`).
+2. Look at frames (Playwright, `--use-angle=metal`): `tools/bird-export/demo.html?species=…&pose=live|fly|spread`, `/aviary.html?nohelp&clean&species=…` with `aviary.flush()`, `aviary.hover()`, `aviary.setScene('flock')`. Watch several frames of a flight, not one; check landings land on the branch and no NaN black squares.
+3. `npm run build`.

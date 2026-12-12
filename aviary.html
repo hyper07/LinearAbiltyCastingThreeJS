@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#2c3a2a" />
+<title>Aviary — nine birds, feather by feather</title>
+<!-- The bird kit's proof page (src/shared/birds/, after Feather Lab): pick one
+     of nine species, see it up close on a swaying branch, flush it to watch its
+     own flight (take-off, flight style, landing back), a mixed flock over a
+     meadow and a lake, and a feather inspector. WebGL2, every feather
+     procedural, sound synthesised. Code: src/shared/aviary/. -->
+<link rel="icon" href="data:," />
+<style>
+  :root { --ink: #2a241c; --paper: rgba(250, 245, 233, .92); --line: rgba(60, 48, 30, .18); --accent: #a2552a; --muted: #6e6352; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2c3a2a; font: 14px/1.4 Georgia, 'Iowan Old Style', 'Palatino Linotype', serif; color: var(--ink); }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  .card { position: fixed; background: var(--paper); border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, .25), 0 0 0 1px var(--line) inset; backdrop-filter: blur(6px); }
+  #title { left: 16px; top: 14px; padding: 10px 16px 10px 14px; display: flex; gap: 12px; align-items: baseline; }
+  #title h1 { margin: 0; font-size: 22px; letter-spacing: .02em; font-weight: 600; }
+  #title span { color: var(--muted); font-style: italic; }
+  #species { left: 16px; top: 72px; padding: 8px; width: 232px; }
+  #species button { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: center; width: 100%; text-align: left; border: 0; background: transparent; padding: 5px 8px; border-radius: 8px; font: inherit; color: inherit; cursor: pointer; }
+  #species button:hover { background: rgba(162, 85, 42, .09); }
+  #species button[aria-pressed='true'] { background: rgba(162, 85, 42, .17); box-shadow: 0 0 0 1px rgba(162, 85, 42, .35) inset; }
+  #species kbd, .keys kbd { font: 600 11px ui-monospace, Menlo, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; text-align: center; background: rgba(255, 255, 255, .5); }
+  #species i { display: block; font-size: 11.5px; color: var(--muted); }
+  #info { right: 16px; top: 14px; width: 300px; padding: 14px 16px; }
+  #info h2 { margin: 0; font-size: 19px; }
+  #info .latin { font-style: italic; color: var(--muted); margin-bottom: 8px; }
+  #info dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 8px 0; font-size: 13px; }
+  #info dt { color: var(--muted); }
+  #info dd { margin: 0; }
+  #info p { margin: 6px 0 0; font-size: 13px; }
+  #info .state { margin-top: 8px; font: 600 12px ui-monospace, Menlo, monospace; color: var(--accent); letter-spacing: .04em; text-transform: uppercase; }
+  #bar { left: 50%; bottom: 16px; transform: translateX(-50%); padding: 6px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 32px); }
+  #bar button, #scenes button, #inspect button, select { font: inherit; color: var(--ink); background: rgba(255, 255, 255, .6); border: 1px solid var(--line); border-radius: 9px; padding: 6px 11px; cursor: pointer; }
+  #bar button:hover, #scenes button:hover { background: #fff; }
+  #bar button:disabled { opacity: .4; cursor: default; }
+  #bar button kbd { margin-left: 6px; font: 600 10px ui-monospace, Menlo, monospace; color: var(--muted); }
+  #scenes { left: 50%; top: 14px; transform: translateX(-50%); padding: 5px; display: flex; gap: 4px; }
+  #scenes button[aria-pressed='true'] { background: var(--ink); color: #fbf6ea; border-color: var(--ink); }
+  #corner { right: 16px; bottom: 16px; padding: 6px 8px; display: flex; gap: 6px; align-items: center; font-size: 12px; }
+  #corner button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, .6); font: 700 15px Georgia, serif; cursor: pointer; }
+  #fps { font: 11px ui-monospace, Menlo, monospace; color: var(--muted); min-width: 52px; text-align: right; }
+  #inspect { right: 16px; top: 14px; width: 300px; padding: 12px 14px; display: none; max-height: calc(100vh - 90px); overflow: auto; }
+  #inspect h3 { margin: 2px 0 8px; font-size: 16px; }
+  #inspect .tiles { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+  #inspect .tiles button { padding: 3px 7px; font-size: 12px; }
+  #inspect .tiles button[aria-pressed='true'] { background: var(--ink); color: #fbf6ea; }
+  #inspect label { display: grid; grid-template-columns: 96px 1fr 40px; gap: 6px; align-items: center; font-size: 12.5px; margin: 4px 0; }
+  #inspect output { font: 11px ui-monospace, Menlo, monospace; color: var(--muted); text-align: right; }
+  #inspect canvas { width: 100%; border-radius: 6px; margin-top: 8px; background: #222; }
+  body.feathers #info, body.feathers #species { display: none; }
+  body.feathers #inspect { display: block; }
+  #toast { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); padding: 6px 14px; font-style: italic; opacity: 0; transition: opacity .4s; pointer-events: none; }
+  #toast.on { opacity: 1; }
+  #credit { position: fixed; left: 16px; bottom: 14px; font-size: 11px; color: rgba(250, 245, 233, .75); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); max-width: 40vw; }
+  #credit a { color: inherit; }
+  body.clean .card, body.clean #credit, body.clean .hp-q { display: none !important; }
+  body.loading #view { opacity: 0; }
+  #view { transition: opacity .6s; }
+  @media (max-width: 900px) { #species { width: 190px; } #species i { display: none; } #info { width: 230px; } }
+  @media (max-width: 640px) { #species, #info { display: none; } }
+</style>
+</head>
+<body class="loading">
+<canvas id="view" tabindex="0" aria-label="A bird on a swaying branch in a meadow by a lake. Pick a species, flush it to fly, watch a flock, or inspect its feathers."></canvas>
+<div id="title" class="card"><h1>Aviary</h1><span>nine birds, feather by feather</span></div>
+<div id="scenes" class="card" role="group" aria-label="Scene"></div>
+<div id="species" class="card" role="group" aria-label="Species"></div>
+<div id="info" class="card" aria-live="polite"></div>
+<div id="inspect" class="card"></div>
+<div id="bar" class="card" role="toolbar" aria-label="Actions"></div>
+<div id="corner" class="card"><span id="fps"></span><select id="quality" aria-label="Graphics quality" title="Graphics quality"><option value="auto">Auto</option><option value="high">High</option><option value="low">Low</option></select><button id="btnMute" title="Sound (M)" aria-label="Sound on or off (M)">♪</button><button id="btnHelp" title="How to play (H)" aria-label="How to play (H)">?</button></div>
+<div id="toast" class="card"></div>
+<div id="credit">Feathers, rig and behaviour after <a href="https://ttillberg.github.io/codevember-2026/12/" target="_blank" rel="noopener">ttillberg's codevember 2026 / 12 "Feather"</a> (MIT).</div>
+<script type="module">
+  import('/src/shared/aviary/main.js').catch((error) => {
+    console.error(error);
+    document.getElementById('toast').textContent = `Unable to start: ${error.message}`;
+    document.getElementById('toast').classList.add('on');
+  });
+</script>
+</body>
+</html>

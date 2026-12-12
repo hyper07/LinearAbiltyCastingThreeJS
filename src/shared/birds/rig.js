@@ -1,0 +1,550 @@
+// The generic avian rig: one skeleton for every species, sized by its numbers.
+//
+// Root-local space (the bird's own): metres, +Z forward (the bill), +Y up,
+// +X the bird's left. Origin = centre of mass. Bind pose = level flight with
+// the wings spread flat along ±X, the tail closed behind, the legs hanging.
+//
+// Bones:
+//   hips ─ chest ─ neck1 ─ neck2 ─ head ─ jaw, lidL, lidR, crest
+//   hips ─ tail ─ rect0…rectN (one per rectrix, both sides)
+//   hips ─ legL ─ ankleL ─ footL ─ toeL0…3   (and R)
+//   chest ─ humerusL ─ ulnaL ─ manusL ─ primaryL0…9 (+ alula)
+//                       └ secondaryL0…n, tertialL0…k ; humerusL ─ humeralL0…2   (and R)
+// Each flight feather and rectrix has its own bone, so folding the wing can
+// turn each feather about its root (as the follicle ligaments do in a real
+// wing) and the tail can fan. Coverts ride on their flight feather's bone.
+import * as THREE from 'three';
+import { clamp, lerp, smoothstep, catmull } from './math.js';
+import { primaryLengths, rectrixLengths } from './species.js';
+
+const D = Math.PI / 180;
+/** the eyelid shell is built rolled this far up and back (radians); a blink rolls it down */
+export const LID_OPEN = 1.75;
+
+// ------------------------------------------------------------------ body profile
+
+/**
+ * The body loft's keys from the species numbers (all metres). s ∈ [0, 1] runs
+ * vent → bill base along +Z. Returns { L, keys: { s, z, y, w, rd, rv }[], bodyEnd,
+ * headStart, zOf(s), frame(s) } — frame(s) interpolates the keys (Catmull-Rom).
+ */
+export function bodyProfile(species) {
+  const b = species.body;
+  const L = b.length;
+  const W = b.width * L; // max half width
+  const dep = b.depth * L; // dorsal + ventral
+  const head = b.head; // head diameter / L
+  const H = (head * L) / 2; // head radius
+  const neck = b.neck;
+  const bodyEnd = clamp(1 - head * 0.85 - neck, 0.45, 0.85);
+  const headStart = 1 - head * 0.95;
+  const rd0 = dep * 0.42, rv0 = dep * 0.58 * (b.belly ?? 1);
+  // feathered birds hide the neck: it tapers smoothly from the chest to the head; only long necks narrow
+  const neckW = lerp(lerp(W * 0.8, H, 0.55), H * 0.82, smoothstep(0.06, 0.18, neck));
+  const neckS = (bodyEnd + headStart) / 2;
+  const headRise = H * 0.35;
+  const k = (s, w, rd, rv, y = 0) => ({ s, w, rd, rv, y });
+  const keys = [
+    k(0, W * 0.14, rd0 * 0.2, rv0 * 0.16, rd0 * 0.15),
+    k(bodyEnd * 0.12, W * 0.5, rd0 * 0.48, rv0 * 0.5, rd0 * 0.08),
+    k(bodyEnd * 0.32, W * 0.86, rd0 * 0.85, rv0 * 0.9),
+    k(bodyEnd * 0.55, W, rd0, rv0),
+    k(bodyEnd * 0.8, W * 0.96, rd0 * 0.95, rv0 * 0.92),
+    k(bodyEnd, W * 0.8, rd0 * 0.82, rv0 * 0.72, headRise * 0.1),
+    k(neckS, neckW, Math.max(neckW * 0.95, H * 0.7), Math.max(neckW * 1.05, H * 0.75), headRise * 0.55),
+    k(headStart, H * 0.86, H * 0.86, H * 0.86, headRise * 0.9),
+    k(1 - head * 0.68, H * 0.98, H * 1.0, H * 0.95, headRise),
+    k(1 - head * 0.42, H * 0.97, H * 0.98, H * 0.9, headRise),
+    k(1 - head * 0.18, H * 0.78, H * 0.78, H * 0.7, headRise * 0.95),
+    k(1, Math.max(species.beak.width * 0.62, H * 0.32), Math.max(species.beak.depth * 0.6, H * 0.34), Math.max(species.beak.depth * 0.5, H * 0.28), headRise * 0.85),
+  ];
+  // the centre of mass sits about 45 % along the torso
+  const zCm = bodyEnd * 0.47 * L;
+  for (const key of keys) key.z = key.s * L - zCm;
+  // resample the keys at even s so Catmull-Rom works on a uniform parameter
+  const N = 48;
+  const even = [];
+  for (let i = 0; i <= N; i++) {
+    const s = i / N;
+    let j = 0;
+    while (j < keys.length - 2 && keys[j + 1].s < s) j++;
+    const a = keys[j], c = keys[j + 1];
+    const t = clamp((s - a.s) / Math.max(1e-6, c.s - a.s), 0, 1);
+    const u = t * t * (3 - 2 * t);
+    even.push({ s, z: s * L - zCm, y: lerp(a.y, c.y, u), w: lerp(a.w, c.w, u), rd: lerp(a.rd, c.rd, u), rv: lerp(a.rv, c.rv, u) });
+  }
+  const arr = (f) => even.map(f);
+  const ys = arr((e) => e.y), ws = arr((e) => e.w), rds = arr((e) => e.rd), rvs = arr((e) => e.rv);
+  const frame = (s, out = {}) => {
+    const t = clamp(s, 0, 1) * N;
+    out.s = s;
+    out.z = s * L - zCm;
+    out.y = catmull(ys, t);
+    out.w = Math.max(1e-5, catmull(ws, t));
+    out.rd = Math.max(1e-5, catmull(rds, t));
+    out.rv = Math.max(1e-5, catmull(rvs, t));
+    return out;
+  };
+  return { L, W, H, dep, rd0, rv0, keys, bodyEnd, headStart, neckS, zCm, frame, zOf: (s) => s * L - zCm };
+}
+
+/**
+ * A point on the body surface: s along, theta round (0 = belly line, π/2 the left
+ * side, π the back line, 3π/2 the right side). Superellipse sections (n = 2.3:
+ * fuller than an ellipse, as feathered bodies are).
+ */
+export function loftPoint(profile, s, theta, out = new THREE.Vector3()) {
+  const f = profile.frame(s, _fr);
+  const c = Math.cos(theta), sn = Math.sin(theta);
+  const e = 2 / 2.3;
+  const sx = Math.sign(sn) * Math.pow(Math.abs(sn), e);
+  const sy = Math.sign(c) * Math.pow(Math.abs(c), e);
+  const r = c > 0 ? f.rv : f.rd;
+  return out.set(f.w * sx, f.y - r * sy, f.z);
+}
+const _fr = {};
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
+/** Surface normal (numerical). */
+export function loftNormal(profile, s, theta, out = new THREE.Vector3()) {
+  const ds = 0.004, dt = 0.01;
+  loftPoint(profile, Math.min(1, s + ds), theta, _a);
+  loftPoint(profile, Math.max(0, s - ds), theta, _b);
+  loftPoint(profile, s, theta + dt, _c);
+  loftPoint(profile, s, theta - dt, _d);
+  _a.sub(_b);
+  _c.sub(_d);
+  out.crossVectors(_c, _a).normalize();
+  // the parameterisation is outward for theta increasing toward +X at the belly
+  loftPoint(profile, s, theta, _b);
+  const f = profile.frame(s, _fr);
+  _d.set(_b.x, _b.y - f.y, 0);
+  if (out.dot(_d) < 0 && _d.lengthSq() > 1e-12) out.negate();
+  return out;
+}
+
+/** phi (0 belly … 1 back) and side (+1 left, -1 right) of a theta. */
+export function thetaToPhi(theta) {
+  const t = ((theta % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  return t <= Math.PI ? { phi: t / Math.PI, side: 1 } : { phi: (2 * Math.PI - t) / Math.PI, side: -1 };
+}
+
+// ------------------------------------------------------------------ skeleton
+
+/** Spine bone stations along s, from the profile. */
+export function spineStations(profile) {
+  const p = profile;
+  return {
+    tail: 0.03,
+    hips: p.bodyEnd * 0.3,
+    chest: p.bodyEnd * 0.78,
+    neck1: p.bodyEnd * 0.98,
+    neck2: (p.neckS + p.headStart) / 2,
+    head: 1 - (1 - p.headStart) * 0.62,
+  };
+}
+
+/**
+ * Build the skeleton (bones in bind pose, positions root-local) and the
+ * measurements the geometry builders need.
+ */
+export function createRig(species) {
+  const profile = bodyProfile(species);
+  const st = spineStations(profile);
+  const bones = {};
+  const list = [];
+  const make = (name, parent, pos) => {
+    const b = new THREE.Bone();
+    b.name = name;
+    b.userData.bind = pos.clone(); // root-local bind position
+    if (parent) {
+      b.position.copy(pos).sub(parent.userData.bind);
+      parent.add(b);
+    } else b.position.copy(pos);
+    bones[name] = b;
+    list.push(b);
+    return b;
+  };
+  const fr = (s) => profile.frame(s, {});
+  const at = (s, dy = 0) => {
+    const f = fr(s);
+    return new THREE.Vector3(0, f.y + dy, f.z);
+  };
+  const root = make('root', null, new THREE.Vector3());
+  const hips = make('hips', root, at(st.hips));
+  const chest = make('chest', hips, at(st.chest));
+  const neck1 = make('neck1', chest, at(st.neck1));
+  const neck2 = make('neck2', neck1, at(st.neck2));
+  const head = make('head', neck2, at(st.head));
+  const fBill = fr(1);
+  const billBase = new THREE.Vector3(0, fBill.y - fBill.rv * 0.15, fBill.z);
+  make('jaw', head, billBase.clone().add(new THREE.Vector3(0, -species.beak.depth * 0.08, -species.beak.depth * 0.1)));
+  make('crest', head, at(1 - (1 - profile.headStart) * 0.45, profile.H * 0.75));
+  // eyes: on the side of the head, or turned to the front (owls)
+  const eyes = {};
+  const fwd = species.eye.forward ?? 0.15;
+  const sEye = lerp(1 - (1 - profile.headStart) * 0.36, 1 - (1 - profile.headStart) * 0.13, smoothstep(0.3, 1, fwd));
+  const thEye = lerp(0.6, 0.66, fwd) * Math.PI;
+  for (const side of [1, -1]) {
+    const S = side > 0 ? 'L' : 'R';
+    const th = side > 0 ? thEye : 2 * Math.PI - thEye;
+    const surf = loftPoint(profile, sEye, th, new THREE.Vector3());
+    const n = loftNormal(profile, sEye, th, new THREE.Vector3());
+    const r = species.eye.radius;
+    const gaze = n.clone().lerp(new THREE.Vector3(side * 0.18, 0.05, 1), clamp(fwd, 0, 1) * 0.85).normalize();
+    // the eyeball sits half in the head; owls' are tubes set deep in the disc
+    const centre = surf.clone().addScaledVector(n, -r * (fwd > 0.8 ? 0.15 : 0.42));
+    if (fwd > 0.8) { centre.x = side * Math.max(Math.abs(centre.x), profile.H * 0.32); centre.z = Math.max(centre.z, surf.z); }
+    const axis = new THREE.Vector3().crossVectors(gaze, new THREE.Vector3(0, 1, 0)).normalize();
+    const lid = make(`lid${S}`, head, centre);
+    // (body.js sets the lid's axis and angles when it builds the shell)
+    lid.userData.axis = axis;
+    lid.userData.open = 0;
+    lid.userData.closed = -LID_OPEN;
+    eyes[S] = { centre, gaze, radius: r, axis, s: sEye, theta: th };
+  }
+  // tail: the pygostyle at the top of the vent
+  const f0 = fr(0.02);
+  const tail = make('tail', hips, new THREE.Vector3(0, f0.y + f0.rd * 0.35, f0.z));
+
+  // rectrices: one bone each, roots fanned across the pygostyle
+  const rl = rectrixLengths(species);
+  const nSide = rl.length;
+  const rect = [];
+  const tailW = f0.w * 1.6 + species.tail.length * 0.06;
+  for (let side = -1; side <= 1; side += 2) {
+    for (let i = 0; i < nSide; i++) {
+      const x = side * ((i + 0.5) / nSide) * tailW * 0.5;
+      const b = make(`rect${side > 0 ? 'L' : 'R'}${i}`, tail, tail.userData.bind.clone().add(new THREE.Vector3(x, (nSide - i) * species.tail.length * 0.004, -species.tail.length * 0.02)));
+      b.userData.rectrix = { side, index: i, length: rl[i], x };
+      rect.push(b);
+    }
+  }
+
+  // legs
+  const legs = {};
+  const legLen = species.legs.length;
+  const tibio = legLen * 0.95 + profile.rv0 * 0.2;
+  const fHip = fr(st.hips * 1.05);
+  for (const side of [1, -1]) {
+    const S = side > 0 ? 'L' : 'R';
+    const hip = new THREE.Vector3(side * fHip.w * 0.42, fHip.y - fHip.rv * 0.32, fHip.z + profile.L * 0.03);
+    const leg = make(`leg${S}`, hips, hip);
+    const ankle = make(`ankle${S}`, leg, hip.clone().add(new THREE.Vector3(0, -tibio, 0)));
+    const foot = make(`foot${S}`, ankle, ankle.userData.bind.clone().add(new THREE.Vector3(0, -legLen, 0)));
+    const toes = [];
+    const feet = species.legs.feet;
+    // toe directions (yaw, degrees from forward): anisodactyl 3 forward + hallux back;
+    // zygodactyl (parrots) 2 forward 2 back; owls hold the outer toe sideways
+    const yaws = feet === 'zygodactyl' ? [-18, 18, 160, -160] : feet === 'raptor' && species.eye.forward > 0.8 ? [-12, 22, 180, -80] : [-24, 0, 24, 180];
+    for (let i = 0; i < 4; i++) {
+      const t = make(`toe${S}${i}`, foot, foot.userData.bind.clone());
+      const yaw = side * yaws[i] * D;
+      const dir = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+      t.userData.toe = { yaw, dir, axis: new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize(), length: species.legs.toe * (i === 1 ? 1 : yaws[i] > 120 || yaws[i] < -120 ? 0.62 : 0.82) };
+      toes.push(t);
+    }
+    legs[S] = { leg, ankle, foot, toes, hip, tibio, tarsus: legLen };
+  }
+
+  // wings
+  const pf = species.planform;
+  const fS = fr(st.chest * 1.06);
+  const wings = {};
+  const shoulderX = fS.w * 0.78;
+  const halfSpan = species.size.span / 2 - shoulderX;
+  const [ah, au, am] = pf.arm.map((f) => f * halfSpan);
+  const pLen = primaryLengths(species, halfSpan);
+  const nP = pLen.length;
+  const nS = species.wing.secondaries ?? 9;
+  const nT = species.wing.tertials ?? 3;
+  const secLen = pf.secondary * halfSpan;
+  for (const side of [1, -1]) {
+    const S = side > 0 ? 'L' : 'R';
+    const sh = new THREE.Vector3(side * shoulderX, fS.y + fS.rd * 0.5, fS.z);
+    const humerus = make(`humerus${S}`, chest, sh);
+    const ulna = make(`ulna${S}`, humerus, sh.clone().add(new THREE.Vector3(side * ah, 0, 0)));
+    const manus = make(`manus${S}`, ulna, ulna.userData.bind.clone().add(new THREE.Vector3(side * au, 0, 0)));
+    const tip = manus.userData.bind.clone().add(new THREE.Vector3(side * am, 0, 0));
+    const primaries = [], secondaries = [], tertials = [], humerals = [];
+    // primaries along the hand, P1 at the wrist … Pn at the tip
+    for (let i = 0; i < nP; i++) {
+      const t = 0.04 + 0.96 * (i / Math.max(1, nP - 1));
+      const pos = manus.userData.bind.clone().lerp(tip, t).add(new THREE.Vector3(0, 0, -am * 0.02));
+      const b = make(`primary${S}${i}`, manus, pos);
+      const x = i / Math.max(1, nP - 1);
+      // spread angle (from the span toward the trailing edge), degrees
+      const open = lerp(pf.fan[0], pf.fan[1], Math.pow(x, 0.85));
+      b.userData.feather = { group: 'primary', index: i, length: pLen[i], open, fold: 3 + (nP - 1 - i) * 0.9, rank: i };
+      primaries.push(b);
+    }
+    // secondaries along the forearm, S1 at the wrist … Sn at the elbow
+    for (let i = 0; i < nS; i++) {
+      const t = 0.97 - 0.92 * (i / Math.max(1, nS - 1));
+      const pos = ulna.userData.bind.clone().lerp(manus.userData.bind, t).add(new THREE.Vector3(0, 0, -au * 0.03));
+      const b = make(`secondary${S}${i}`, ulna, pos);
+      const x = i / Math.max(1, nS - 1);
+      b.userData.feather = { group: 'secondary', index: i, length: secLen * (1 - 0.06 * x), open: lerp(pf.fan[0] - 8, pf.fan[0] - 2, x) - 4, fold: lerp(160, 168, x), rank: nP + i };
+      secondaries.push(b);
+    }
+    for (let i = 0; i < nT; i++) {
+      const t = 0.12 - 0.1 * (i / Math.max(1, nT - 1));
+      const pos = ulna.userData.bind.clone().lerp(manus.userData.bind, t).add(new THREE.Vector3(0, 0, -au * 0.02));
+      const b = make(`tertial${S}${i}`, ulna, pos);
+      b.userData.feather = { group: 'tertial', index: i, length: secLen * (0.92 - 0.12 * i), open: pf.fan[0] + 4 + i * 4, fold: 170 + i * 2, rank: nP + nS + i };
+      tertials.push(b);
+    }
+    for (let i = 0; i < 3; i++) {
+      const t = 0.85 - 0.35 * i;
+      const pos = sh.clone().lerp(ulna.userData.bind, t).add(new THREE.Vector3(0, 0, -ah * 0.05));
+      const b = make(`humeral${S}${i}`, humerus, pos);
+      b.userData.feather = { group: 'humeral', index: i, length: secLen * (0.78 - 0.12 * i), open: pf.fan[0] + 10 + i * 6, fold: 8 + i * 5, rank: nP + nS + nT + i };
+      humerals.push(b);
+    }
+    const alula = make(`alula${S}`, manus, manus.userData.bind.clone().add(new THREE.Vector3(side * am * 0.05, 0, am * 0.05)));
+    alula.userData.feather = { group: 'alula', index: 0, length: pLen[nP - 1] * 0.22, open: -18, fold: -2, rank: nP + nS + nT + 4 };
+    wings[S] = { humerus, ulna, manus, alula, primaries, secondaries, tertials, humerals, shoulder: sh, tip, lengths: { humerus: ah, ulna: au, manus: am, secondary: secLen } };
+  }
+
+  // the folded wing leans out with the flank: from the shoulder down to where the body is widest
+  const foldRoll = 90 - Math.atan2(Math.max(0, profile.W - shoulderX), secLen * 0.8) / D - 2;
+  root.updateMatrixWorld(true);
+  const skeleton = new THREE.Skeleton(list);
+  const index = Object.fromEntries(list.map((b, i) => [b.name, i]));
+  return { species, profile, stations: st, bones, list, index, skeleton, root, wings, legs, eyes, rectrices: rect, tail, halfSpan, billBase, nP, nS, nT, foldRoll };
+}
+
+// ------------------------------------------------------------------ the pose
+
+/** A pose: every number a controller may set. The rig reads it in applyPose. */
+export function createPose() {
+  const wing = () => ({ elev: 0, sweep: 0, twist: 0, fold: 1, fan: 0.5, lift: 0, strokeAxis: null });
+  return {
+    hips: { pitch: 0, roll: 0, crouch: 0 },
+    chest: { pitch: 0, breath: 0 },
+    head: { yaw: 0, pitch: 0, roll: 0 },
+    neck: { pitch: 0, extend: 0 },
+    jaw: 0,
+    crest: 0,
+    blink: 0,
+    fluff: 0,
+    tail: { pitch: 0, yaw: 0, fan: 0, lift: 0 },
+    wingL: wing(),
+    wingR: wing(),
+    legs: { mode: 'hang', footL: new THREE.Vector3(), footR: new THREE.Vector3(), grip: 0, spread: 0, up: new THREE.Vector3(0, 1, 0), tuck: 0 },
+    shake: 0,
+  };
+}
+
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+const qAxis = (axis, a, out = new THREE.Quaternion()) => out.setFromAxisAngle(axis, a);
+/** mirror a left-side rotation for the right side (reflection across x = 0) */
+const mirrorQ = (q) => q.set(q.x, -q.y, -q.z, q.w);
+
+// fold targets for the arm (degrees, about the wing's normal; + toward the trailing edge)
+const ARM_SPREAD = { h: 12, e: -26, w: 12 };
+const ARM_FOLD = { h: 78, e: -156, w: 166 };
+const FOLD_ROLL = 76; // the folded wing lies against the flank (leaning out with it)
+
+function wingBones(rig, S, w) {
+  const W = rig.wings[S];
+  const side = S === 'L' ? 1 : -1;
+  const f = clamp(w.fold, 0, 1);
+  // the arm folds in its own plane; the hand lags the elbow a little (it folds last)
+  const fh = smoothstep(0, 0.8, f), fe = smoothstep(0.05, 0.9, f), fw = smoothstep(0.15, 1, f);
+  const ch = lerp(ARM_SPREAD.h, ARM_FOLD.h, fh) * D + w.sweep;
+  const ce = lerp(ARM_SPREAD.e, ARM_FOLD.e, fe) * D;
+  const cw = lerp(ARM_SPREAD.w, ARM_FOLD.w, fw) * D;
+  const roll = (w.elev + w.lift) - (rig.foldRoll ?? FOLD_ROLL) * D * smoothstep(0.2, 0.95, f);
+  // shoulder: roll about the body axis, then the in-plane angle, then the twist about the span
+  const q = W.humerus.quaternion;
+  qAxis(Z, roll, q);
+  if (w.strokeAxis) {
+    // hover: the stroke turns about a given axis (body space), the arm stays straight
+    qAxis(w.strokeAxis, w.sweep, _q2);
+    q.premultiply(_q2);
+    q.multiply(qAxis(Y, ch - w.sweep, _q));
+  } else q.multiply(qAxis(Y, ch, _q));
+  q.multiply(qAxis(X, w.twist, _q));
+  qAxis(Y, ce, W.ulna.quaternion);
+  qAxis(Y, cw, W.manus.quaternion);
+  if (side < 0) { mirrorQ(q); mirrorQ(W.ulna.quaternion); mirrorQ(W.manus.quaternion); }
+  // feathers: each turns about its root from its bind angle to the posed one
+  const fan = clamp(w.fan, 0, 1.2);
+  const spreadMid = (rig.species.planform.fan[0] + rig.species.planform.fan[1]) / 2;
+  const groups = [W.primaries, W.secondaries, W.tertials, W.humerals];
+  for (const g of groups) {
+    for (const b of g) {
+      const F = b.userData.feather;
+      // closed (one surface) ↔ open (fingers apart)
+      const spreadAng = F.group === 'primary' ? lerp(spreadMid + (F.open - spreadMid) * 0.72, F.open, Math.min(1, fan)) + (fan > 1 ? (F.open - spreadMid) * (fan - 1) : 0) : F.open;
+      const ang = lerp(spreadAng, F.fold, F.group === 'primary' ? fw : fe);
+      qAxis(Y, (ang - F.bindAngle) * D, b.quaternion);
+      if (side < 0) mirrorQ(b.quaternion);
+    }
+  }
+  const A = W.alula.userData.feather;
+  qAxis(Y, (lerp(A.open, A.fold, fw) - A.bindAngle) * D, W.alula.quaternion);
+  if (side < 0) mirrorQ(W.alula.quaternion);
+}
+
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _hip = new THREE.Vector3(), _ank = new THREE.Vector3(), _legD = new THREE.Vector3();
+const _m = new THREE.Matrix4(), _mi = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _down = new THREE.Vector3(0, -1, 0), _dp = new THREE.Vector3(), _ds = new THREE.Vector3(), _aim = new THREE.Vector3();
+
+/** root-local position of a bone (needs fresh world matrices) */
+function localPos(rig, bone, out) {
+  _mi.copy(rig.root.matrixWorld).invert();
+  return out.setFromMatrixPosition(_m.multiplyMatrices(_mi, bone.matrixWorld));
+}
+function localQuat(rig, bone, out) {
+  _mi.copy(rig.root.matrixWorld).invert();
+  _m.multiplyMatrices(_mi, bone.matrixWorld);
+  _m.decompose(_dp, out, _ds);
+  return out;
+}
+
+/** Aim a bone's bind direction (−Y, the leg hanging) at a root-local direction. */
+function aimBone(rig, bone, dirLocal) {
+  localQuat(rig, bone.parent, _pq);
+  _aim.copy(dirLocal).normalize().applyQuaternion(_pq.invert());
+  bone.quaternion.setFromUnitVectors(_down, _aim);
+}
+
+function legIK(rig, S, target, pose) {
+  const L = rig.legs[S];
+  rig.root.updateMatrixWorld(true);
+  localPos(rig, L.leg, _hip);
+  const a = L.tibio, b = L.tarsus;
+  const d = _legD.copy(target).sub(_hip);
+  let dist = d.length();
+  const maxR = (a + b) * 0.999;
+  if (dist > maxR) { d.multiplyScalar(maxR / dist); dist = maxR; }
+  if (dist < Math.abs(a - b) + 1e-5) dist = Math.abs(a - b) + 1e-5;
+  // the intertarsal joint ("ankle", seen as a backward knee) bends back
+  const cosA = clamp((a * a + dist * dist - b * b) / (2 * a * dist), -1, 1);
+  const ang = Math.acos(cosA);
+  const dir = d.clone().normalize();
+  // bend plane: contains the leg line and the bird's back direction (−Z)
+  const back = new THREE.Vector3(0, 0, -1).applyQuaternion(_q.setFromAxisAngle(X, pose.hips.pitch));
+  const n = new THREE.Vector3().crossVectors(dir, back);
+  if (n.lengthSq() < 1e-8) n.set(1, 0, 0);
+  n.normalize();
+  const toKnee = dir.clone().applyAxisAngle(n, ang);
+  _ank.copy(_hip).addScaledVector(toKnee, a);
+  aimBone(rig, L.leg, toKnee);
+  L.leg.updateMatrixWorld(true);
+  aimBone(rig, L.ankle, _w.copy(_hip).add(d).sub(_ank));  // (d is its own vector: _w is free here)
+  L.ankle.updateMatrixWorld(true);
+  // the foot: toes level on the perch (pose.legs.up), facing the bird's heading
+  localQuat(rig, L.ankle, _pq);
+  const up = pose.legs.up;
+  const fwd = new THREE.Vector3(0, 0, 1);
+  fwd.sub(_v.copy(up).multiplyScalar(fwd.dot(up))).normalize();
+  const m = new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(up, fwd), up, fwd);
+  const qWorld = new THREE.Quaternion().setFromRotationMatrix(m);
+  L.foot.quaternion.copy(_pq.invert().multiply(qWorld));
+}
+
+/**
+ * Apply a pose to the rig's bones. Call once per frame after a controller has
+ * written the pose. Legs: 'hang' (bind), 'tuck' (flight), 'ik' (feet at
+ * pose.legs.footL/R, root-local).
+ */
+export function applyPose(rig, pose) {
+  const B = rig.bones;
+  const P = pose;
+  qAxis(X, -P.hips.pitch, B.hips.quaternion);
+  B.hips.quaternion.multiply(qAxis(Z, P.hips.roll + P.shake * 0.25, _q));
+  B.hips.position.copy(B.hips.userData.bind).y -= P.hips.crouch;
+  qAxis(X, -P.chest.pitch, B.chest.quaternion);
+  B.chest.scale.setScalar(1 + P.chest.breath * 0.025);
+  // head turn shared over the neck: the head itself takes the most (birds turn the head, not the neck)
+  const yaw = P.head.yaw, pitch = P.head.pitch, roll = P.head.roll;
+  const share = [0.22, 0.3, 0.48];
+  const neckShare = [0.3, 0.3, 0.4];
+  const neckBones = [B.neck1, B.neck2, B.head];
+  const neckP = [P.neck.pitch * neckShare[0], P.neck.pitch * neckShare[1], P.neck.pitch * neckShare[2]];
+  for (let i = 0; i < 3; i++) {
+    _e.set(-(pitch * share[i] + neckP[i]), yaw * share[i], roll * share[i] + (i === 2 ? P.shake * 0.6 : 0), 'YXZ');
+    neckBones[i].quaternion.setFromEuler(_e);
+  }
+  B.neck2.position.copy(B.neck2.userData.bind).sub(B.neck1.userData.bind).multiplyScalar(1 + P.neck.extend);
+  qAxis(X, clamp(P.jaw, 0, 1) * 22 * D, B.jaw.quaternion);
+  qAxis(X, -clamp(P.crest, -0.3, 1.2) * 55 * D, B.crest.quaternion);
+  for (const S of ['L', 'R']) {
+    const lid = B[`lid${S}`];
+    if (lid) qAxis(lid.userData.axis, lid.userData.open + (lid.userData.closed - lid.userData.open) * clamp(P.blink, 0, 1), lid.quaternion);
+  }
+  // tail: cock up/down, swing, fan
+  qAxis(X, P.tail.pitch, B.tail.quaternion); // + cocks the tail up
+  B.tail.quaternion.multiply(qAxis(Y, P.tail.yaw, _q));
+  const sp = rig.species.tail.shape;
+  const maxFan = sp === 'graduated' || sp === 'streamers' ? 6 : sp === 'forked' ? 8 : 9;
+  const restFan = 0.8;
+  for (const b of rig.rectrices) {
+    const R = b.userData.rectrix;
+    const n = rig.rectrices.length / 2;
+    const ang = R.side * ((R.index + 0.5) / n) * n * lerp(restFan, maxFan, clamp(P.tail.fan, 0, 1)) * D;
+    qAxis(Y, -ang, b.quaternion);
+    b.quaternion.multiply(qAxis(X, -P.tail.lift * (R.index / n) * 0.2, _q));
+  }
+  wingBones(rig, 'L', P.wingL);
+  wingBones(rig, 'R', P.wingR);
+  // legs
+  const legs = P.legs;
+  if (legs.mode === 'ik') {
+    legIK(rig, 'L', legs.footL, P);
+    legIK(rig, 'R', legs.footR, P);
+  } else {
+    for (const S of ['L', 'R']) {
+      const L = rig.legs[S];
+      // tucked: thigh swung forward/up, tarsus folded back under the belly feathers
+      const t = legs.mode === 'tuck' ? 1 : legs.tuck;
+      qAxis(X, -t * 70 * D, L.leg.quaternion);
+      qAxis(X, t * 140 * D, L.ankle.quaternion);
+      L.foot.quaternion.identity();
+    }
+  }
+  for (const S of ['L', 'R']) {
+    for (const toe of rig.legs[S].toes) {
+      const T = toe.userData.toe;
+      if (!T.axis) continue;
+      // curl: + rolls the toe down round the perch (all four, the hallux too)
+      const curl = lerp(-0.12, 1.45, clamp(legs.grip, 0, 1)) + (legs.mode === 'tuck' ? 0.9 : 0);
+      toe.quaternion.setFromAxisAngle(T.axis, curl);
+      if (legs.spread) toe.quaternion.premultiply(_q.setFromAxisAngle(Y, T.yaw * legs.spread * 0.35));
+    }
+  }
+}
+
+/** Mark each feather bone's bind angle (degrees) once the geometry has been built in it. */
+export function setBindAngles(rig, which = 'spread') {
+  for (const S of ['L', 'R']) {
+    const W = rig.wings[S];
+    for (const g of [W.primaries, W.secondaries, W.tertials, W.humerals, [W.alula]]) for (const b of g) b.userData.feather.bindAngle = which === 'spread' ? b.userData.feather.open : b.userData.feather.fold;
+  }
+}
+
+export { mirrorQ, ARM_SPREAD, ARM_FOLD, FOLD_ROLL };
+
+const _hm = new THREE.Matrix4(), _hq = new THREE.Quaternion(), _he = new THREE.Euler(), _hx = new THREE.Vector3(), _hy = new THREE.Vector3(), _hz = new THREE.Vector3();
+/**
+ * Head angles (pose.head yaw / pitch / roll, before the neck's own pitch is taken
+ * off) that point the bill along `dir` with the head's up as close to `up` as it
+ * can be — both in root-local space. This is head stabilisation: give it the
+ * world's forward and up seen from the body, and the eyes stay level whatever
+ * the body does.
+ */
+export function headAngles(dir, up, out = { yaw: 0, pitch: 0, roll: 0 }) {
+  _hz.copy(dir).normalize();
+  _hx.crossVectors(up, _hz);
+  if (_hx.lengthSq() < 1e-8) _hx.set(1, 0, 0);
+  _hx.normalize();
+  _hy.crossVectors(_hz, _hx);
+  _hm.makeBasis(_hx, _hy, _hz);
+  _he.setFromQuaternion(_hq.setFromRotationMatrix(_hm), 'YXZ');
+  out.yaw = _he.y;
+  out.pitch = -_he.x;
+  out.roll = _he.z;
+  return out;
+}

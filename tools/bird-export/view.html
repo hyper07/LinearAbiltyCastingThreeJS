@@ -1,0 +1,57 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>bird assets</title>
+<style>body{margin:0;background:#cfd6c8;overflow:hidden;font:12px system-ui} #l{position:fixed;left:8px;top:6px;color:#223;max-width:90vw} #c{position:fixed;left:8px;bottom:8px;display:flex;gap:6px;flex-wrap:wrap} button{font:inherit;padding:3px 8px}</style></head>
+<body><div id="l"></div><div id="c"></div>
+<script type="module">
+// A plain three.js scene to check the bird GLB assets as they are: stock
+// GLTFLoader, MeshStandard materials, no custom shaders, a sun and a sky light.
+// ?ids=robin,eagle · ?clip=Fly · ?t=0.3 (freeze at a time) · ?gap=0.4 · ?cam=x,y,z&target=x,y,z
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.AgXToneMapping;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xcfd6c8);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
+scene.add(new THREE.HemisphereLight(0xeef2ff, 0x50583a, 0.9));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.4); sun.position.set(-2, 4, 3); scene.add(sun);
+const cat = await (await fetch('/assets/birds/catalog.json')).json();
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.01, 200);
+const controls = new OrbitControls(camera, renderer.domElement);
+const ids = (q.get('ids') || Object.keys(cat.assets).join(',')).split(',');
+const loader = new GLTFLoader(); const mixers = [];
+let x = 0; const box = new THREE.Box3(); const clipNames = new Set();
+for (const id of ids) {
+  const gl = await loader.loadAsync(`/assets/birds/${id}.glb`);
+  const o = gl.scene;
+  const b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3());
+  o.position.x = x - b.min.x; x += s.x + +(q.get('gap') || Math.max(0.1, s.x * 0.3));
+  scene.add(o); box.expandByObject(o);
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(cat.assets[id].perchRadius ?? 0.01, cat.assets[id].perchRadius ?? 0.01, s.x * 1.4, 10), new THREE.MeshStandardMaterial({ color: 0x5a4330 }));
+  stick.rotation.z = Math.PI / 2; stick.position.set(o.position.x, -(cat.assets[id].perchRadius ?? 0.01), 0); scene.add(stick);
+  gl.animations.forEach((c) => clipNames.add(c.name));
+  if (gl.animations.length) { const mx = new THREE.AnimationMixer(o); mx.userData = { anims: gl.animations }; mixers.push(mx); }
+}
+function play(name) {
+  for (const mx of mixers) {
+    mx.stopAllAction();
+    const c = mx.userData.anims.find((a) => a.name === name) ?? mx.userData.anims[0];
+    if (c) mx.clipAction(c).play();
+    if (q.has('t')) mx.setTime(+q.get('t'));
+  }
+  document.getElementById('l').textContent = `${ids.join(' · ')} — stock GLTFLoader · clip ${name}`;
+}
+const cDiv = document.getElementById('c');
+for (const n of clipNames) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => play(n); cDiv.append(b); }
+play(q.get('clip') || 'Perch');
+const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length();
+camera.position.fromArray(q.get('cam')?.split(',').map(Number) || [c.x + size * 0.3, c.y + size * 0.25, c.z + size * 2.2]);
+controls.target.fromArray(q.get('target')?.split(',').map(Number) || c.toArray()); controls.update();
+const timer = new THREE.Timer();
+renderer.setAnimationLoop((now) => { timer.update(now); const dt = q.has('t') ? 0 : timer.getDelta(); mixers.forEach((m) => m.update(dt)); renderer.render(scene, camera); });
+window.viewReady = true;
+</script></body></html>

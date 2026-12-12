@@ -187,6 +187,16 @@ export const ENGINE_GAMES = [
     card: { genre: 'travel', genreName: 'Walk in the rain', cover: 'rainy-woods', badge: 'NEW', calm: true }
   },
   {
+    id: 'official:feather-lab',
+    title: 'Feather Lab',
+    summary: 'A hummingbird perched on a swaying branch in a misty forest, every feather built one by one and shimmering green to purple as it turns. Watch it preen, look around and ruffle; drop it a seed, let a visitor in, startle it and it flies off. After ttillberg\'s Codevember 2026 "Feather".',
+    engine: 'page',
+    page: '/feather-lab.html',
+    howTo: 'Drag to look around the bird, scroll to zoom. Space startles it, F makes it fly off, R ruffles, B turns it around, C changes its colours, G lets a visitor in, D plays a demo, P pauses. The sliders button (top right) opens the settings. ← Back at the top returns here.',
+    genre: 'creatures',
+    card: { genre: 'creatures', genreName: 'Interactive scene', cover: 'feather-lab', badge: 'NEW', calm: true }
+  },
+  {
     id: 'official:summer-afternoon',
     title: 'Summer Afternoon',
     summary: 'A lazy summer afternoon in a little seaside village. Walk a straw-hat boy down sunny roads past palm trees, gardens and neighbours, jump, look around — and find the five postcards hidden around the village to keep the afternoon. After Vicente Lucendo\'s WebGL experiment "Summer Afternoon".',
@@ -245,6 +255,16 @@ export const ENGINE_GAMES = [
     howTo: 'Click Play. W A S D or the arrows to sail and steer; you cannot sail straight into the wind, and you go fastest with the wind across the boat. Hold Space to trim the sail. Sail through the ring by a lighthouse to light it; glowing floats give a burst of speed. C changes the camera (drag to look around), H shows how to play, M turns the sound on or off. On a phone, use the stick and the trim button. ← Back at the top returns here.',
     genre: 'travel',
     card: { genre: 'travel', genreName: 'Sailing', cover: 'lantern-tide', badge: 'NEW', calm: true }
+  },
+  {
+    id: 'official:aviary',
+    title: 'Aviary',
+    summary: 'Nine birds, every feather built one by one: a hummingbird, a robin, a sparrow, a kingfisher, a blue jay, a swallow, a scarlet macaw, a barn owl and a bald eagle. Watch one sing, preen and hop along a swaying branch, flush it into flight and see it land again, or watch mixed flocks sweep over a lake. Each flies its own way: robins bound, swallows swoop, eagles soar and hummingbirds hover.',
+    engine: 'page',
+    page: '/aviary.html',
+    howTo: 'Keys 1 to 9 pick a bird. F flushes it into flight, N calls it back to land, V makes it hover, S sings, R ruffles, G preens, A and D hop along the branch. T is slow motion. B is the branch, L the flocks (C changes which flock the camera follows) and I the feather inspector. Drag to look around, scroll to zoom. H shows how to play, M turns the sound on or off. ← Back at the top returns here.',
+    genre: 'creatures',
+    card: { genre: 'creatures', genreName: 'Birds', cover: 'aviary', badge: 'NEW', calm: true }
   }
 ];
 const MAX_LEVELS = 12;

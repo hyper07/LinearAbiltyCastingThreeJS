@@ -1,0 +1,73 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>bird kit demo</title>
+<style>body{margin:0;background:#9fb3a0;overflow:hidden} #l{position:fixed;left:8px;top:6px;font:12px system-ui;color:#123}</style></head>
+<body><div id="l"></div>
+<script type="module">
+// The bird kit on a plain WebGL2 scene: ?species=robin&pose=perch|spread|fold&lod=hero|mid|far&yaw=0.6&cam=x,y,z
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { createBird, createFlightController } from '../../src/shared/birds/index.js';
+const q = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.AgXToneMapping; renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb3a0);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.6;
+scene.add(new THREE.HemisphereLight(0xeef2e6, 0x3a3826, 0.8));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.4); sun.position.set(-1, 3, 2); scene.add(sun);
+const ids = (q.get('species') || 'robin').split(',');
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.005, 100);
+const controls = new OrbitControls(camera, renderer.domElement);
+const birds = [];
+let x = 0;
+for (const id of ids) {
+  const bird = createBird(id, { lod: q.get('lod') || 'hero' });
+  const p = bird.pose;
+  const mode = q.get('pose') || 'perch';
+  const sp = bird.species;
+  if (mode === 'spread') { p.wingL.fold = p.wingR.fold = 0; p.wingL.fan = p.wingR.fan = 1; p.tail.fan = 0.6; p.legs.mode = 'tuck'; }
+  else { p.wingL.fold = p.wingR.fold = 1; p.legs.mode = 'hang'; p.legs.grip = 1;
+    bird.root.rotation.x = -sp.body.perchPitch * Math.PI / 180; p.neck.pitch = -sp.body.perchPitch * Math.PI / 180 * 0.7; p.head.pitch = -sp.body.perchPitch * Math.PI / 180 * 0.3; p.tail.pitch = -0.1; }
+  if (q.has('fold')) p.wingL.fold = p.wingR.fold = +q.get('fold');
+  if (mode === 'live') {
+    const perch = { point: new THREE.Vector3(x, 0, 0), up: new THREE.Vector3(0, 1, 0), tangent: new THREE.Vector3(0, 0, 1), radius: sp.legs.toe * 0.6 };
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(perch.radius, perch.radius, sp.size.span * 0.8, 12), new THREE.MeshStandardMaterial({ color: 0x5a4330, roughness: .9 }));
+    stick.rotation.x = Math.PI / 2; stick.position.set(x, -perch.radius, 0); scene.add(stick);
+    bird.fc = createFlightController(bird, { perch, seed: 3 + birds.length });
+    bird.fc.perchAt(perch, { facing: -1 });
+  }
+  if (mode === 'fly') {
+    const perch = { point: new THREE.Vector3(x, 0, 0), up: new THREE.Vector3(0, 1, 0), tangent: new THREE.Vector3(0, 0, 1), radius: 0.02 };
+    bird.fc = createFlightController(bird, { perch, seed: 3 });
+    bird.fc.perchAt(perch, { facing: -1 });
+    const R = Math.max(3, sp.flight.cruise * 0.8);
+    setTimeout(() => { bird.fc.takeOff(); bird.fc.wander({ centre: new THREE.Vector3(x, 0, 0), radius: R, height: R * 0.3 }); }, 300);
+    if (q.has('land')) setTimeout(() => bird.fc.land(perch, { facing: -1 }), +q.get('land'));
+    if (q.has('hover')) setTimeout(() => bird.fc.hover(new THREE.Vector3(x, 1, 1), new THREE.Vector3(x, 1, 3)), +q.get('hover'));
+  }
+  if (!bird.fc) { bird.root.rotation.order = 'YXZ'; bird.root.rotation.y = +(q.get('yaw') || 0.6);
+  bird.root.position.x = x; bird.applyPose(); }
+  x += sp.size.span * 0.7 + sp.size.length * 0.5;
+  scene.add(bird.root); birds.push(bird);
+}
+const box = new THREE.Box3(); birds.forEach(b => box.expandByObject(b.root));
+const c = box.getCenter(new THREE.Vector3()); const size = box.getSize(new THREE.Vector3()).length();
+const one = birds.length === 1 ? birds[0] : null;
+if (one) { const s = one.species.size.length; c.set(one.root.position.x, one.root.position.y + s * 0.15, 0); }
+const side = +(q.get('side') || 0);
+const dist = one ? one.species.size.length * 3.2 : size * 1.6;
+camera.position.fromArray(q.get('cam')?.split(',').map(Number) || [c.x + Math.sin(side) * dist, c.y + dist * 0.12, c.z + Math.cos(side) * dist]);
+controls.target.copy(c); controls.update();
+document.getElementById('l').textContent = ids.join(' · ');
+const clock = new THREE.Timer();
+const follow = q.get('pose') === 'fly';
+const slow = +(q.get('slow') || 1);
+renderer.setAnimationLoop(() => { clock.update(); const dt = q.has('still') ? 0 : clock.getDelta() * slow; birds.forEach(b => b.fc?.update(dt));
+  if (follow) { const b = birds[0]; const p = b.root.position; const d = +(q.get('dist') || b.species.size.length * 5); controls.target.copy(p); camera.position.set(p.x + d * 0.8, p.y + d * 0.35, p.z + d * 0.6); camera.lookAt(p); }
+  renderer.render(scene, camera); });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x7a9a6a })); ground.rotation.x = -Math.PI / 2; ground.position.y = -2; if (q.get('pose') === 'fly') scene.add(ground);
+window.demo = { birds, scene, camera, controls, renderer, THREE };
+window.demoReady = true;
+</script></body></html>

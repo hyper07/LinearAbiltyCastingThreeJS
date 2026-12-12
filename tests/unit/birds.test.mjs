@@ -1,0 +1,285 @@
+/**
+ * Unit tests for the bird kit (src/shared/birds) — the pure parts, in node:
+ * wingbeat scaling, the flap / hover cycles, burst schedules (bounding,
+ * flap-gliding), the gait state machine, hops, take-off and landing profiles,
+ * the perched schedule, the flock rules, the feather shape and pattern maths,
+ * and the species presets.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { wingbeatHz, flapCycle, hoverCycle, FLIGHT_STYLES, createBurstSchedule, createGait, GAIT, hopProfile, takeoffProfile, landingProfile, bankAngle, turnRadius, createPerchSchedule, saccadeDuration, ruffleProfile, tailFlick, aspectRatio, cruiseSpeed } from '../../src/shared/birds/biomech.js';
+import { createFlockSim } from '../../src/shared/birds/flock.js';
+import { featherSpec, vaneHalfWidths, rachisPoint, barbCount, featherOutline, polygonArea, patternAt, meanColour, vaneCoverage, FEATHER_TYPES } from '../../src/shared/birds/featherShape.js';
+import { SPECIES, SPECIES_IDS, resolveSpecies, rectrixLengths, primaryLengths, lookAt, WING_PLANFORMS, TAIL_SHAPES } from '../../src/shared/birds/species.js';
+import { Spring, damp, mulberry32 } from '../../src/shared/birds/math.js';
+
+const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b} (±${eps})`);
+const D = Math.PI / 180;
+
+test('wingbeat: Pennycuick scaling gives a robin ~14 Hz and an eagle ~3 Hz', () => {
+  const robin = wingbeatHz(0.018, 0.22, 0.0085);
+  const eagle = wingbeatHz(4.5, 2.0, 0.6);
+  assert.ok(robin > 11 && robin < 17, `robin ${robin}`);
+  assert.ok(eagle > 2 && eagle < 4, `eagle ${eagle}`);
+  // heavier for the same wing → faster; bigger wing for the same mass → slower
+  assert.ok(wingbeatHz(0.04, 0.22, 0.0085) > robin);
+  assert.ok(wingbeatHz(0.018, 0.3, 0.012) < robin);
+});
+
+test('wingbeat: the presets fall with size — hummingbird ~40–55 Hz, passerines 13–20, eagle 2–3', () => {
+  const hz = Object.fromEntries(SPECIES_IDS.map((id) => [id, resolveSpecies(id).flight.hz]));
+  assert.ok(hz.hummingbird >= 38 && hz.hummingbird <= 55);
+  for (const id of ['robin', 'sparrow', 'kingfisher']) assert.ok(hz[id] >= 13 && hz[id] <= 21, `${id} ${hz[id]}`);
+  assert.ok(hz.eagle >= 2 && hz.eagle <= 3.2);
+  const byMass = [...SPECIES_IDS].sort((a, b) => SPECIES[a].size.mass - SPECIES[b].size.mass);
+  assert.equal(byMass[0], 'hummingbird');
+  assert.equal(byMass[byMass.length - 1], 'eagle');
+  assert.ok(hz.hummingbird > hz.robin && hz.robin > hz.bluejay && hz.bluejay > hz.macaw && hz.macaw > hz.eagle);
+  // the model and the measured value agree within a factor of ~2 for the flapping birds
+  for (const id of SPECIES_IDS.filter((i) => i !== 'hummingbird')) {
+    const r = resolveSpecies(id);
+    assert.ok(r.flight.hz / r.flight.hzModel < 2.2 && r.flight.hz / r.flight.hzModel > 0.45, `${id} ${r.flight.hz} vs ${r.flight.hzModel}`);
+  }
+});
+
+test('flap cycle: top at phase 0, bottom at the end of the downstroke, continuous, folds only on the upstroke', () => {
+  for (const name of Object.keys(FLIGHT_STYLES)) {
+    const s = FLIGHT_STYLES[name];
+    near(flapCycle(0, s).elev, (s.bias + s.amp) * D, 1e-9);
+    near(flapCycle(s.downFrac - 1e-9, s).elev, (s.bias - s.amp) * D, 1e-6);
+    // continuity across the stroke reversals
+    near(flapCycle(s.downFrac - 1e-7, s).elev, flapCycle(s.downFrac + 1e-7, s).elev, 1e-4);
+    near(flapCycle(1 - 1e-7, s).elev, flapCycle(0, s).elev, 1e-4);
+    const down = flapCycle(s.downFrac * 0.5, s), up = flapCycle(s.downFrac + (1 - s.downFrac) * 0.5, s);
+    assert.ok(down.down && !up.down);
+    assert.ok(up.fold >= down.fold, `${name}: the hand folds on the upstroke`);
+    assert.ok(down.twist >= 0 && up.twist <= 0, `${name}: pronated down, supinated up`);
+  }
+  // the downstroke is the slower half (more than half the cycle) except the hummingbird's symmetric stroke
+  assert.ok(FLIGHT_STYLES.bounding.downFrac > 0.5 && FLIGHT_STYLES.hover.downFrac === 0.5);
+  // passerines fold the hand hard on the upstroke, soarers barely
+  assert.ok(FLIGHT_STYLES.bounding.upFold > FLIGHT_STYLES.soar.upFold * 2);
+});
+
+test('hover: figure-eight — no fold, the wing inverts on the backstroke, two vertical lobes per beat', () => {
+  const f = hoverCycle(0.25), b = hoverCycle(0.75);
+  assert.equal(f.fold, 0);
+  assert.ok(Math.sign(f.twist) !== Math.sign(b.twist));
+  // forward extreme at 0, back extreme at .5
+  assert.ok(hoverCycle(0).sweep < 0 && hoverCycle(0.5).sweep > 0);
+  // elev crosses zero four times per cycle (two lobes)
+  let crossings = 0, prev = hoverCycle(0.001).elev;
+  for (let i = 2; i <= 1000; i++) {
+    const e = hoverCycle(i / 1000).elev;
+    if (Math.sign(e) !== Math.sign(prev) && e !== 0) crossings++;
+    prev = e;
+  }
+  assert.ok(crossings >= 3 && crossings <= 4, `crossings ${crossings}`);
+});
+
+test('bounding: bursts of 3–6 beats alternate with closed-wing bounds; forced flapping never pauses', () => {
+  const s = createBurstSchedule('bounding', { seed: 4, hz: 16 });
+  const dt = 1 / 240;
+  let bursts = 0, wasFlapping = true, beatsInBurst = [], pauses = [], pauseT = 0;
+  for (let i = 0; i < 240 * 12; i++) {
+    const before = s.beat;
+    s.step(dt);
+    if (!s.flapping && wasFlapping) { bursts++; beatsInBurst.push(before + 1); }
+    if (!s.flapping) pauseT += dt;
+    if (s.flapping && !wasFlapping) { pauses.push(pauseT); pauseT = 0; }
+    wasFlapping = s.flapping;
+  }
+  assert.ok(bursts >= 5, `bursts ${bursts}`);
+  for (const p of pauses) assert.ok(p >= 0.1 && p <= 0.33, `pause ${p}`);
+  for (const n of beatsInBurst) assert.ok(n >= 3 && n <= 7, `beats ${n}`);
+  const forced = createBurstSchedule('bounding', { seed: 4, hz: 16 });
+  for (let i = 0; i < 2400; i++) { forced.step(dt, { forceFlap: true }); assert.ok(forced.flapping); }
+  // a direct flier never pauses
+  const direct = createBurstSchedule('direct', { hz: 10 });
+  for (let i = 0; i < 2400; i++) assert.ok(direct.step(dt).flapping);
+});
+
+test('gait: legal moves only, history kept', () => {
+  const g = createGait('perched');
+  assert.ok(!g.can('landing'));
+  assert.equal(g.to('landing'), false);
+  assert.ok(g.to('takeoff'));
+  assert.ok(g.airborne);
+  assert.ok(g.to('flying'));
+  assert.ok(g.to('hovering'));
+  assert.ok(g.to('landing'));
+  assert.ok(g.to('perched'));
+  assert.ok(!g.airborne);
+  assert.deepEqual(g.history, ['perched', 'takeoff', 'flying', 'hovering', 'landing', 'perched']);
+  for (const [from, tos] of Object.entries(GAIT)) for (const to of tos) assert.ok(GAIT[to], `${from}→${to} goes to a known state`);
+  assert.throws(() => createGait('swimming'));
+});
+
+test('hop: on the perch at both ends, highest mid-air, airborne only in the middle', () => {
+  near(hopProfile(0).height, 0);
+  near(hopProfile(1).height, 0);
+  near(hopProfile(0.5).height, 1, 1e-9);
+  assert.ok(!hopProfile(0.1).airborne && hopProfile(0.5).airborne && !hopProfile(0.9).airborne);
+  assert.ok(hopProfile(0.1).crouch > 0 && hopProfile(0.95).crouch > 0);
+  near(hopProfile(1).forward, 1);
+});
+
+test('take-off and landing profiles: crouch before the leap, flare before the grip', () => {
+  const t = takeoffProfile;
+  assert.ok(t(0.2).crouch > 0.5 && t(0.6).crouch === 0);
+  assert.ok(t(0.2).leap === 0 && t(0.6).leap === 1);
+  assert.ok(t(0.6).ampBoost > 1.2 && t(1).ampBoost === 1);
+  assert.ok(t(1).legsTuck === 1 && t(0.4).legsTuck === 0);
+  const l = landingProfile;
+  assert.ok(l(0.3).flare === 0 && l(0.9).flare === 1);
+  assert.ok(l(0.7).feetForward > 0.5 && l(0.7).grip === 0 && l(1).grip === 1);
+  assert.ok(l(0.75).brake > 0.5);
+});
+
+test('turns: bank and radius agree (r = v² / g tan φ), wider and faster birds bank less for the same turn', () => {
+  const v = 10, w = 0.8;
+  const phi = bankAngle(v, w);
+  near(turnRadius(v, phi), v / w, 1e-9);
+  assert.ok(bankAngle(5, w) < phi);
+  assert.ok(aspectRatio(0.33, 0.012) > aspectRatio(0.9, 0.15)); // swallow vs owl
+  assert.ok(cruiseSpeed(4.5, 0.6) > cruiseSpeed(0.018, 0.0085));
+});
+
+test('perched schedule: saccades scale with angle, blinks and glances come at their rates, seeded', () => {
+  near(saccadeDuration(0), 0.038, 1e-12);
+  near(saccadeDuration(100), 0.038 + 0.042, 1e-12);
+  const run = (seed) => {
+    const s = createPerchSchedule({ blinkEvery: [1.8, 5.5] }, { seed });
+    const ev = [];
+    for (let i = 0; i < 60 * 60; i++) for (const e of s.step(1 / 60)) ev.push({ ...e, t: s.t });
+    return ev;
+  };
+  const a = run(3), b = run(3);
+  assert.deepEqual(a.map((e) => e.type), b.map((e) => e.type));
+  const blinks = a.filter((e) => e.type === 'blink').length;
+  const glances = a.filter((e) => e.type === 'glance');
+  assert.ok(blinks >= 10 && blinks <= 60, `blinks ${blinks}`);
+  assert.ok(glances.length >= 25, `glances ${glances.length}`);
+  for (const g of glances) assert.ok(g.hold >= 0.22 && g.hold <= 1.8 && g.duration < 0.12);
+  assert.ok(a.some((e) => e.type === 'tailFlick'));
+  // an alert bird holds its gaze for less time
+  const hold = (alert) => {
+    const s = createPerchSchedule({}, { seed: 9, alert });
+    const h = [];
+    for (let i = 0; i < 60 * 60; i++) for (const e of s.step(1 / 60)) if (e.type === 'glance') h.push(e.hold);
+    return h.reduce((x, y) => x + y, 0) / h.length;
+  };
+  assert.ok(hold(1) < hold(0));
+  const r = ruffleProfile(0.4);
+  assert.ok(r.lift > 0.9 && ruffleProfile(1).lift === 0);
+  assert.ok(tailFlick(0.08) === 1 && tailFlick(0.5) < 0.05 && tailFlick(-1) === 0);
+});
+
+test('flock: separation pushes close pairs apart, speeds stay in range, birds align', () => {
+  const sim = createFlockSim({ count: 2, spacing: 2, separation: 6, alignment: 0, cohesion: 0, wander: 0, bounds: 0 });
+  sim.pos.set([0, 10, 0, 1, 10, 0]);
+  sim.vel.set([0, 0, 6, 0, 0, 6]);
+  const f = sim.forces();
+  assert.ok(f[0] < 0 && f[3] > 0, 'each is pushed away from the other');
+  const flock = createFlockSim({ count: 30, spacing: 1.2, minSpeed: 5, maxSpeed: 10, seed: 2 });
+  const pol0 = flock.polarisation();
+  for (let i = 0; i < 60 * 20; i++) flock.step(1 / 60);
+  for (let i = 0; i < flock.count; i++) {
+    const s = Math.hypot(flock.vel[i * 3], flock.vel[i * 3 + 1], flock.vel[i * 3 + 2]);
+    assert.ok(s >= 5 - 1e-3 && s <= 10 + 1e-3, `speed ${s}`);
+    assert.ok(flock.pos[i * 3 + 1] > 0, 'above the floor');
+  }
+  let minGap = Infinity;
+  for (let i = 0; i < flock.count; i++) minGap = Math.min(minGap, flock.nearest(i));
+  assert.ok(minGap > 1.2 * 0.25, `min gap ${minGap}`);
+  assert.ok(flock.polarisation() > pol0, 'more aligned than at the start');
+  // species spacing: a looser flock keeps bigger gaps on average
+  const mean = (sp) => {
+    const s = createFlockSim({ count: 20, spacing: sp, seed: 5, minSpeed: 5, maxSpeed: 9 });
+    for (let i = 0; i < 60 * 15; i++) s.step(1 / 60);
+    let m = 0;
+    for (let i = 0; i < s.count; i++) m += s.nearest(i);
+    return m / s.count;
+  };
+  assert.ok(mean(3) > mean(0.6));
+});
+
+test('feather shape: bare quill and tip, asymmetric flight vanes, slotted emargination, outline area', () => {
+  const p = featherSpec({ type: 'flight', length: 0.1, asymmetry: 0.6 });
+  assert.equal(vaneHalfWidths(p, 0.05).inner, 0);
+  assert.equal(vaneHalfWidths(p, 1).outer, 0);
+  const mid = vaneHalfWidths(p, 0.5);
+  assert.ok(mid.outer < mid.inner * 0.5, 'outer vane narrow on an outer primary');
+  const slot = featherSpec({ type: 'flight', length: 0.4, asymmetry: 0.6, emargination: 0.9 });
+  assert.ok(vaneHalfWidths(slot, 0.8).outer < vaneHalfWidths(p, 0.8).outer * 0.5);
+  const sym = featherSpec({ type: 'contour', length: 0.02 });
+  const s = vaneHalfWidths(sym, 0.5);
+  near(s.inner, s.outer, 1e-12);
+  const a1 = Math.abs(polygonArea(featherOutline(featherSpec({ type: 'contour', length: 0.02 }))));
+  const a2 = Math.abs(polygonArea(featherOutline(featherSpec({ type: 'contour', length: 0.04 }))));
+  near(a2 / a1, 4, 0.05); // area scales with length × width
+  assert.ok(barbCount(featherSpec({ type: 'flight', length: 0.2 })) > barbCount(featherSpec({ type: 'flight', length: 0.05 })));
+  // the rachis bows down (curvature) and back (sweep) toward the tip
+  const r = rachisPoint(featherSpec({ type: 'flight', length: 0.1, curvature: 0.1, sweep: 0.05 }), 1);
+  assert.ok(r[2] < 0 && r[0] < 0);
+  near(r[1], 0.1, 1e-12);
+  assert.ok(vaneCoverage(sym, 0.2, 0.5) > 0.99 && vaneCoverage(sym, 1.2, 0.5) === 0);
+  for (const t of FEATHER_TYPES) assert.equal(featherSpec({ type: t }).type, t);
+});
+
+test('feather pattern: bars alternate, the tip band and edging take their colour, mean colour', () => {
+  const spec = featherSpec({ type: 'tail', length: 0.1, base: 0x0000ff, pattern: [{ kind: 'bars', colour: 0x000000, count: 4, width: 0.4, start: 0, end: 0.8 }, { kind: 'tipBand', colour: 0xffffff, width: 0.12 }] });
+  const vals = [];
+  for (let v = 0.02; v < 0.8; v += 0.01) vals.push(patternAt(spec, 0, v)[2]);
+  assert.ok(Math.min(...vals) < 0.1 && Math.max(...vals) > 0.9, 'dark bars on blue');
+  assert.deepEqual(patternAt(spec, 0, 0.995).map((c) => Math.round(c)), [1, 1, 1]);
+  const edged = featherSpec({ type: 'flight', length: 0.1, base: 0x000000, pattern: [{ kind: 'edging', colour: 0xffffff, width: 0.2 }] });
+  assert.ok(patternAt(edged, 0.98, 0.5)[0] > 0.9 && patternAt(edged, 0, 0.5)[0] < 0.1);
+  const eye = featherSpec({ type: 'contour', length: 0.05, base: 0x000000, pattern: [{ kind: 'eyespot', colour: 0xff0000, ring: 0x00ff00, centre: 0.8, size: 0.2 }] });
+  assert.ok(patternAt(eye, 0, 0.8)[0] > 0.9);
+  const m = meanColour(featherSpec({ type: 'contour', base: 0x808080 }));
+  near(m[0], 128 / 255, 1e-6);
+});
+
+test('species: complete presets with real proportions, tails and wings by shape', () => {
+  assert.ok(SPECIES_IDS.length >= 9);
+  for (const id of ['hummingbird', 'robin', 'sparrow', 'kingfisher', 'bluejay', 'swallow', 'macaw', 'barnowl', 'eagle']) assert.ok(SPECIES[id], id);
+  for (const id of SPECIES_IDS) {
+    const s = SPECIES[id];
+    for (const k of ['size', 'body', 'beak', 'eye', 'legs', 'wing', 'tail', 'plumage', 'flight', 'behaviour']) assert.ok(s[k], `${id}.${k}`);
+    assert.ok(WING_PLANFORMS[s.wing.planform], `${id} planform`);
+    assert.ok(TAIL_SHAPES[s.tail.shape], `${id} tail`);
+    // bill + body + tail ≈ the bird's length
+    const est = s.body.length + s.beak.length + s.tail.length;
+    assert.ok(est / s.size.length > 0.62 && est / s.size.length < 1.35, `${id} length ${est} vs ${s.size.length}`);
+    // every region names a look, every look resolves
+    for (const r of s.plumage.regions) assert.ok(s.plumage.looks[r.look], `${id} region look ${r.look}`);
+    for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) assert.ok(s.plumage.looks[lookAt(s, i / 10, j / 10)]);
+    assert.ok(s.flight.spacing > 0);
+  }
+  const fork = rectrixLengths(SPECIES.swallow);
+  assert.ok(fork[fork.length - 1] > fork[0] * 1.5, 'swallow: outer streamers longest');
+  const grad = rectrixLengths(SPECIES.macaw);
+  assert.ok(grad[0] > grad[grad.length - 1] * 2, 'macaw: central rectrices longest');
+  const pointed = primaryLengths(SPECIES.swallow, 0.15);
+  assert.ok(pointed[pointed.length - 2] >= Math.max(...pointed) * 0.99, 'swallow: the outer primaries make the tip');
+  const rounded = primaryLengths(SPECIES.robin, 0.1);
+  assert.ok(rounded[rounded.length - 1] < Math.max(...rounded), 'robin: P10 short, a rounded tip');
+  // looks where they should be: a robin's breast is orange, a jay's back blue, an eagle's head white
+  assert.equal(lookAt(SPECIES.robin, 0.7, 0.1), 'breast');
+  assert.equal(lookAt(SPECIES.bluejay, 0.5, 0.9), 'back');
+  assert.equal(lookAt(SPECIES.eagle, 0.9, 0.8), 'white');
+  assert.equal(lookAt(SPECIES.kingfisher, 0.4, 0.95), 'stripe');
+});
+
+test('math: seeded random, spring settles, damp is frame-rate independent', () => {
+  const r1 = mulberry32(5), r2 = mulberry32(5);
+  for (let i = 0; i < 10; i++) assert.equal(r1(), r2());
+  const s = new Spring(4, 0.7);
+  for (let i = 0; i < 600; i++) s.step(1, 1 / 60);
+  near(s.x, 1, 1e-3);
+  let a = 0, b = 0;
+  for (let i = 0; i < 60; i++) a = damp(a, 1, 3, 1 / 60);
+  for (let i = 0; i < 20; i++) b = damp(b, 1, 3, 1 / 20);
+  near(a, b, 1e-9);
+});

@@ -1,0 +1,1792 @@
+{
+  "assets": {
+    "hummingbird": {
+      "file": "hummingbird.glb",
+      "species": "Purple-throated mountain-gem",
+      "latin": "Lampornis calolaemus",
+      "bytes": 2302316,
+      "triangles": 26916,
+      "vertices": 21739,
+      "bones": 83,
+      "lod": "hero",
+      "perchRadius": 0.0028,
+      "atlas": "512×1024",
+      "clips": [
+        {
+          "name": "Perch",
+          "seconds": 6,
+          "tracks": 7
+        },
+        {
+          "name": "TakeOff",
+          "seconds": 0.9,
+          "tracks": 78
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.5,
+          "tracks": 26
+        },
+        {
+          "name": "Hover",
+          "seconds": 0.5,
+          "tracks": 11
+        },
+        {
+          "name": "Land",
+          "seconds": 3.5,
+          "tracks": 80
+        }
+      ],
+      "size": {
+        "length": 0.105,
+        "span": 0.125,
+        "mass": 0.006
+      },
+      "wingbeatHz": 42,
+      "flight": "hover",
+      "iridescent": "baked as a colour shift toward the head-on hue; for the live lobe use createBird() (applyPlumage)",
+      "featherVertices": 16938
+    },
+    "robin": {
+      "file": "robin.glb",
+      "species": "European robin",
+      "latin": "Erithacus rubecula",
+      "bytes": 2452868,
+      "triangles": 26312,
+      "vertices": 20713,
+      "bones": 95,
+      "lod": "hero",
+      "perchRadius": 0.0066,
+      "atlas": "512×512",
+      "clips": [
+        {
+          "name": "Perch",
+          "seconds": 6,
+          "tracks": 29
+        },
+        {
+          "name": "TakeOff",
+          "seconds": 0.9,
+          "tracks": 90
+        },
+        {
+          "name": "Fly",
+          "seconds": 1.4,
+          "tracks": 64
+        },
+        {
+          "name": "Glide",
+          "seconds": 1,
+          "tracks": 14
+        },
+        {
+          "name": "Land",
+          "seconds": 3.5,
+          "tracks": 93
+        }
+      ],
+      "size": {
+        "length": 0.14,
+        "span": 0.22,
+        "mass": 0.018
+      },
+      "wingbeatHz": 18,
+      "flight": "bounding",
+      "iridescent": null,
+      "featherVertices": 15722
+    },
+    "sparrow": {
+      "file": "sparrow.glb",
+      "species": "House sparrow (male)",
+      "latin": "Passer domesticus",
+      "bytes": 2531228,
+      "triangles": 27188,
+      "vertices": 21687,
+      "bones": 95,
+      "lod": "hero",
+      "perchRadius": 0.0066,
+      "atlas": "512×1024",
+      "clips": [
+        {
+          "name": "Perch",
+          "seconds": 6,
+          "tracks": 7
+        },
+        {
+          "name": "TakeOff",
+          "seconds": 0.9,
+          "tracks": 90
+        },
+        {
+          "name": "Fly",
+          "seconds": 1.4,
+          "tracks": 64
+        },
+        {
+          "name": "Glide",
+          "seconds": 1,
+          "tracks": 14
+        },
+        {
+          "name": "Land",
+          "seconds": 3.5,
+          "tracks": 92
+        }
+      ],
+      "size": {
+        "length": 0.16,
+        "span": 0.24,
+        "mass": 0.03
+      },
+      "wingbeatHz": 15,
+      "flight": "bounding",
+      "iridescent": null,
+      "featherVertices": 16886
+    },
+    "kingfisher": {
+      "file": "kingfisher.glb",
+      "species": "Common kingfisher",
+      "latin": "Alcedo atthis",
+      "bytes": 2412272,
+      "triangles": 26700,
+      "vertices": 21143,
+      "bones": 97,
+      "lod": "hero",
+      "perchRadius": 0.005,
+      "atlas": "512×512",
+      "clips": [
+        {
+          "name": "Perch",
+          "seconds": 6,
+          "tracks": 7
+        },
+        {
+          "name": "TakeOff",
+          "seconds": 0.9,
+          "tracks": 92
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8,
+          "tracks": 66
+        },
+        {
+          "name": "Hover",
+          "seconds": 1,
+          "tracks": 7
+        },
+        {
+          "name": "Land",
+          "seconds": 3.5,
+          "tracks": 94
+        }
+      ],
+      "size": {
+        "length": 0.17,
+        "span": 0.26,
+        "mass": 0.04
+      },
+      "wingbeatHz": 19,
+      "flight": "direct",
+      "iridescent": "baked as a colour shift toward the head-on hue; for the live lobe use createBird() (applyPlumage)",
+      "featherVertices": 16342
+    },
+    "bluejay": {
+      "file": "bluejay.glb",
+      "species": "Blue jay",
+      "latin": "Cyanocitta cristata",
+      "bytes": 2535536,
+      "triangles": 28136,
+      "vertices": 22626,
+      "bones": 95,
+      "lod": "hero",
+      "perchRadius": 0.0099,
+      "atlas": "512×512",
+      "clips": [
+        {
+          "name": "Perch",
+          "seconds": 6,
+          "tracks": 7
+        },
+        {
+          "name": "TakeOff",
+          "seconds": 0.9,
+          "tracks": 90
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8,
+          "tracks": 64
+        },
+        {
+          "name": "Glide",
+          "seconds": 1,
+          "tracks": 24
+        },
+        {
+          "name": "Land",
+          "seconds": 3.5,
+          "tracks": 92
+        }
+      ],
+      "size": {
+        "length": 0.28,
+        "span": 0.4,
+        "mass": 0.085
+      },
+      "wingbeatHz": 8.5,
+      "flight": "flapGlide",
+      "iridescent": null,
+      "featherVertices": 17825
+    },
+    "swallow": {
+      "file": "swallow.glb",
+      "species": "Barn swallow",
+      "latin": "Hirundo rustica",
+      "bytes": 2282292,
+      "triangles": 27236,
+      "vertices": 21845,
+      "bones": 91,
+      "lod": "hero",
+      "perchRadius": 0.005,
+      "atlas": "512×512",
+      "clips": [
+        {
+          "name": "Perch",
+          "seconds": 6,
+          "tracks": 7
+        },
+        {
+          "name": "TakeOff",
+          "seconds": 0.9,
+          "tracks": 86
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8,
+          "tracks": 6
+        },
+        {
+          "name": "Glide",
+          "seconds": 1,
+          "tracks": 22
+        },
+        {
+          "name": "Land",
+          "seconds": 3.5,
+          "tracks": 88
+        }
+      ],
+      "size": {
+        "length": 0.18,
+        "span": 0.33,
+        "mass": 0.019
+      },
+      "wingbeatHz": 8.5,
+      "flight": "flapGlide",
+      "iridescent": "baked as a colour shift toward the head-on hue; for the live lobe use createBird() (applyPlumage)",
+      "featherVertices": 17044
+    },
+    "macaw": {
+      "file": "macaw.glb",
+      "species": "Scarlet macaw",
+      "latin": "Ara macao",
+      "bytes": 2428428,
+      "triangles": 27312,
+      "vertices": 21755,
+      "bones": 97,
+      "lod": "hero",
+      "perchRadius": 0.022,
+      "atlas": "512×512",
+      "clips": [
+        {
+          "name": "Perch",
+          "seconds": 6,
+          "tracks": 7
+        },
+        {
+          "name": "TakeOff",
+          "seconds": 0.9,
+          "tracks": 92
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8,
+          "tracks": 66
+        },
+        {
+          "name": "Land",
+          "seconds": 3.5,
+          "tracks": 94
+        }
+      ],
+      "size": {
+        "length": 0.84,
+        "span": 1,
+        "mass": 1
+      },
+      "wingbeatHz": 5,
+      "flight": "direct",
+      "iridescent": null,
+      "featherVertices": 16954
+    },
+    "barnowl": {
+      "file": "barnowl.glb",
+      "species": "Barn owl",
+      "latin": "Tyto alba",
+      "bytes": 2285612,
+      "triangles": 24292,
+      "vertices": 18274,
+      "bones": 101,
+      "lod": "hero",
+      "perchRadius": 0.0143,
+      "atlas": "512×512",
+      "clips": [
+        {
+          "name": "Perch",
+          "seconds": 6,
+          "tracks": 7
+        },
+        {
+          "name": "TakeOff",
+          "seconds": 0.9,
+          "tracks": 96
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.94,
+          "tracks": 64
+        },
+        {
+          "name": "Glide",
+          "seconds": 1,
+          "tracks": 60
+        },
+        {
+          "name": "Land",
+          "seconds": 3.5,
+          "tracks": 98
+        }
+      ],
+      "size": {
+        "length": 0.34,
+        "span": 0.9,
+        "mass": 0.35
+      },
+      "wingbeatHz": 3.2,
+      "flight": "buoyant",
+      "iridescent": null,
+      "featherVertices": 13022
+    },
+    "eagle": {
+      "file": "eagle.glb",
+      "species": "Bald eagle",
+      "latin": "Haliaeetus leucocephalus",
+      "bytes": 2524896,
+      "triangles": 29812,
+      "vertices": 24031,
+      "bones": 105,
+      "lod": "hero",
+      "perchRadius": 0.0385,
+      "atlas": "512×512",
+      "clips": [
+        {
+          "name": "Perch",
+          "seconds": 6,
+          "tracks": 7
+        },
+        {
+          "name": "TakeOff",
+          "seconds": 0.9,
+          "tracks": 100
+        },
+        {
+          "name": "Fly",
+          "seconds": 1.15,
+          "tracks": 6
+        },
+        {
+          "name": "Glide",
+          "seconds": 1,
+          "tracks": 4
+        },
+        {
+          "name": "Land",
+          "seconds": 3.5,
+          "tracks": 102
+        }
+      ],
+      "size": {
+        "length": 0.85,
+        "span": 2,
+        "mass": 4.5
+      },
+      "wingbeatHz": 2.6,
+      "flight": "soar",
+      "iridescent": null,
+      "featherVertices": 19230
+    }
+  },
+  "textures": {
+    "hummingbird": {
+      "atlas": "textures/hummingbird-atlas.png",
+      "tiles": {
+        "look.back": {
+          "rect": [
+            0.00049,
+            0.75024,
+            0.12451,
+            0.99976
+          ],
+          "type": "contour",
+          "lengthM": 0.008
+        },
+        "look.belly": {
+          "rect": [
+            0.12549,
+            0.75024,
+            0.24951,
+            0.99976
+          ],
+          "type": "contour",
+          "lengthM": 0.008
+        },
+        "look.collar": {
+          "rect": [
+            0.25049,
+            0.75024,
+            0.37451,
+            0.99976
+          ],
+          "type": "contour",
+          "lengthM": 0.008
+        },
+        "look.gorget": {
+          "rect": [
+            0.37549,
+            0.75024,
+            0.49951,
+            0.99976
+          ],
+          "type": "contour",
+          "lengthM": 0.008
+        },
+        "look.crown": {
+          "rect": [
+            0.50049,
+            0.75024,
+            0.62451,
+            0.99976
+          ],
+          "type": "contour",
+          "lengthM": 0.008
+        },
+        "look.face": {
+          "rect": [
+            0.62549,
+            0.75024,
+            0.74951,
+            0.99976
+          ],
+          "type": "contour",
+          "lengthM": 0.008
+        },
+        "look.stripe": {
+          "rect": [
+            0.75049,
+            0.75024,
+            0.87451,
+            0.99976
+          ],
+          "type": "contour",
+          "lengthM": 0.008
+        },
+        "look.undertail": {
+          "rect": [
+            0.87549,
+            0.75024,
+            0.99951,
+            0.99976
+          ],
+          "type": "contour",
+          "lengthM": 0.008
+        },
+        "wing.primary": {
+          "rect": [
+            0.00049,
+            0.50024,
+            0.12451,
+            0.74976
+          ],
+          "type": "flight",
+          "lengthM": 0.0268
+        },
+        "wing.primaryOuter": {
+          "rect": [
+            0.12549,
+            0.50024,
+            0.24951,
+            0.74976
+          ],
+          "type": "flight",
+          "lengthM": 0.0295
+        },
+        "wing.secondary": {
+          "rect": [
+            0.25049,
+            0.50024,
+            0.37451,
+            0.74976
+          ],
+          "type": "flight",
+          "lengthM": 0.0105
+        },
+        "wing.tertial": {
+          "rect": [
+            0.37549,
+            0.50024,
+            0.49951,
+            0.74976
+          ],
+          "type": "flight",
+          "lengthM": 0.0094
+        },
+        "wing.greaterCovert": {
+          "rect": [
+            0.50049,
+            0.50024,
+            0.62451,
+            0.74976
+          ],
+          "type": "covert",
+          "lengthM": 0.0044
+        },
+        "wing.covert": {
+          "rect": [
+            0.62549,
+            0.50024,
+            0.74951,
+            0.74976
+          ],
+          "type": "covert",
+          "lengthM": 0.0031
+        },
+        "wing.alula": {
+          "rect": [
+            0.75049,
+            0.50024,
+            0.87451,
+            0.74976
+          ],
+          "type": "covert",
+          "lengthM": 0.0059
+        },
+        "tail.central": {
+          "rect": [
+            0.87549,
+            0.50024,
+            0.99951,
+            0.74976
+          ],
+          "type": "tail",
+          "lengthM": 0.036
+        },
+        "tail.outer": {
+          "rect": [
+            0.00049,
+            0.25024,
+            0.12451,
+            0.49976
+          ],
+          "type": "tail",
+          "lengthM": 0.036
+        }
+      },
+      "wing.primary": "textures/hummingbird-wing-primary.png",
+      "tail.central": "textures/hummingbird-tail-central.png"
+    },
+    "robin": {
+      "atlas": "textures/robin-atlas.png",
+      "tiles": {
+        "look.back": {
+          "rect": [
+            0.00049,
+            0.50049,
+            0.12451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0131
+        },
+        "look.breast": {
+          "rect": [
+            0.12549,
+            0.50049,
+            0.24951,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0131
+        },
+        "look.border": {
+          "rect": [
+            0.25049,
+            0.50049,
+            0.37451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0131
+        },
+        "look.belly": {
+          "rect": [
+            0.37549,
+            0.50049,
+            0.49951,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0131
+        },
+        "look.flank": {
+          "rect": [
+            0.50049,
+            0.50049,
+            0.62451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0131
+        },
+        "look.undertail": {
+          "rect": [
+            0.62549,
+            0.50049,
+            0.74951,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0131
+        },
+        "wing.primary": {
+          "rect": [
+            0.75049,
+            0.50049,
+            0.87451,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.038
+        },
+        "wing.primaryOuter": {
+          "rect": [
+            0.87549,
+            0.50049,
+            0.99951,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.0418
+        },
+        "wing.secondary": {
+          "rect": [
+            0.00049,
+            0.00049,
+            0.12451,
+            0.49951
+          ],
+          "type": "flight",
+          "lengthM": 0.0335
+        },
+        "wing.tertial": {
+          "rect": [
+            0.12549,
+            0.00049,
+            0.24951,
+            0.49951
+          ],
+          "type": "flight",
+          "lengthM": 0.0301
+        },
+        "wing.greaterCovert": {
+          "rect": [
+            0.25049,
+            0.00049,
+            0.37451,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.0141
+        },
+        "wing.covert": {
+          "rect": [
+            0.37549,
+            0.00049,
+            0.49951,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.01
+        },
+        "wing.alula": {
+          "rect": [
+            0.50049,
+            0.00049,
+            0.62451,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.0084
+        },
+        "tail.central": {
+          "rect": [
+            0.62549,
+            0.00049,
+            0.74951,
+            0.49951
+          ],
+          "type": "tail",
+          "lengthM": 0.06
+        }
+      },
+      "wing.primary": "textures/robin-wing-primary.png",
+      "tail.central": "textures/robin-tail-central.png"
+    },
+    "sparrow": {
+      "atlas": "textures/sparrow-atlas.png",
+      "tiles": {
+        "look.back": {
+          "rect": [
+            0.00049,
+            0.75024,
+            0.12451,
+            0.99976
+          ],
+          "type": "contour",
+          "lengthM": 0.0152
+        },
+        "look.mantle": {
+          "rect": [
+            0.12549,
+            0.75024,
+            0.24951,
+            0.99976
+          ],
+          "type": "contour",
+          "lengthM": 0.0152
+        },
+        "look.rump": {
+          "rect": [
+            0.25049,
+            0.75024,
+            0.37451,
+            0.99976
+          ],
+          "type": "contour",
+          "lengthM": 0.0152
+        },
+        "look.crown": {
+          "rect": [
+            0.37549,
+            0.75024,
+            0.49951,
+            0.99976
+          ],
+          "type": "contour",
+          "lengthM": 0.0152
+        },
+        "look.nape": {
+          "rect": [
+            0.50049,
+            0.75024,
+            0.62451,
+            0.99976
+          ],
+          "type": "contour",
+          "lengthM": 0.0152
+        },
+        "look.cheek": {
+          "rect": [
+            0.62549,
+            0.75024,
+            0.74951,
+            0.99976
+          ],
+          "type": "contour",
+          "lengthM": 0.0152
+        },
+        "look.bib": {
+          "rect": [
+            0.75049,
+            0.75024,
+            0.87451,
+            0.99976
+          ],
+          "type": "contour",
+          "lengthM": 0.0152
+        },
+        "look.belly": {
+          "rect": [
+            0.87549,
+            0.75024,
+            0.99951,
+            0.99976
+          ],
+          "type": "contour",
+          "lengthM": 0.0152
+        },
+        "look.undertail": {
+          "rect": [
+            0.00049,
+            0.50024,
+            0.12451,
+            0.74976
+          ],
+          "type": "contour",
+          "lengthM": 0.0152
+        },
+        "wing.primary": {
+          "rect": [
+            0.12549,
+            0.50024,
+            0.24951,
+            0.74976
+          ],
+          "type": "flight",
+          "lengthM": 0.0417
+        },
+        "wing.primaryOuter": {
+          "rect": [
+            0.25049,
+            0.50024,
+            0.37451,
+            0.74976
+          ],
+          "type": "flight",
+          "lengthM": 0.0459
+        },
+        "wing.secondary": {
+          "rect": [
+            0.37549,
+            0.50024,
+            0.49951,
+            0.74976
+          ],
+          "type": "flight",
+          "lengthM": 0.0368
+        },
+        "wing.tertial": {
+          "rect": [
+            0.50049,
+            0.50024,
+            0.62451,
+            0.74976
+          ],
+          "type": "flight",
+          "lengthM": 0.0331
+        },
+        "wing.greaterCovert": {
+          "rect": [
+            0.62549,
+            0.50024,
+            0.74951,
+            0.74976
+          ],
+          "type": "covert",
+          "lengthM": 0.0154
+        },
+        "wing.covert": {
+          "rect": [
+            0.75049,
+            0.50024,
+            0.87451,
+            0.74976
+          ],
+          "type": "covert",
+          "lengthM": 0.011
+        },
+        "wing.alula": {
+          "rect": [
+            0.87549,
+            0.50024,
+            0.99951,
+            0.74976
+          ],
+          "type": "covert",
+          "lengthM": 0.0092
+        },
+        "tail.central": {
+          "rect": [
+            0.00049,
+            0.25024,
+            0.12451,
+            0.49976
+          ],
+          "type": "tail",
+          "lengthM": 0.058
+        }
+      },
+      "wing.primary": "textures/sparrow-wing-primary.png",
+      "tail.central": "textures/sparrow-tail-central.png"
+    },
+    "kingfisher": {
+      "atlas": "textures/kingfisher-atlas.png",
+      "tiles": {
+        "look.crown": {
+          "rect": [
+            0.00049,
+            0.50049,
+            0.12451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0136
+        },
+        "look.stripe": {
+          "rect": [
+            0.12549,
+            0.50049,
+            0.24951,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0136
+        },
+        "look.mantle": {
+          "rect": [
+            0.25049,
+            0.50049,
+            0.37451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0136
+        },
+        "look.orange": {
+          "rect": [
+            0.37549,
+            0.50049,
+            0.49951,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0136
+        },
+        "look.cheek": {
+          "rect": [
+            0.50049,
+            0.50049,
+            0.62451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0136
+        },
+        "look.white": {
+          "rect": [
+            0.62549,
+            0.50049,
+            0.74951,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0136
+        },
+        "look.moustache": {
+          "rect": [
+            0.75049,
+            0.50049,
+            0.87451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0136
+        },
+        "wing.primary": {
+          "rect": [
+            0.87549,
+            0.50049,
+            0.99951,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.0468
+        },
+        "wing.primaryOuter": {
+          "rect": [
+            0.00049,
+            0.00049,
+            0.12451,
+            0.49951
+          ],
+          "type": "flight",
+          "lengthM": 0.0515
+        },
+        "wing.secondary": {
+          "rect": [
+            0.12549,
+            0.00049,
+            0.24951,
+            0.49951
+          ],
+          "type": "flight",
+          "lengthM": 0.0412
+        },
+        "wing.tertial": {
+          "rect": [
+            0.25049,
+            0.00049,
+            0.37451,
+            0.49951
+          ],
+          "type": "flight",
+          "lengthM": 0.0371
+        },
+        "wing.greaterCovert": {
+          "rect": [
+            0.37549,
+            0.00049,
+            0.49951,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.0173
+        },
+        "wing.covert": {
+          "rect": [
+            0.50049,
+            0.00049,
+            0.62451,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.0124
+        },
+        "wing.alula": {
+          "rect": [
+            0.62549,
+            0.00049,
+            0.74951,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.0103
+        },
+        "tail.central": {
+          "rect": [
+            0.75049,
+            0.00049,
+            0.87451,
+            0.49951
+          ],
+          "type": "tail",
+          "lengthM": 0.032
+        }
+      },
+      "wing.primary": "textures/kingfisher-wing-primary.png",
+      "tail.central": "textures/kingfisher-tail-central.png"
+    },
+    "bluejay": {
+      "atlas": "textures/bluejay-atlas.png",
+      "tiles": {
+        "look.crest": {
+          "rect": [
+            0.00049,
+            0.50049,
+            0.12451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0208
+        },
+        "look.back": {
+          "rect": [
+            0.12549,
+            0.50049,
+            0.24951,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0208
+        },
+        "look.white": {
+          "rect": [
+            0.25049,
+            0.50049,
+            0.37451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0208
+        },
+        "look.grey": {
+          "rect": [
+            0.37549,
+            0.50049,
+            0.49951,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0208
+        },
+        "look.black": {
+          "rect": [
+            0.50049,
+            0.50049,
+            0.62451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0208
+        },
+        "look.face": {
+          "rect": [
+            0.62549,
+            0.50049,
+            0.74951,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0208
+        },
+        "wing.primary": {
+          "rect": [
+            0.75049,
+            0.50049,
+            0.87451,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.0738
+        },
+        "wing.primaryOuter": {
+          "rect": [
+            0.87549,
+            0.50049,
+            0.99951,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.0812
+        },
+        "wing.secondary": {
+          "rect": [
+            0.00049,
+            0.00049,
+            0.12451,
+            0.49951
+          ],
+          "type": "flight",
+          "lengthM": 0.065
+        },
+        "wing.tertial": {
+          "rect": [
+            0.12549,
+            0.00049,
+            0.24951,
+            0.49951
+          ],
+          "type": "flight",
+          "lengthM": 0.0585
+        },
+        "wing.greaterCovert": {
+          "rect": [
+            0.25049,
+            0.00049,
+            0.37451,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.0273
+        },
+        "wing.covert": {
+          "rect": [
+            0.37549,
+            0.00049,
+            0.49951,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.0195
+        },
+        "wing.alula": {
+          "rect": [
+            0.50049,
+            0.00049,
+            0.62451,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.0162
+        },
+        "tail.central": {
+          "rect": [
+            0.62549,
+            0.00049,
+            0.74951,
+            0.49951
+          ],
+          "type": "tail",
+          "lengthM": 0.12
+        },
+        "tail.outer": {
+          "rect": [
+            0.75049,
+            0.00049,
+            0.87451,
+            0.49951
+          ],
+          "type": "tail",
+          "lengthM": 0.12
+        }
+      },
+      "wing.primary": "textures/bluejay-wing-primary.png",
+      "tail.central": "textures/bluejay-tail-central.png"
+    },
+    "swallow": {
+      "atlas": "textures/swallow-atlas.png",
+      "tiles": {
+        "look.steel": {
+          "rect": [
+            0.00049,
+            0.50049,
+            0.12451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.012
+        },
+        "look.rust": {
+          "rect": [
+            0.12549,
+            0.50049,
+            0.24951,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.012
+        },
+        "look.band": {
+          "rect": [
+            0.25049,
+            0.50049,
+            0.37451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.012
+        },
+        "look.cream": {
+          "rect": [
+            0.37549,
+            0.50049,
+            0.49951,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.012
+        },
+        "wing.primary": {
+          "rect": [
+            0.50049,
+            0.50049,
+            0.62451,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.07
+        },
+        "wing.primaryOuter": {
+          "rect": [
+            0.62549,
+            0.50049,
+            0.74951,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.0769
+        },
+        "wing.secondary": {
+          "rect": [
+            0.75049,
+            0.50049,
+            0.87451,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.0326
+        },
+        "wing.tertial": {
+          "rect": [
+            0.87549,
+            0.50049,
+            0.99951,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.0294
+        },
+        "wing.greaterCovert": {
+          "rect": [
+            0.00049,
+            0.00049,
+            0.12451,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.0137
+        },
+        "wing.covert": {
+          "rect": [
+            0.12549,
+            0.00049,
+            0.24951,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.0098
+        },
+        "wing.alula": {
+          "rect": [
+            0.25049,
+            0.00049,
+            0.37451,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.0154
+        },
+        "tail.central": {
+          "rect": [
+            0.37549,
+            0.00049,
+            0.49951,
+            0.49951
+          ],
+          "type": "tail",
+          "lengthM": 0.095
+        },
+        "tail.outer": {
+          "rect": [
+            0.50049,
+            0.00049,
+            0.62451,
+            0.49951
+          ],
+          "type": "tail",
+          "lengthM": 0.095
+        }
+      },
+      "wing.primary": "textures/swallow-wing-primary.png",
+      "tail.central": "textures/swallow-tail-central.png"
+    },
+    "macaw": {
+      "atlas": "textures/macaw-atlas.png",
+      "tiles": {
+        "look.scarlet": {
+          "rect": [
+            0.00049,
+            0.50049,
+            0.12451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0448
+        },
+        "look.rump": {
+          "rect": [
+            0.12549,
+            0.50049,
+            0.24951,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0448
+        },
+        "look.deep": {
+          "rect": [
+            0.25049,
+            0.50049,
+            0.37451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0448
+        },
+        "wing.primary": {
+          "rect": [
+            0.37549,
+            0.50049,
+            0.49951,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.1868
+        },
+        "wing.primaryOuter": {
+          "rect": [
+            0.50049,
+            0.50049,
+            0.62451,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.2055
+        },
+        "wing.secondary": {
+          "rect": [
+            0.62549,
+            0.50049,
+            0.74951,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.1488
+        },
+        "wing.tertial": {
+          "rect": [
+            0.75049,
+            0.50049,
+            0.87451,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.1339
+        },
+        "wing.greaterCovert": {
+          "rect": [
+            0.87549,
+            0.50049,
+            0.99951,
+            0.99951
+          ],
+          "type": "covert",
+          "lengthM": 0.0625
+        },
+        "wing.covert": {
+          "rect": [
+            0.00049,
+            0.00049,
+            0.12451,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.0446
+        },
+        "wing.lesser": {
+          "rect": [
+            0.12549,
+            0.00049,
+            0.24951,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.0298
+        },
+        "wing.alula": {
+          "rect": [
+            0.25049,
+            0.00049,
+            0.37451,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.0411
+        },
+        "tail.central": {
+          "rect": [
+            0.37549,
+            0.00049,
+            0.49951,
+            0.49951
+          ],
+          "type": "tail",
+          "lengthM": 0.48
+        },
+        "tail.outer": {
+          "rect": [
+            0.50049,
+            0.00049,
+            0.62451,
+            0.49951
+          ],
+          "type": "tail",
+          "lengthM": 0.48
+        }
+      },
+      "wing.primary": "textures/macaw-wing-primary.png",
+      "tail.central": "textures/macaw-tail-central.png"
+    },
+    "barnowl": {
+      "atlas": "textures/barnowl-atlas.png",
+      "tiles": {
+        "look.gold": {
+          "rect": [
+            0.00049,
+            0.50049,
+            0.12451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.032
+        },
+        "look.mantle": {
+          "rect": [
+            0.12549,
+            0.50049,
+            0.24951,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.032
+        },
+        "look.white": {
+          "rect": [
+            0.25049,
+            0.50049,
+            0.37451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.032
+        },
+        "look.buffWhite": {
+          "rect": [
+            0.37549,
+            0.50049,
+            0.49951,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.032
+        },
+        "look.disc": {
+          "rect": [
+            0.50049,
+            0.50049,
+            0.62451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.032
+        },
+        "look.rim": {
+          "rect": [
+            0.62549,
+            0.50049,
+            0.74951,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.032
+        },
+        "wing.primary": {
+          "rect": [
+            0.75049,
+            0.50049,
+            0.87451,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.1682
+        },
+        "wing.primaryOuter": {
+          "rect": [
+            0.87549,
+            0.50049,
+            0.99951,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.1851
+        },
+        "wing.secondary": {
+          "rect": [
+            0.00049,
+            0.00049,
+            0.12451,
+            0.49951
+          ],
+          "type": "flight",
+          "lengthM": 0.1706
+        },
+        "wing.tertial": {
+          "rect": [
+            0.12549,
+            0.00049,
+            0.24951,
+            0.49951
+          ],
+          "type": "flight",
+          "lengthM": 0.1535
+        },
+        "wing.greaterCovert": {
+          "rect": [
+            0.25049,
+            0.00049,
+            0.37451,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.0716
+        },
+        "wing.covert": {
+          "rect": [
+            0.37549,
+            0.00049,
+            0.49951,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.0512
+        },
+        "wing.alula": {
+          "rect": [
+            0.50049,
+            0.00049,
+            0.62451,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.037
+        },
+        "tail.central": {
+          "rect": [
+            0.62549,
+            0.00049,
+            0.74951,
+            0.49951
+          ],
+          "type": "tail",
+          "lengthM": 0.12
+        }
+      },
+      "wing.primary": "textures/barnowl-wing-primary.png",
+      "tail.central": "textures/barnowl-tail-central.png"
+    },
+    "eagle": {
+      "atlas": "textures/eagle-atlas.png",
+      "tiles": {
+        "look.brown": {
+          "rect": [
+            0.00049,
+            0.50049,
+            0.12451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0736
+        },
+        "look.dark": {
+          "rect": [
+            0.12549,
+            0.50049,
+            0.24951,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0736
+        },
+        "look.white": {
+          "rect": [
+            0.25049,
+            0.50049,
+            0.37451,
+            0.99951
+          ],
+          "type": "contour",
+          "lengthM": 0.0736
+        },
+        "wing.primary": {
+          "rect": [
+            0.37549,
+            0.50049,
+            0.49951,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.3461
+        },
+        "wing.primaryOuter": {
+          "rect": [
+            0.50049,
+            0.50049,
+            0.62451,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.3807
+        },
+        "wing.secondary": {
+          "rect": [
+            0.62549,
+            0.50049,
+            0.74951,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.3726
+        },
+        "wing.tertial": {
+          "rect": [
+            0.75049,
+            0.50049,
+            0.87451,
+            0.99951
+          ],
+          "type": "flight",
+          "lengthM": 0.3354
+        },
+        "wing.greaterCovert": {
+          "rect": [
+            0.87549,
+            0.50049,
+            0.99951,
+            0.99951
+          ],
+          "type": "covert",
+          "lengthM": 0.1565
+        },
+        "wing.covert": {
+          "rect": [
+            0.00049,
+            0.00049,
+            0.12451,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.1118
+        },
+        "wing.alula": {
+          "rect": [
+            0.12549,
+            0.00049,
+            0.24951,
+            0.49951
+          ],
+          "type": "covert",
+          "lengthM": 0.0761
+        },
+        "tail.central": {
+          "rect": [
+            0.25049,
+            0.00049,
+            0.37451,
+            0.49951
+          ],
+          "type": "tail",
+          "lengthM": 0.3
+        }
+      },
+      "wing.primary": "textures/eagle-wing-primary.png",
+      "tail.central": "textures/eagle-tail-central.png"
+    }
+  },
+  "about": "The bird kit (src/shared/birds, after Feather Lab — ttillberg's codevember-2026/12 \"Feather\", MIT) as ready GLB files: one skinned bird per species on the generic avian rig, perched rest pose with the feet at the origin and the bill toward +Z, metres, y up. MeshStandardMaterial only: vertex colours (body markings, baked structural colour) × the feather atlas (alpha-tested, double-sided). Clips: Perch, Fly (in place), Glide, Hover, TakeOff and Land (root motion on the \"root\" bone). Code version (live iridescence, LOD, controllers): src/shared/birds/. Guide: knowledge/bird-kit.md.",
+  "look": {
+    "lights": "HemisphereLight(0xeef2ff, 0x50583a, 0.9) + DirectionalLight 2.4 and an environment map",
+    "toneMapping": "AgX",
+    "perch": "perchRadius ≈ 0.55 × the toe length (each asset has its own)"
+  }
+}
