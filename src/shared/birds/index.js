@@ -18,7 +18,10 @@ export { createRig, createPose, applyPose, bodyProfile, loftPoint, loftNormal, s
 export { createFeather, createFeatherAtlas, paintFeather, featherSurface } from './feather.js';
 export { createPlumage, plumageTiles } from './plumage.js';
 export { createPlumageMaterial, applyPlumage, IRIDESCENCE_GLSL } from './iridescence.js';
-export { createBird, speciesAtlas } from './bird.js';
+export { createBird, speciesAtlas, coatPose } from './bird.js';
+export { buildCoat, coatLooks, foldedWingTip } from './coat.js';
+export { Loft, restWingDef } from './loft.js';
+export { createCoatMaterial, createCoatDepthMaterial } from './plumageMaterial.js';
 export { createPerchBehaviour } from './perch.js';
 export { createFlightController, createFlock, perchFrame, perchedOffset } from './flight.js';
 export { createBirdSong } from './song.js';

@@ -47,7 +47,10 @@ fly.perchLayer.sing(1.5); fly.perchLayer.ruffle(); fly.perchLayer.preen(1); fly.
 | `species.js` | `SPECIES`, `WING_PLANFORMS`, `TAIL_SHAPES`, `resolveSpecies`, `lookAt`, `rectrixLengths`, `primaryLengths` | pure, node |
 | `quality.js` | `BIRD_QUALITY`, `resolveBirdQuality`, `detectGpu` | pure + one browser read |
 | `feather.js` | `createFeather(spec)`, `paintFeather`, `createFeatherAtlas`, `featherSurface` | three + canvas |
-| `iridescence.js` | `applyPlumage(material)` (structural-colour lobe, ruffle hinge, downy rim, matte specular), `createPlumageMaterial`, `IRIDESCENCE_GLSL` | GLSL chunk for any MeshStandardMaterial |
+| `iridescence.js` | `applyPlumage(material)` (structural-colour lobe, ruffle hinge, downy rim, matte specular), `createPlumageMaterial`, `IRIDESCENCE_GLSL` — the cheap path (mid / far LODs, the body, GLB bake) | GLSL chunk for any MeshStandardMaterial |
+| `loft.js` | `Loft(rig)`: Feather Lab's `loft.ts` over the kit's body profile — lab s ↔ kit s by landmarks, lab units (torso normalised), wing strip (`wingUV`, `wingAt`, bulge), `frontLength`, the kit's spine binding; `restWingDef` | three, bound to the rig |
+| `coat.js` | `buildCoat(rig, { atlas, density, fuzz })`: Feather Lab's `plumageGeometry.ts` for every species — odometer contour rows, gorget arcs, resting wing on the body strip, real wing and tail from the atlas, fuzz shells, an owl's disc as feathers; `coatLooks`, `foldedWingTip` | three, bound to the rig (node-testable with an unpainted atlas) |
+| `plumageMaterial.js` | `createCoatMaterial({ atlas, coverage, unit })`, `createCoatDepthMaterial`: Feather Lab's `plumageMaterial.ts` verbatim + an atlas (`aTuv`) and a unit scale | GLSL, the coat's attribute contract |
 | `rig.js` | `createRig`, `createPose`, `applyPose`, `headAngles`, `bodyProfile`, `loftPoint` | three |
 | `body.js`, `plumage.js` | skin loft, bill, eyes, lids, legs, wing leading edge, owl disc; every feather as one skinned geometry | three, bound to the rig |
 | `bird.js` | `createBird(species, { lod, lods, quality, atlas, shadows, flash })` | three |
@@ -57,9 +60,11 @@ fly.perchLayer.sing(1.5); fly.perchLayer.ruffle(); fly.perchLayer.preen(1); fly.
 | `lab.js` | re-exports Feather Lab's own hero hummingbird (`createLabBird`, its plumage material and palettes) | Vite only (TypeScript) |
 
 The Feather Lab hero bird is **bound** to its own species table, loft and pose solver
-(§4–§6) and is the richer single-bird showpiece (per-barb glints, gorget scallops, fuzz
-shells, IK foraging, a tongue). Use `lab.js` to drop that bird in; use the kit for every
-other species, for flight, flocks and GLB export.
+(§4–§6) and keeps its own behaviour (IK foraging, a tongue). Its plumage, though, is now
+the kit's too: `createBird(id, { lod: 'hero' })` wears the lab's coat (§12) on every species —
+per-barb glints, scallop gorget arcs, fuzz shells, barb-level alpha cutting, the folded wing
+as feathers on the body. Use `lab.js` for the lab's own bird and behaviour; use the kit for
+every species, for flight, flocks and GLB export.
 
 
 <!-- §2–§10: Feather Lab (src/shared/feather/), as found -->
@@ -792,7 +797,76 @@ outer-vane edge; +Z is the upper surface. `featherSpec(spec)` fills defaults per
 - `featherSurface(spec, { along, across })`: the vane grid, 12 % wider than the outline (alpha draws the edge), cupped `−cup·W·u²·(0.5 + 0.5 sin πv)`; uv from the flat position, so the painting and the mesh always agree.
 - `createFeather(spec, { resolution, lod })`: one feather Mesh (its own 256 × 1024 tile, 24 × 8 grid, a tapered rachis tube) with the plumage material — the inspector, a quill on a desk, a falling feather.
 
-## 12. Kit: plumage, body and bare parts — `plumage.js`, `body.js`, `iridescence.js`
+## 12. Kit: plumage, body and bare parts — `coat.js`, `plumageMaterial.js`, `plumage.js`, `body.js`, `iridescence.js`
+
+**Two plumages.** The hero LOD wears **the coat** (`coat.js` + `plumageMaterial.js`, the default,
+`createBird(…, { plumage: 'lab' })`): Feather Lab's own layout and material, ported and
+generalised to every species. `mid` and `far` (flocks, distant birds) and the GLB bake keep the
+cheaper **atlas cards** (`plumage.js` + `iridescence.js`, `plumage: 'atlas'` forces them at the hero
+LOD too). Bird meshes: hero `{ body, feathers, fuzz, eyes }`, mid/far `{ body, feathers, eyes }`;
+`bird.coatUniforms` (hero) and `bird.uniforms` (atlas) both follow the pose.
+
+**The coat** (lab units: `Loft.unit` per metre, the mid torso's mean radius = the lab's 0.239; the
+geometry comes back in metres; `uUnit` carries the scale to the shader's built-in offsets):
+- *Loft* (`loft.js`): the lab's `(s, ang)` space over the kit's own body profile. Lab s 0…10 maps
+  to kit s through landmarks — tail .3, hips 1.9, chest 4.1, neck1 5.3, neck2 5.95, head 6.55,
+  eye 7.8 → the kit's spine stations and eye — so every s range the lab names (crown 6.25–9.2,
+  nape 6–6.7, throat 4.2–8.2, flanks < 5.6, vent < 2.6) lands on the same part of any bird.
+  Skinning: the kit's spine binding (`spineSkin`); per vertex by where it lies (`sOfPoint`, the
+  kit loft runs straight along z) — the lab's throat sheet becomes this.
+- *Looks* (`coatLooks`): each `species.plumage.looks` spec → a lab FeatherLook. Soft looks
+  (by `loose`): aspect 1.9→2.7, rowStep .33→.24, tilt 10→12°, lift .8→1.3, cup .35→.18, round
+  .8→.55, fuzz from loose; their root is dark (`base` = 0.36 × the base/tip mix, as the lab's
+  grey-down roots), the tip is the look's tip colour. `tip: 'scale'` looks are the lab's show
+  scales (fine, round 1, cup .5, crown channel, platelets aimed); `arcs: true` lays a look in
+  arcs about the chin (gorget channel; `arcHue: [inner, outer]` the hummingbird's indigo →
+  magenta). Structural strength ×.28 (soft) / ×.95 (scales) of the kit's. Width = `size` ×
+  0.1255 × the local mean radius (the lab's ratio), ≥ 0.011; tail coverts ×1.45 longer,
+  scapulars ×1.35 and +8° over the shoulder. Patterned looks (streaks, spots, edging) carry
+  their atlas tile (`aTuv`). Any field can be set per look in `look.lab` (the hummingbird
+  takes the lab's own colours there; aims are in the lab's upright frame, turned by the
+  species' perch pitch).
+- *Contour* (`addContour`, the lab's): odometer rows (BINS 240, FINE 0.001, a pitch per row
+  of the tract it is in), the brick walk from the belly line, widths graded ±0.45 s across tract
+  borders, each feather aimed at the surface under its tip plus its tilt, tousle (size, length,
+  yaw, roll by looseness and slow noise), clumps, strays; the haircut only where
+  `plumage.tousle.crown` (hummingbird 1, `crownMix` the dark feathers among its crown scales),
+  unruly heads by `tousle.head` (default .3, eagle .08). Kit additions: the look is taken under
+  the feather's **tip** (a marking's edge lies where the region puts it); bare faces
+  (`isBare`) and an owl's disc (`inDisc`, the dish's heart outline) carry none.
+- *Gorget* (`addGorget`): the lab's arcs, scale size from the throat's girth.
+- *Owl disc* (`addFacialDisc`): 11 rings of soft feathers on body.js's dish, radiating from the
+  nearer eye (down the ridge over the bill), longer outward; the rim ruff (`rim` look) shorter
+  and laid forward round the face.
+- *Resting wing* (`addRestWing`, §10 note 8): on a strip of the body loft (`restWingDef`: from
+  lab s ≈ 5.1 / 93° to 0.6 / 147°, half-widths [.05, .105, .04] × `wide` = secondaries ÷
+  girth, clamped .85–1.45), skinned to the spine. Seven covert rows (lesser ×3 — a species
+  without `wing.lesser` shows its median coverts' ground colour there, so a sparrow has one
+  white bar — median ×2, greater ×2) reaching a little past the leading edge, filler, then the
+  kit's own remiges from the atlas (secondaries, primaries, tertials on top), straight, aimed
+  at the meet point over the tail (`foldedWingTip`: wrist by the shoulder, hand + longest
+  primary back from it, never short of the tail root), swung up over the rump (and a little
+  out) until they clear the body.
+- *Real wing, tail, crest* (`addWing`, `addTail`, `addCrest`): the kit's bone feathers and
+  coverts as atlas surfaces with the lab's attributes; the real wing (ids 4/5) and the arm's
+  leading edge collapse to their bones' roots while folded.
+- *Fuzz* (`buildFuzz`): the lab's three shells (120 × 80; low quality 2 × 80 × 56), none over
+  the eyes, the bill root, a bare face, a disc, the folded wing.
+- The hero body loses the arm tubes (the coat carries them) and, as the lab's skin, its throat
+  front (`throatHole`, lab s 4.3–9, cos ang > .35): a head brought down would push it through
+  the throat feathers.
+
+**The coat material** (`plumageMaterial.js`): the lab's GLSL verbatim (§3) with `uUnit`, the
+atlas (`aTuv`: tile u, v, tint; the pigment un-premultiplied, the tile's alpha cutting blades and
+coverts, sharpened by `fwidth`), fuzz pigment nearer the tip (0.9, pale coats show no veil),
+and `coverage: false` → `BIRD_CUT_TEST` (alpha-tested soft outlines, `alphaTest` .5) for
+scenes without multisampling. **Coverage needs MSAA**: render into a target with `samples: 4`
+(HalfFloat, as the lab's post) or an antialiased canvas; without either the barbs come out as
+solid cards. `coatPose(u, pose)`: `uFluff = fluff × .35`; per wing `uWingSpread = clamp((.98 −
+fold) / .2)` (folded: the resting wing; by fold .91 the real one has grown out of the body),
+`uWingLift = lift`, `uWingOut = lift × .6` (flick, ruffle, preen).
+
+**The atlas cards** (mid / far, GLB):
 
 **Body loft** (`rig.js bodyProfile`): keys in s (vent 0 → bill base 1) from `body.length`
 (vent→bill base, m), `width` (max half width / L), `depth` ((dorsal + ventral) / L, dorsal
@@ -862,6 +936,7 @@ crest, lidL/R`; `hips – tail – rect{L,R}0…n`; `hips – leg – ankle – 
 - Spine stations (s): tail .03, hips .3·bodyEnd, chest .78·bodyEnd, neck1 .98·bodyEnd, neck2 between neck and head, head 62 % into the head. Skin weights smoothstep between neighbours; the vent follows the tail up to 60 %.
 - Wing lengths: half span past the shoulder (`span/2 − .78 × chest width`) × the planform's arm fractions (§14); primaries P1 at the wrist … Pn at the tip, spread angles from `fan[0]` (P1, toward the trailing edge) to `fan[1]` (Pn, nearly along the span).
 - **Folding** (`applyPose`, per wing, fold f 0…1): the shoulder rolls the wing down against the flank by `foldRoll = 90° − atan((W − shoulderX) / .8 secondary) − 2°` (≈ 76–84°: it leans out with the body), then the arm folds in its own plane — humerus 12° → 78°, elbow −26° → −156°, wrist 12° → 166° (the hand lags: smoothstep .15–1) — a Z: humerus back, forearm forward to the wrist at the breast, hand back. Each flight feather turns about its root from its spread angle to its fold angle (secondaries 160–168° to the forearm, tertials 170°+, humerals 8–18°, primaries 3–11° to the hand) — what the follicle ligaments do in a real wing. `fan` 0…1 closes/opens the primaries (closed = 72 % of the spread), > 1 spreads the fingers further (soaring).
+- **The folded wing you see (hero coat)** is not this bone wing: as in Feather Lab (§10 note 8) it is feathers on a strip of the body loft (coat.js `addRestWing`), skinned to the spine, so a perched bird's wing lies flush in its coat from every side. The bone wing (its feathers, coverts and the arm's leading edge, aData ids 4/5) is collapsed onto its bones' roots while folded; `coatPose` sets `uWingSpread` from `fold` (0 at fold ≥ .98, 1 by fold .78), the shader sinks the resting wing into the body and grows the real one out as the wing opens — take-off, flapping, landing and the bounding glide (fold .97: shut, the resting wing) need nothing else. The flight controller and perched behaviour are unchanged: they pose the bone wing; a flick, ruffle or preen (`wing.lift`) lifts the resting wing's feathers and swings it off the flank.
 - Shoulder order: roll (body axis, + up) · in-plane (sweep) · twist (span axis, + pronation); hover strokes turn about a given `strokeAxis` (the world vertical in body space). Right side = the left quaternion mirrored `(x, −y, −z, w)`.
 - Head: `pose.head` yaw/pitch/roll shared 22/30/48 % over neck1/neck2/head (birds turn the head, not the neck), `pose.neck.pitch` 30/30/40 %. **`headAngles(dir, up)`** gives the exact angles for a bill direction and an up seen from the body — head stabilisation.
 - Legs: `mode` `'ik'` (two-bone, the intertarsal joint bending back, feet at `pose.legs.footL/R` root-local, toes level on `pose.legs.up`), `'tuck'`, `'hang'`; `grip` curls every toe down round the perch (−0.12 → 1.45 rad), `spread` fans them for a landing.
@@ -939,13 +1014,19 @@ rate, head level) — no per-bird controller — and switches LOD by distance.
 
 | LOD | contour feathers | blades | body rings | robin verts / tris |
 |---|---|---|---|---|
-| hero | every one (~700–1100) | 10 × 4 grid, coverts 4 × 2 | 56 × 40 | ≈ 28 k / 33 k |
+| hero (coat, default) | the lab's rows: robin ≈ 4.8 k cards, hummingbird 6.3 k + 710 gorget scales, + ~130 resting-wing feathers | atlas surfaces 10 × 4 | 56 × 40 (no throat front) | ≈ 120 k / 200 k incl. 29 k fuzz verts |
+| hero (`plumage: 'atlas'`, GLB) | every one (~700–1100) | 10 × 4 grid, coverts 4 × 2 | 56 × 40 | ≈ 28 k / 33 k |
 | mid | a quarter, bigger cards | 4 × 2 | 34 × 24 | ≈ 6 k |
 | far | none (painted loft) | flat quads | 18 × 12 | ≈ 2 k |
 
+Coat cost (M-series, 1280 × 720, scene render timed with a sync): a perched robin's coat + fuzz
+≈ 1.9 ms of GPU; a coat builds in ≈ 0.35–0.5 s per species (cached per species × quality),
+so a mixed flock that can come near the camera builds six (page ready ≈ 3.4 s high, 0.8 s
+low). Low quality: density .75 (bigger feathers), fuzz 2 × 80 × 56.
+
 `BIRD_QUALITY`: high = hero bird `hero`, flocks `hero/mid/far` by distance (7 / 26 body sizes),
-128 × 512 tiles, shadows 2048, pixel ratio 2, bokeh on the close-up; low = hero bird `mid`, flocks
-`far`, 64 × 256 tiles, contour density .6, shadows 1024, pixel ratio 1. Geometry is cached per
+128 × 512 tiles, shadows 2048, pixel ratio 2, bokeh on the close-up; low = hero bird `hero` (the
+coat at density .75, two fuzz shells), flocks `far`, 64 × 256 tiles, shadows 1024, pixel ratio 1. Geometry is cached per
 species × LOD and shared by every bird of a flock; the atlas per species × tile size. One bird = 3
 draw calls (skin, feathers, eyes) + shadows. Bounding spheres are fixed (no per-frame skinned bounds).
 
@@ -966,6 +1047,13 @@ attributes. Check them in `tools/bird-export/view.html?ids=robin,eagle&clip=Fly`
 GLTFLoader) and `tools/bird-export/demo.html?species=…&pose=live|fly|spread` (the live kit).
 
 ## 18. The Aviary — `/aviary.html`, `src/shared/aviary/`
+
+Rendering: high quality draws the scene into a 4× MSAA HalfFloat `WebGLRenderTarget`
+(`EffectComposer`: RenderPass → BokehPass on the branch scene → OutputPass; the canvas without
+antialiasing), so the coat's alpha-to-coverage cuts barbs and fuzz; `?nopost` drops only the
+lens. Low quality (the low-GPU path) draws straight to an antialiased canvas, whose
+multisampling serves the cut. The tier is chosen from a throwaway context before the renderer
+is made.
 
 Branch scene: the chosen bird on a procedural mossy branch sized to its feet (`scale = toe × 32`)
 that sags under it and springs back when it lands or leaves (`world.js createBranch`, perch frame
@@ -999,9 +1087,25 @@ exposes state, fps, the bird, its controller, the flocks and every action.
    - a feather's colour is looked up under its tip (the part that shows), not at its root;
    - the body material draws overlapping feather rows from `aFeath` (s, around, weight, rows), so a
      gap shows feathers, never plastic; the owl's facial disc uses it radially;
-   - the folded wing leans 30° out from the flank (`rig.foldRoll`), else it stands edge-on from behind.
+   - the folded wing leans 30° out from the flank (`rig.foldRoll`), else it stands edge-on from behind
+     (the atlas LODs; the hero coat shows its resting wing instead);
+   - hero coat: hide `feathers` / `fuzz` / `body` by mesh key; render with `material.side =
+     FrontSide` to tell a hole (background shows) from a dark card; region borders must not
+     dither past phi 0 or 1 (`lookAt` clamps); the atlas canvas is premultiplied — never take a
+     tile's rgb where its alpha is 0 (black bleeds in through the mips);
+   - markings to check: robin's orange breast with its blue-grey border, the sparrow's bib and
+     single white wing bar, the kingfisher's back stripe, the owl's disc of radiating feathers,
+     the eagle's white hood with a clean edge.
+6. Shot scripts used for the coat port: a 6-view close-up per species (front, side, back, other
+   side, above, below), a three-angle grid of all nine, flight strips (flush, hover, ruffle, hop,
+   flock) and `/feather-lab.html?still` before/after (mean pixel difference 2.2/255 against 3.1
+   between two "before" frames of the live bird).
 
-Known issues: contour cards still show faint row structure on big flat tracts at the hero LOD;
+Known issues: the coat's averaged fuzz and barbs show a fine alpha-to-coverage dither on pale
+coats at small sizes (Apple GPUs dither coverage; the lab hides it in darker plumage and its
+grain); the owl's disc reads best from the front and its ruff is a bowl in profile; folded
+wingtips of short-winged birds lie a little out at the sides from behind; the coat builds in
+≈ 0.4 s per species; atlas LODs: contour cards still show faint row structure on big flat tracts;
 the barn owl's folded primaries reach a little low; the blur fan is a flat
 envelope (no per-phase density); flocks don't avoid trees; the GLB's iridescence is a baked tint;
 the barn owl's face is a separate dish and reads best from the front.

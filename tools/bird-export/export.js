@@ -88,7 +88,8 @@ function sampleClip(name, bird, fc, seconds, fps, step, { rootMotion = false, or
 
 async function build(id) {
   const sp = resolveSpecies(id);
-  const bird = createBird(id, { lod: LOD, quality: TILE, cache: false });
+  // (the stock-material bake: the atlas cards at every LOD — the hero coat's lab shader can't travel in a glTF)
+  const bird = createBird(id, { lod: LOD, quality: TILE, cache: false, plumage: 'atlas' });
   const perch = { point: new THREE.Vector3(0, 0, 0), up: new THREE.Vector3(0, 1, 0), tangent: new THREE.Vector3(1, 0, 0), radius: sp.legs.toe * 0.55 };
   const fc = createFlightController(bird, { perch, seed: 7 });
   fc.perchAt(perch, { facing: -1 });

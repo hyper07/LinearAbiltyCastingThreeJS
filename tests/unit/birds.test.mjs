@@ -12,6 +12,7 @@ import { createFlockSim } from '../../src/shared/birds/flock.js';
 import { featherSpec, vaneHalfWidths, rachisPoint, barbCount, featherOutline, polygonArea, patternAt, meanColour, vaneCoverage, FEATHER_TYPES } from '../../src/shared/birds/featherShape.js';
 import { SPECIES, SPECIES_IDS, resolveSpecies, rectrixLengths, primaryLengths, lookAt, WING_PLANFORMS, TAIL_SHAPES } from '../../src/shared/birds/species.js';
 import { Spring, damp, mulberry32 } from '../../src/shared/birds/math.js';
+import * as THREE from 'three';
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b} (±${eps})`);
 const D = Math.PI / 180;
@@ -282,4 +283,127 @@ test('math: seeded random, spring settles, damp is frame-rate independent', () =
   for (let i = 0; i < 60; i++) a = damp(a, 1, 3, 1 / 60);
   for (let i = 0; i < 20; i++) b = damp(b, 1, 3, 1 / 20);
   near(a, b, 1e-9);
+});
+
+// ---------------------------------------------------------------- the hero coat (Feather Lab's layout, every species)
+import { createRig, setBindAngles } from '../../src/shared/birds/rig.js';
+import { Loft, restWingDef, LAB_TORSO_RADIUS } from '../../src/shared/birds/loft.js';
+import { buildCoat, coatLooks, foldedWingTip, WING_REST_L, WING_REST_R, WING_REAL_L, WING_REAL_R, CH_FUZZ } from '../../src/shared/birds/coat.js';
+import { plumageTiles } from '../../src/shared/birds/plumage.js';
+import { tileXMax } from '../../src/shared/birds/feather.js';
+import { coatPose } from '../../src/shared/birds/bird.js';
+import { createPose } from '../../src/shared/birds/rig.js';
+
+/** an atlas without paint (node has no canvas): the tiles' specs and sizes only */
+function fakeAtlas(sp, rig) {
+  const tiles = {};
+  for (const [name, spec0] of Object.entries(plumageTiles(sp, rig))) {
+    const spec = featherSpec(spec0);
+    tiles[name] = { rect: [0, 0, 1, 1], xMax: tileXMax(spec), spec };
+  }
+  return { tiles, texture: null };
+}
+const rigOf = (id) => {
+  const rig = createRig(resolveSpecies(id));
+  setBindAngles(rig, 'spread');
+  return rig;
+};
+
+test('coat loft: lab s lands on the same landmarks of every species, the torso normalised to the lab girth', () => {
+  for (const id of SPECIES_IDS) {
+    const rig = rigOf(id);
+    const loft = new Loft(rig);
+    near(loft.toLab(rig.stations.chest), 4.1, 1e-6);
+    near(loft.toLab(rig.stations.head), 6.55, 1e-6);
+    near(loft.toLab(rig.eyes.L.s), 7.8, 1e-6);
+    for (const x of [0.05, 0.3, 0.6, 0.9]) near(loft.toKit(loft.toLab(x)), x, 1e-9);
+    const f = rig.profile.frame(rig.profile.bodyEnd * 0.55, {});
+    near(((f.w + (f.rd + f.rv) / 2) / 2) * loft.unit, LAB_TORSO_RADIUS, 1e-9);
+    // the belly line runs tail → bill, and the surface normal points out of the body
+    const sfc = { p: new THREE.Vector3(), n: new THREE.Vector3(), t: new THREE.Vector3() };
+    loft.setRest(restWingDef(rig, loft));
+    loft.surface(3, Math.PI / 2, sfc);
+    assert.ok(sfc.n.x > 0.5, `${id} left flank normal ${sfc.n.x}`);
+    assert.ok(sfc.t.z < 0, `${id} feathers lie toward the tail`);
+  }
+});
+
+test('coat: the folded wingtips meet behind the tail root (a hummingbird about half down its tail)', () => {
+  for (const id of SPECIES_IDS) {
+    const rig = rigOf(id);
+    const tip = foldedWingTip(rig);
+    assert.ok(tip.z < rig.tail.userData.bind.z, `${id} wingtip ${tip.z} behind tail root ${rig.tail.userData.bind.z}`);
+  }
+  const rig = rigOf('hummingbird');
+  const reach = (rig.tail.userData.bind.z - foldedWingTip(rig).z) / rig.species.tail.length;
+  assert.ok(reach > 0.3 && reach < 0.9, `hummingbird reach ${reach}`);
+});
+
+test('coat looks: patterned looks carry their atlas tile, scales are fine, the gorget lies in arcs', () => {
+  const sp = resolveSpecies('hummingbird');
+  const looks = coatLooks(sp, fakeAtlas(sp, rigOf('hummingbird')));
+  assert.ok(looks.gorget.arcs && looks.gorget.fine && looks.gorget.channel === 'gorget');
+  assert.ok(looks.crown.fine && looks.crown.channel === 'crown');
+  assert.equal(looks.back.tile, null);
+  const spar = resolveSpecies('sparrow');
+  const sl = coatLooks(spar, fakeAtlas(spar, rigOf('sparrow')));
+  assert.ok(sl.back.tile, 'the streaked back takes its tile');
+  // soft feathers are dark at the root (as the lab's): the root is darker than the tip
+  const lum = (hex) => ((hex >> 16) & 255) + ((hex >> 8) & 255) + (hex & 255);
+  assert.ok(lum(sl.belly.base) < lum(sl.belly.tip));
+});
+
+test('coat: a robin is fully built — rows of contour feathers, a resting wing on the body, a real wing on its bones, fuzz', () => {
+  const rig = rigOf('robin');
+  const c = buildCoat(rig, { atlas: fakeAtlas(rig.species, rig), fuzz: { layers: 2, rings: 30, segs: 20 } });
+  assert.ok(c.counts.contour > 2500 && c.counts.contour < 9000, `contour ${c.counts.contour}`);
+  assert.ok(c.counts.restWing > 60, `rest wing ${c.counts.restWing}`);
+  assert.equal(c.counts.flight, 2 * (rig.nP + rig.nS + rig.nT + 3));
+  const g = c.feathers;
+  for (const a of ['position', 'normal', 'uv', 'aRoot', 'aHinge', 'aData', 'aIriN', 'aBase', 'aTip', 'aIri', 'aIri2', 'aTuv', 'skinIndex', 'skinWeight']) assert.ok(g.attributes[a], a);
+  const pos = g.attributes.position.array;
+  for (let i = 0; i < pos.length; i++) assert.ok(Number.isFinite(pos[i]));
+  // metres: inside a box the bird's size
+  g.computeBoundingBox();
+  const size = g.boundingBox.getSize(new THREE.Vector3());
+  assert.ok(size.x < rig.species.size.span * 1.05 && size.z < rig.species.size.length * 1.6, `${size.toArray()}`);
+  const ids = new Set();
+  const d = g.attributes.aData;
+  for (let i = 0; i < d.count; i++) ids.add(Math.round(d.getY(i) > 1 ? d.getY(i) : 0));
+  for (const id of [WING_REST_L, WING_REST_R, WING_REAL_L, WING_REAL_R]) assert.ok(ids.has(id), `wing id ${id}`);
+  assert.equal(c.fuzz.attributes.aData.getW(0), CH_FUZZ);
+  // the resting wing's swing frame: unit axes
+  near(c.wing.span.length(), 1, 1e-6);
+  near(c.wing.chord.length(), 1, 1e-6);
+});
+
+test('coat: the hummingbird gorget is laid in arcs, the barn owl wears its facial disc as feathers', () => {
+  const hum = rigOf('hummingbird');
+  const h = buildCoat(hum, { atlas: fakeAtlas(hum.species, hum), fuzz: false });
+  assert.ok(h.counts.gorget > 150 && h.counts.gorget < 2000, `gorget ${h.counts.gorget}`);
+  const owl = rigOf('barnowl');
+  const o = buildCoat(owl, { atlas: fakeAtlas(owl.species, owl), fuzz: false });
+  assert.ok(o.counts.disc > 200, `disc ${o.counts.disc}`);
+  assert.equal(o.fuzz, null);
+});
+
+test('coat pose: folded the resting wing shows, opened the real one; the wing lift hinges the resting feathers', () => {
+  const u = { uFluff: { value: 0 }, uWingSpread: { value: new THREE.Vector2() }, uWingLift: { value: new THREE.Vector2() }, uWingOut: { value: new THREE.Vector4() } };
+  const P = createPose();
+  P.wingL.fold = P.wingR.fold = 1;
+  coatPose(u, P);
+  assert.equal(u.uWingSpread.value.x, 0);
+  P.wingL.fold = 0.97;
+  coatPose(u, P);
+  assert.ok(u.uWingSpread.value.x < 0.1, 'a bounding bird’s shut wings stay the resting wing');
+  P.wingL.fold = 0.2;
+  P.wingR.lift = 0.3;
+  coatPose(u, P);
+  assert.equal(u.uWingSpread.value.x, 1);
+  assert.ok(u.uWingLift.value.y > 0 && u.uWingOut.value.z > 0);
+});
+
+test('markings: a soft border never dithers off the belly line (phi 0) into the default look', () => {
+  const sp = resolveSpecies('robin');
+  for (const j of [-1, -0.5, 0, 0.5, 1]) assert.equal(lookAt(sp, 0.75, 0, j), 'breast');
 });

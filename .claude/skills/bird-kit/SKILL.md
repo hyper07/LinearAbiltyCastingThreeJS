@@ -26,7 +26,7 @@ Then read only the section of `knowledge/bird-kit.md` you need:
 | 1 | the kit's API; what is pure (node), portable, or bound |
 | 2–10 | Feather Lab: loft, feather builder, plumage shader, species table, rig and solver, behaviour layers, twig and sway, insects/seeds/ambience, post and settings, pitfalls |
 | 11 | feathers: shape maths, patterns, painting, atlas, `createFeather` |
-| 12 | plumage, markings, body, bill, eyes, legs, owl disc, the plumage material |
+| 12 | the hero coat (loft, looks, contour rows, gorget, resting wing, fuzz, its material), the atlas cards, markings, body, bill, eyes, legs, owl disc |
 | 13 | the generic rig, wing folding, head stabilisation, leg IK |
 | 14 | the nine species and what makes each read; writing a new one |
 | 15 | movement: wingbeat scaling, flight styles, flight controller, perched behaviour, flocks |
@@ -60,7 +60,16 @@ const flock = createFlock(() => createBird('sparrow', { lods: ['mid', 'far'], lo
 scene.add(flock.group);  /* each frame */ flock.update(dt, camera);
 ```
 
-Pieces: `createFeather(spec)` (one feather mesh), `createFeatherAtlas`, `createPlumage(rig)`,
+**The hero LOD wears Feather Lab's coat** (default `plumage: 'lab'`): the lab's own feather
+layout and material on every species — odometer rows, gorget arcs (`arcs: true` looks), fuzz
+shells, per-barb glints, barb-level alpha cutting, the folded wing as feathers on the body
+(the real wing grows out of it as it opens), an owl's disc as radiating feathers. Its barbs are
+cut by **alpha-to-coverage: render into a multisampled target** (`new WebGLRenderTarget(w, h, {
+type: HalfFloatType, samples: 4 })` under an EffectComposer, or an antialiased canvas); with no
+multisampling pass `coverage: false` (alpha-tested outlines). `mid`/`far` and the GLB bake use
+the cheaper atlas cards (`plumage: 'atlas'` forces them). Tune a tract with `look.lab` (§12).
+
+Pieces: `buildCoat(rig, { atlas })`, `createCoatMaterial`, `Loft` (the coat), `createFeather(spec)` (one feather mesh), `createFeatherAtlas`, `createPlumage(rig)`,
 `applyPlumage(material)` (structural colour + ruffle + downy rim for any MeshStandardMaterial),
 `createRig` / `applyPose` / `headAngles`, `createPerchBehaviour`, `createBirdSong(ctx)`,
 `resolveBirdQuality`. Pure and node-importable: `biomech.js`, `flock.js`, `featherShape.js`,
@@ -74,6 +83,7 @@ Pieces: `createFeather(spec)` (one feather mesh), `createFeatherAtlas`, `createP
 - **Feather Lab must keep looking and behaving as it does.** Don't edit `src/shared/feather/` to change the kit; `bird/util.ts` only re-exports `birds/math.js` (one source). Before/after shots: `/feather-lab.html?still`.
 - **Units are metres and kilograms**; the root is the centre of mass, +Z is the bill, +X the bird's left.
 - **Real numbers first**: give a new species its real length, span, mass and wing area; the wingbeat comes from the Pennycuick model unless you set a measured `flight.hz`.
+- **The coat needs MSAA** (alpha-to-coverage): a `samples: 4` HalfFloat target or an antialiased canvas, else `coverage: false`.
 - **Pose through `bird.pose`**, then `bird.applyPose()` (controllers do it in `update`). Head angles are body-relative: use `headAngles(dir, up)` for anything that should look at the world.
 - **Over ~26 Hz a 60 fps frame can't show a wingbeat**: the controller strobes the blades and shows the blur fan. Use slow motion (`fly.timeScale = 0.25`) to show strokes.
 - **Flocks share** geometry (per species × LOD) and the atlas (per species × tile size): build birds through `createBird` with the same options.
@@ -82,5 +92,6 @@ Pieces: `createFeather(spec)` (one feather mesh), `createFeatherAtlas`, `createP
 ## 4. Check the result
 
 1. `node --test tests/unit/birds.test.mjs` (in `npm test`).
-2. Look at frames (Playwright, `--use-angle=metal`): `tools/bird-export/demo.html?species=…&pose=live|fly|spread`, `/aviary.html?nohelp&clean&species=…` with `aviary.flush()`, `aviary.hover()`, `aviary.setScene('flock')`. Watch several frames of a flight, not one; check landings land on the branch and no NaN black squares.
-3. `npm run build`.
+2. Coverage (§19 rule 5): every species from the front, side, back, above and below, with `feathers` / `fuzz` / `body` hidden in turn; markings clean; compare with `/feather-lab.html?still`.
+3. Look at frames (Playwright, `--use-angle=metal`): `tools/bird-export/demo.html?species=…&pose=live|fly|spread`, `/aviary.html?nohelp&clean&species=…` with `aviary.flush()`, `aviary.hover()`, `aviary.setScene('flock')`. Watch several frames of a flight, not one; check landings land on the branch and no NaN black squares.
+4. `npm run build`.

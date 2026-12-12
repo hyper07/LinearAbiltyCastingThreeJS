@@ -353,7 +353,7 @@ function buildFacialDisc(geo, rig, lod) {
 
 /** The body loft (skin painted with the plumage) and every bare part, as one skinned geometry. */
 const frameTmp = {};
-export function buildBodyGeometry(rig, { lod = 'hero' } = {}) {
+export function buildBodyGeometry(rig, { lod = 'hero', armTubes = true, throatHole = null } = {}) {
   const sp = rig.species;
   const geo = new SkinGeo();
   const cols = lookColours(sp);
@@ -394,8 +394,20 @@ export function buildBodyGeometry(rig, { lod = 'hero' } = {}) {
     }
   }
   const loftCount = geo.count;
+  const sOfRing = (i) => {
+    const t = i / nS;
+    return Math.min(1, t < 0.62 ? t * (rig.profile.headStart / 0.62) : rig.profile.headStart + (t - 0.62) / 0.38 * (1 - rig.profile.headStart));
+  };
   for (let i = 0; i < nS; i++) for (let j = 0; j < nT; j++) {
     const a = i * (nT + 1) + j;
+    // (the hero coat, as Feather Lab's skin: no skin under the throat and the front of the neck
+    // (the lab cuts to cos > −0.25; the kit keeps the sides, which show through the coat).
+    // When the head comes down the feathers there slide over each other, but skin stretched
+    // from chin to breast would stand out in front of them as a sheet)
+    if (throatHole) {
+      const sm = (sOfRing(i) + sOfRing(i + 1)) / 2;
+      if (sm > throatHole[0] && sm < throatHole[1] && Math.cos(((j + 0.5) / nT) * Math.PI * 2) > 0.35) continue;
+    }
     // wound so the faces point out of the body (the other way round, the inside of the
     // shell showed through every gap between the feathers)
     geo.quad(a, a + 1, a + nT + 1, a + nT + 2);
@@ -403,7 +415,8 @@ export function buildBodyGeometry(rig, { lod = 'hero' } = {}) {
   // close the vent and the bill base
   buildBeak(geo, rig, lod);
   buildLegs(geo, rig, lod);
-  buildArmTubes(geo, rig, lod);
+  // (the hero coat carries the arm's leading edge itself, folded away with the real wing)
+  if (armTubes) buildArmTubes(geo, rig, lod);
   buildLidsAndRings(geo, rig, lod);
   const discFrom = geo.count;
   buildFacialDisc(geo, rig, lod);

@@ -60,15 +60,21 @@ export const SPECIES = {
     tail: { shape: 'rounded', length: 0.036, rectrices: 10, width: 0.28 },
     plumage: {
       density: 1,
+      // the hero coat (coat.js): a ragged crown that stands up and back, half its scales dark
+      // feathers; the lab's flank/underside shading and bronze-gold wash
+      tousle: { crown: 1, crownMix: 'face', head: 1 },
+      shading: { flank: 0.6, under: 0.6, patch: 0.3, gold: 0x5a5a2c, goldAmount: 0.22 },
       looks: {
-        back: look(0x2f4a22, 0x4a6a2a, { iridescence: { colour: 0x3a9a3a, graze: 0x8a6a1c, strength: 0.9 } }),
-        belly: look(0x3a3540, 0x6a5c75, { loose: 0.7, iridescence: { colour: 0x6a8a2a, graze: 0x8a6a2a, strength: 0.3 } }),
-        collar: look(0x1f3a2a, 0x2a5a3a, { iridescence: { colour: 0x1fa060, graze: 0x0a5a5a, strength: 1.2 } }),
-        gorget: look(0x3a1050, 0x5a1a6a, { tip: 'scale', loose: 0, iridescence: { colour: 0x7a30ff, graze: 0xc0308a, strength: 2.2 } }),
-        crown: look(0x0a2a28, 0x14403a, { tip: 'scale', loose: 0.1, iridescence: { colour: 0x14e2c4, graze: 0x1a58d8, strength: 2 } }),
-        face: look(0x0c0a0a, 0x16120f, { loose: 0.6 }),
-        stripe: look(0xd8d6d0, 0xf2f0ea, { loose: 0.9 }),
-        undertail: look(0x9a948c, 0xd8d0c6, { loose: 0.8 }),
+        // (`lab`: the hero coat takes Feather Lab's own look for this tract, the atlas keeps the kit's)
+        back: look(0x2f4a22, 0x4a6a2a, { iridescence: { colour: 0x3a9a3a, graze: 0x8a6a1c, strength: 0.9 }, lab: { base: 0x1f1d26, tip: 0x4a4655, iriStrength: 0.24, iriPower: 7, sparkle: 0.45, fuzz: 0.3 } }),
+        belly: look(0x3a3540, 0x6a5c75, { loose: 0.7, iridescence: { colour: 0x6a8a2a, graze: 0x8a6a2a, strength: 0.3 }, lab: { base: 0x28222f, tip: 0x6a5c75, iriStrength: 0.1, iriPower: 5, sparkle: 0.6, loose: 0.75 } }),
+        collar: look(0x1f3a2a, 0x2a5a3a, { iridescence: { colour: 0x1fa060, graze: 0x0a5a5a, strength: 1.2 }, lab: { base: 0x121318, tip: 0x24282c, iriStrength: 0.32, iriPower: 12, iriAlign: 0.3, iriAim: [0, 0.1, 1], jitter: 0.55, sparkle: 0.6, round: 1, aspect: 1.45, rowStep: 0.36, spacing: 0.7, fuzz: 0.12, loose: 0.3 } }),
+        // arcs: laid out in concentric arcs about the chin (the hero coat), indigo at the chin to magenta at the rim
+        gorget: look(0x3a1050, 0x5a1a6a, { tip: 'scale', loose: 0, arcs: true, arcHue: [0x3a34ff, 0xd62cc8], iridescence: { colour: 0x7a30ff, graze: 0xc0308a, strength: 2.2 }, lab: { base: 0x1a0a0e, tip: 0x45171c, iriStrength: 2.0 } }),
+        crown: look(0x0a2a28, 0x14403a, { tip: 'scale', loose: 0.1, iridescence: { colour: 0x14e2c4, graze: 0x1a58d8, strength: 2 }, lab: { base: 0x050b0b, tip: 0x0a1c1a, iriStrength: 2.3, sparkle: 0.5 } }),
+        face: look(0x0c0a0a, 0x16120f, { loose: 0.6, lab: { base: 0x040303, tip: 0x0f0b09, loose: 0.8, fuzz: 0.7 } }),
+        stripe: look(0xd8d6d0, 0xf2f0ea, { loose: 0.9, crisp: true, lab: { base: 0xb4b1aa, tip: 0xecebe5, loose: 0.95, fuzz: 1 } }),
+        undertail: look(0x9a948c, 0xd8d0c6, { loose: 0.8, lab: { base: 0x77706c, tip: 0xcfc8be } }),
       },
       regions: [
         { look: 'belly', band: [0, 0.62, 0, 0.5], soft: 0.06 },
@@ -382,8 +388,10 @@ export const SPECIES = {
       looks: {
         brown: look(0x3a2618, 0x4a3220, { pattern: [{ kind: 'edging', colour: 0x5a4030, width: 0.12, tipOnly: true, amount: 0.6 }] }),
         dark: look(0x2e1e14, 0x3a281a),
-        white: look(0xeeece6, 0xf8f6f2, { loose: 0.45 }),
+        // (the hood's feathers are lanceolate and lie sleek: the hero coat keeps them crisper)
+        white: look(0xeeece6, 0xf8f6f2, { loose: 0.45, lab: { loose: 0.28 } }),
       },
+      tousle: { head: 0.08 },
       regions: [
         { look: 'brown', band: [0, 1, 0, 1] },
         { look: 'dark', band: [0.15, 0.62, 0, 0.45], soft: 0.05 },
@@ -447,7 +455,9 @@ export function lookAt(species, s, phi, jitter = 0) {
     const soft = (r.soft ?? 0) * jitter;
     if (r.band) {
       const [s0, s1, p0, p1] = r.band;
-      if (s + soft >= s0 && s + soft <= s1 && phi + soft >= p0 && phi + soft <= p1) found = r.look;
+      // (the dither moves a border, never the ends of the body: phi 0 is the belly line on both sides)
+      const sj = Math.min(1, Math.max(0, s + soft)), pj = Math.min(1, Math.max(0, phi + soft));
+      if (sj >= s0 && sj <= s1 && pj >= p0 && pj <= p1) found = r.look;
     } else if (r.blob) {
       const [cs, cp, rs, rp] = r.blob;
       const d = ((s - cs) / rs) ** 2 + ((phi - cp) / rp) ** 2;

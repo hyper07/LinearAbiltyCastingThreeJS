@@ -13,13 +13,23 @@
 //   atlas    reuse a feather atlas (birds of one species in a flock share one)
 //   shadows  cast shadows (default true)
 //   flash    iridescence gain (1)
+//   plumage  'lab' (default): the hero LOD wears Feather Lab's coat (coat.js + plumageMaterial.js:
+//            odometer rows, gorget arcs, fuzz shells, per-barb glints, barb-level alpha cut,
+//            the folded wing as feathers on the body); 'atlas': the cheaper atlas cards
+//            (plumage.js) at every LOD (the GLB exporter bakes these). mid/far are always atlas.
+//   coverage true (default): the coat's barbs are cut by alpha-to-coverage, which needs a
+//            multisampled target (an antialiased canvas or a render target with samples);
+//            false: alpha-tested outlines for a scene that has no multisampling.
 import * as THREE from 'three';
 import { resolveSpecies } from './species.js';
+import { clamp } from './math.js';
 import { createRig, createPose, applyPose, setBindAngles } from './rig.js';
 import { buildBodyGeometry, buildEyeGeometry, irisTexture, lookColours } from './body.js';
 import { createPlumage, plumageTiles } from './plumage.js';
 import { createFeatherAtlas } from './feather.js';
 import { createPlumageMaterial, applyPlumage } from './iridescence.js';
+import { buildCoat } from './coat.js';
+import { createCoatMaterial, createCoatDepthMaterial } from './plumageMaterial.js';
 
 const atlasCache = new Map();
 
@@ -34,7 +44,7 @@ const lodCache = new Map();
 
 export function createBird(speciesIn, options = {}) {
   const sp = resolveSpecies(speciesIn);
-  const { lod = 'hero', quality = 'high', shadows = true, flash = 1 } = options;
+  const { lod = 'hero', quality = 'high', shadows = true, flash = 1, plumage = 'lab', coverage = true } = options;
   const lods = options.lods ?? [lod];
   const rig = createRig(sp);
   setBindAngles(rig, 'spread');
@@ -67,22 +77,44 @@ export function createBird(speciesIn, options = {}) {
     return m;
   };
   const densityK = { high: 1, low: 0.75 }[quality] ?? 1;
+  let coat = null;
   for (const L of lods) {
-    const key = `${sp.id}:${L}:${tile.tileW}:${densityK}`;
+    const lab = L === 'hero' && plumage === 'lab';
+    const key = `${sp.id}:${L}:${tile.tileW}:${densityK}${lab ? ':coat' : ''}`;
     let geos = lodCache.get(key);
     if (!geos) {
-      geos = {
-        body: buildBodyGeometry(rig, { lod: L }),
-        feathers: createPlumage(rig, { lod: L, atlas, density: densityK }).geometry,
-        eyes: buildEyeGeometry(rig, { lod: L }),
-      };
+      if (lab) {
+        // the hero coat: Feather Lab's layout and material (coat.js); low quality: bigger feathers, thinner fuzz
+        const c = buildCoat(rig, { atlas, density: densityK, fuzz: quality === 'low' ? { layers: 2, rings: 80, segs: 56 } : {} });
+        geos = { body: buildBodyGeometry(rig, { lod: L, armTubes: false, throatHole: [c.loft.toKit(4.3), c.loft.toKit(9.0)] }), feathers: c.feathers, fuzz: c.fuzz, eyes: buildEyeGeometry(rig, { lod: L }), coat: { unit: 1 / c.unit, wing: c.wing, counts: c.counts } };
+      } else {
+        geos = {
+          body: buildBodyGeometry(rig, { lod: L }),
+          feathers: createPlumage(rig, { lod: L, atlas, density: densityK }).geometry,
+          eyes: buildEyeGeometry(rig, { lod: L }),
+        };
+      }
       if (options.cache !== false) lodCache.set(key, geos);
     }
-    meshes[L] = {
-      body: skinned(geos.body, bodyMat, `${sp.id}.body.${L}`),
-      feathers: skinned(geos.feathers, featherMat, `${sp.id}.feathers.${L}`),
-      eyes: skinned(geos.eyes, eyeMat, `${sp.id}.eyes.${L}`),
-    };
+    if (lab) {
+      coat ??= createCoat(geos.coat, atlas, coverage);
+      meshes[L] = {
+        body: skinned(geos.body, bodyMat, `${sp.id}.body.${L}`),
+        feathers: skinned(geos.feathers, coat.material, `${sp.id}.feathers.${L}`),
+        fuzz: skinned(geos.fuzz, coat.material, `${sp.id}.fuzz.${L}`),
+        eyes: skinned(geos.eyes, eyeMat, `${sp.id}.eyes.${L}`),
+      };
+      meshes[L].feathers.customDepthMaterial = coat.depth;
+      // (the fuzz is hair over the coat: it receives shadows but casts none)
+      meshes[L].fuzz.castShadow = false;
+      meshes[L].feathers.userData.counts = geos.coat.counts;
+    } else {
+      meshes[L] = {
+        body: skinned(geos.body, bodyMat, `${sp.id}.body.${L}`),
+        feathers: skinned(geos.feathers, featherMat, `${sp.id}.feathers.${L}`),
+        eyes: skinned(geos.eyes, eyeMat, `${sp.id}.eyes.${L}`),
+      };
+    }
     meshes[L].eyes.castShadow = false;
   }
   let current = lods.includes(lod) ? lod : lods[0];
@@ -96,6 +128,7 @@ export function createBird(speciesIn, options = {}) {
 
   const pose = createPose();
   const uniforms = featherMat.userData.plumage;
+  const coatU = coat?.uniforms ?? null;
   const blur = createWingBlur(sp, rig);
   rig.bones.chest.add(blur.group);
 
@@ -106,8 +139,10 @@ export function createBird(speciesIn, options = {}) {
     pose,
     atlas,
     meshes,
-    materials: { feathers: featherMat, body: bodyMat, eyes: eyeMat, blur: blur.material },
+    materials: { feathers: featherMat, coat: coat?.material ?? null, body: bodyMat, eyes: eyeMat, blur: blur.material },
     uniforms,
+    /** the hero coat's uniforms (plumageMaterial.js): uFlash, uGlint are free to tune; the rest follow the pose */
+    coatUniforms: coatU,
     blur,
     get lod() {
       return current;
@@ -117,6 +152,7 @@ export function createBird(speciesIn, options = {}) {
     applyPose() {
       applyPose(rig, pose);
       uniforms.uFluff.value = pose.fluff;
+      if (coatU) coatPose(coatU, pose);
       blur.update(pose);
     },
     /** Body length × some, for cameras: the bird's size in metres. */
@@ -128,6 +164,8 @@ export function createBird(speciesIn, options = {}) {
     dispose() {
       for (const m of Object.values(meshes)) for (const mesh of Object.values(m)) root.remove(mesh);
       featherMat.dispose();
+      coat?.material.dispose();
+      coat?.depth.dispose();
       bodyMat.dispose();
       eyeMat.map?.dispose();
       eyeMat.dispose();
@@ -138,6 +176,31 @@ export function createBird(speciesIn, options = {}) {
   pose.legs.mode = 'tuck';
   bird.applyPose();
   return bird;
+}
+
+/** The hero coat's material and shadow material, its resting-wing frame set once. */
+function createCoat(info, atlas, coverage) {
+  const { material, uniforms } = createCoatMaterial({ atlas, coverage, unit: info.unit });
+  uniforms.uWingPivot.value.copy(info.wing.pivot);
+  uniforms.uWingSpan.value.copy(info.wing.span);
+  uniforms.uWingChord.value.copy(info.wing.chord);
+  return { material, uniforms, depth: createCoatDepthMaterial(uniforms) };
+}
+
+/**
+ * The pose, as the coat's shader reads it. Each wing: folded (fold ≥ .98) the resting wing
+ * shows, feathers on the body; as it opens (by fold .78) the real wing grows out of the body
+ * and the resting one sinks into it — the swap happens while the bone wing still lies
+ * against the flank. A wing flick or a preen (pose lift) lifts the resting wing's feathers
+ * and swings it a little off the flank.
+ */
+export function coatPose(u, pose) {
+  const spread = (w) => clamp((0.98 - w.fold) / 0.2, 0, 1);
+  u.uFluff.value = pose.fluff * 0.35;
+  u.uWingSpread.value.set(spread(pose.wingL), spread(pose.wingR));
+  const lL = Math.max(0, pose.wingL.lift), lR = Math.max(0, pose.wingR.lift);
+  u.uWingLift.value.set(lL, lR);
+  u.uWingOut.value.set(lL * 0.6, 0, lR * 0.6, 0);
 }
 
 /**

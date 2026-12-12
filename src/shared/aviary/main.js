@@ -20,9 +20,20 @@ import { clamp, damp, lerp } from '../birds/math.js';
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const canvas = $('#view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 const qChoice = params.get('quality') ?? localStorage.getItem('aviary.quality') ?? 'auto';
-const Q = resolveBirdQuality(qChoice, detectGpu(renderer));
+// the quality tier first (a throwaway context tells the GPU), so the canvas can be made to suit it
+const Q = (() => {
+  const gl = document.createElement('canvas').getContext('webgl2');
+  const q = resolveBirdQuality(qChoice, detectGpu({ getContext: () => gl }));
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return q;
+})();
+// The hero coat's barbs and fuzz are cut by alpha-to-coverage, which needs multisampling. High:
+// the scene renders into a 4× MSAA HalfFloat target (as Feather Lab's post.ts), then the lens and
+// the output pass; the canvas itself needs no antialiasing. Low (the low-GPU path): straight to
+// an antialiased canvas, whose multisampling serves the coverage cut too.
+const usePost = Q.name === 'high';
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !usePost, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q.pixelRatio));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.AgXToneMapping;
@@ -61,8 +72,8 @@ scene.add(sun, sun.target);
 const world = createGround({ quality: Q.name });
 scene.add(world.group);
 // the close-up's long lens: a shallow depth of field on the bird (high quality, branch scene)
-const useBokeh = Q.name === 'high' && !params.has('nopost');
-const composer = useBokeh ? new EffectComposer(renderer) : null;
+const useBokeh = usePost && !params.has('nopost');
+const composer = usePost ? new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })) : null;
 let bokeh = null;
 if (composer) {
   composer.addPass(new RenderPass(scene, camera));
@@ -600,11 +611,14 @@ renderer.setAnimationLoop((now) => {
     const floor = Math.max(heightAt(camera.position.x, camera.position.z), -0.35) + 0.25; // ground or lake
     if (camera.position.y < floor) { camera.position.y = floor; if (!controls.enabled) camera.lookAt(lookAt); }
     if (controls.enabled) controls.update();
-    if (composer && sceneName === 'perch' && bird) {
-      // focus on the bird; the aperture opens as the lens zooms in on a flying bird
-      const d = camera.position.distanceTo(bird.headPosition(tmp));
-      bokeh.uniforms.focus.value = d;
-      bokeh.uniforms.aperture.value = 0.00022 / Math.max(0.05, bird.species.size.length) * (30 / camera.fov);
+    if (composer) {
+      bokeh.enabled = useBokeh && sceneName === 'perch' && !!bird;
+      if (bokeh.enabled) {
+        // focus on the bird; the aperture opens as the lens zooms in on a flying bird
+        const d = camera.position.distanceTo(bird.headPosition(tmp));
+        bokeh.uniforms.focus.value = d;
+        bokeh.uniforms.aperture.value = 0.00022 / Math.max(0.05, bird.species.size.length) * (30 / camera.fov);
+      }
       composer.render(dt);
     } else renderer.render(scene, camera);
   }
