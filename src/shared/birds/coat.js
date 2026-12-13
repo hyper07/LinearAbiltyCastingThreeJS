@@ -29,7 +29,7 @@ import * as THREE from 'three';
 import { Loft, restWingDef } from './loft.js';
 import { discPoint, discPolar, discHeart } from './rig.js';
 import { lookAt as kitLookAt } from './species.js';
-import { isBare, lookColours } from './body.js';
+import { isBare, bareDist, lookColours } from './body.js';
 import { featherSurface } from './feather.js';
 import { plumageTiles } from './plumage.js';
 import { clamp, DEG, lerp, mulberry32, noise1, smoothstep } from './math.js';
@@ -476,6 +476,20 @@ function addContour(b, ctx, rng) {
     return a <= Math.PI ? a / Math.PI : (TAU - a) / Math.PI;
   };
   const skinAt = (p) => loft.skinAt(p);
+  /** the lab s reached walking `dist` (lab units) from sj back toward the tail over the surface */
+  const backAlong = (sj, a, dist) => {
+    let s = sj, left = dist;
+    loft.point(s, a, tmpA);
+    for (let i = 0; i < 96 && left > 0 && s > 0; i++) {
+      const ds = Math.min(0.06, s);
+      const d = tmpA.distanceTo(loft.point(s - ds, a, tmpB));
+      if (d >= left) return Math.max(s - (ds * left) / Math.max(d, 1e-9), 0);
+      left -= d;
+      s -= ds;
+      tmpA.copy(tmpB);
+    }
+    return Math.max(s, 0);
+  };
 
   // --- pass 1: odometers. rowS[r][bin] = the s at which direction `bin` starts its r-th row
   const BINS = 240;
@@ -523,7 +537,22 @@ function addContour(b, ctx, rng) {
     const phi = phiOf(a);
     const s01 = loft.toKit(sj);
     // a bare face (macaw) and an owl's facial disc (addFacialDisc) carry no coat
-    if (isBare(species, s01, phi)) return;
+    // (round 5: `face.soft` — an eagle's lores — fades the coat out over the patch's edge instead:
+    // the feathers shorten and thin toward it, a few bristles stand on the skin inside)
+    const fs = species.face?.soft ?? 0;
+    let bareK = 1;
+    if (fs > 0) {
+      const d = bareDist(species, s01, phi);
+      if (d < 1) {
+        const e = smoothstep(0.3, 1, d);
+        if (rng() > (species.face.bristles ?? 0) * e) return;
+        bareK = lerp(0.24, 0.45, e);
+      } else if (d < 1 + fs) {
+        const f = smoothstep(1, 1 + fs, d);
+        if (rng() > lerp(0.55, 1, f)) return;
+        bareK = lerp(0.45, 1, f);
+      }
+    } else if (isBare(species, s01, phi)) return;
     loft.surface(sj, a, sfc);
     if (disc && ctx.inDisc(sfc.p)) return;
     // (the eye sits EYE_DEPTH radii under the skin: roots come right up to its rim)
@@ -539,10 +568,21 @@ function addContour(b, ctx, rng) {
     // where the species draws it; its size is the root's)
     const sjit = (rng() - 0.5) * 0.06, pjit = clamp(phi + (rng() - 0.5) * 0.012, 0, 1), rnd = rng();
     const atRoot = sizeAt(sj + sjit, pjit, rnd);
-    const localSpeed = loft.point(Math.min(sj + 0.01, loft.sMax), a, tmpA).distanceTo(loft.point(Math.max(sj - 0.01, 0), a, tmpB)) / 0.02;
+    // (round 5: walked along the surface — lab s is not even along a kit body (an eagle's head
+    // packs the lab's neck-to-eye landmarks into a few cm), so a step from the root's local speed
+    // overshot down the neck: hood feathers behind the eye took the brown under the hood's edge
+    // and were aimed at the wrong place)
     // (looked up where the tip really lies — at 0.6 of the length, a hood's feathers carried
     // their white out over the brown below in a spiky fringe)
-    const sized = { ...sizeAt(Math.max(sj - (atRoot.width * atRoot.aspect * 0.92) / Math.max(localSpeed, 0.02), 0) + sjit, pjit, rnd), width: atRoot.width };
+    let sized = { ...sizeAt(backAlong(sj, a, atRoot.width * atRoot.aspect * 0.92) + sjit, pjit, rnd), width: atRoot.width };
+    // (round 5) a look with `overhang` (an eagle's hood) keeps its own colour where its tips reach
+    // over the next tract: the edge is its own pointed hackles lying out over the other colour,
+    // `overhang` × longer, not the other tract's feathers rooted under it
+    let over = 1;
+    if (atRoot.look.overhang && sized.look !== atRoot.look) {
+      sized = { ...atRoot };
+      over = atRoot.look.overhang * (0.85 + 0.3 * rng());
+    }
     const width = sized.width;
     const tousle = tousleAt(species, s01, phi, tz);
     // the haircut (species with `tousle.crown`, the hummingbird): on the top and back of the head the
@@ -584,7 +624,7 @@ function addContour(b, ctx, rng) {
     const nA = noise1(sj * 4.3 + phi * 17, 21);
     const nB = noise1(sj * 3.1 - phi * 23, 22);
     const size = 1 + (rng() - 0.5) * lerp(0.26, 0.65, loose) * lerp(0.55, 1, J);
-    let len = width * sized.aspect * size * (1 + standing * (0.3 + 1.3 * rng() * rng()) + unruly * (rng() - 0.5) * 0.5);
+    let len = width * sized.aspect * size * (1 + standing * (0.3 + 1.3 * rng() * rng()) + unruly * (rng() - 0.5) * 0.5) * bareK * over;
     // a few strays per hundred stand off the coat at an odd angle (never on a border)
     const stray = rng() < (0.035 * loose * tousle.stray + 0.14 * standing) * (1 - border) ? 1 : 0;
     let tilt = (look.tilt + sized.tiltAdd * tousle.scapular + ((rng() - 0.5) * lerp(6, 17, loose) + nB * 7 * loose) * J + stray * (8 + rng() * 10)) * DEG;
@@ -612,10 +652,9 @@ function addContour(b, ctx, rng) {
     tilt = tilt * (1 - 0.55 * sleek) + standing * (14 + 30 * rng() * rng() + 9 * clump) * DEG;
     // lay the feather along the skin: aim it at the surface point under its tip, raised by the
     // tilt, so it rides over bulges and bridges hollows instead of cutting through them
-    const local = loft.point(Math.min(sj + 0.01, loft.sMax), a, tmpA).distanceTo(loft.point(Math.max(sj - 0.01, 0), a, tmpB)) / 0.02;
     root.copy(sfc.p);
     skinN.copy(sfc.n);
-    const sTip = Math.max(sj - (len * 0.85) / Math.max(local, 0.02), 0);
+    const sTip = backAlong(sj, a, len * 0.85);
     loft.surface(sTip, a, sfc2);
     // (kit) where the body widens under the tip (a neck running into the breast) the row's
     // feathers spread apart over it and left dark gaps between their tips (a toothed edge to a
@@ -665,6 +704,8 @@ function addContour(b, ctx, rng) {
     // on a border the roots that show between the other colour's tips are the feather's own
     // colour, not its dark down (dark roots between pale tips made a toothed edge)
     if (border && !look.fine) spec.base.lerp(spec.tip, 0.75);
+    // (round 5) bristles on bare skin and the thinned coat round it: hair-fine, barbs apart
+    if (bareK < 1) spec.loose = Math.max(spec.loose, lerp(0.92, 0.6, clamp((bareK - 0.3) / 0.7, 0, 1)));
     b.add({
       ...spec,
       root,
@@ -672,7 +713,7 @@ function addContour(b, ctx, rng) {
       normal: nrm,
       skinNormal: skinN,
       iriNormal: iriN,
-      width: width * size * (look.fine ? 1 : spreadK),
+      width: width * size * (look.fine ? 1 : spreadK) * (bareK < 0.5 ? 0.5 : 1),
       length: len,
       cols: look.fine ? 5 : 3,
       rows: 4,
@@ -724,6 +765,77 @@ function addContour(b, ctx, rng) {
         }
         q += span;
       }
+    }
+  }
+}
+
+/**
+ * (round 5) The feathers at the base of a raptor's bill (`beak.rim`): the face's coat ends on
+ * the cere, so its last feathers — short, soft, bristly — are rooted just behind the bill and
+ * lie FORWARD over the cere's edge (forehead, upper cheek and chin; not the bare lores, not the
+ * gape), and the bill grows out from under them instead of starting at a cut.
+ * rim: { rows, length (× bill depth), reach (forward lean, 0…1) }.
+ */
+function addBillRim(b, ctx, rng) {
+  const { species, loft, rig, k, lookOf } = ctx;
+  const rim = species.beak.rim;
+  if (!rim) return;
+  const bk = species.beak;
+  const sfc = { p: new THREE.Vector3(), n: new THREE.Vector3(), t: new THREE.Vector3() };
+  const fwd = new THREE.Vector3(), dir = new THREE.Vector3(), nrm = new THREE.Vector3();
+  const skin = { bones: [rig.index.head, 0, 0, 0], weights: [1, 0, 0, 0] };
+  const rows = rim.rows ?? 3;
+  const L0 = bk.depth * (rim.length ?? 0.28) * k;
+  // the gape line's phi on the face's front ring (where upper and lower mandibles meet)
+  const fr = rig.profile.frame(1, {});
+  const gapePhi = Math.acos(clamp(Math.pow(clamp((fr.y - rig.billBase.y) / fr.rv, 0, 1), (fr.n ?? 2.3) / 2), -1, 1)) / Math.PI;
+  for (let r = 0; r < rows; r++) {
+    // lab s per metre near the bill: rows a little apart, back from the bill base
+    const sj = loft.sMax - 0.02 - r * 0.14;
+    const s01 = loft.toKit(sj);
+    const circ = Math.PI * 2 * loft.radius(sj);
+    const len0 = L0 * lerp(1, 1.5, r / Math.max(1, rows - 1));
+    const wid0 = len0 * 0.3;
+    const n = Math.max(16, Math.round(circ / (wid0 * 0.55)));
+    for (let j = 0; j < n; j++) {
+      const a = ((j + (r % 2) * 0.5 + (rng() - 0.5) * 0.4) / n) * Math.PI * 2;
+      const phi = a <= Math.PI ? a / Math.PI : (Math.PI * 2 - a) / Math.PI;
+      // not over the bare lores nor across the gape
+      if (bareDist(species, s01, phi) < 1.05) continue;
+      if (Math.abs(phi - gapePhi) < 0.07) continue;
+      loft.surface(sj, a, sfc);
+      fwd.set(0, 0, 1);
+      // forward along the bill's axis, lifted off the skin so it rides over the cere's edge
+      dir.copy(fwd).addScaledVector(sfc.n, -fwd.dot(sfc.n)).normalize();
+      const lift = ((rim.lift ?? 14) + (rng() - 0.5) * 8) * DEG;
+      dir.multiplyScalar(Math.cos(lift)).addScaledVector(sfc.n, Math.sin(lift)).normalize();
+      dir.applyAxisAngle(sfc.n, (rng() - 0.5) * 0.35);
+      nrm.copy(sfc.n).addScaledVector(dir, -sfc.n.dot(dir)).normalize();
+      const look = lookOf(sj, phi);
+      const spec = specFromLook(look, rng, 0.95 + 0.1 * rng());
+      // short and soft: their barbs stand apart, the bristly edge of the face
+      b.add({
+        ...spec,
+        loose: Math.max(spec.loose, rim.loose ?? 0.8),
+        point: Math.max(spec.point, 0.5),
+        root: sfc.p.clone().addScaledVector(sfc.n, len0 * 0.04),
+        dir: dir.clone(),
+        normal: nrm.clone(),
+        skinNormal: sfc.n.clone(),
+        iriNormal: nrm.clone(),
+        width: wid0 * (0.8 + 0.4 * rng()),
+        length: len0 * (0.8 + 0.4 * rng()) * (1 - 0.35 * smoothstep(0.45, 0.62, phi) * (1 - smoothstep(0.62, 0.8, phi))),
+        cols: 3,
+        rows: 4,
+        curl: 0.08 + 0.06 * rng(),
+        asym: 0,
+        ...skin,
+        rand: rng(),
+        coord: loft.bodyCoord(sj) * 0.8,
+        gain: 0.2,
+        cover: 0.5,
+      });
+      ctx.counts.contour++;
     }
   }
 }
@@ -1510,7 +1622,9 @@ function addFacialDisc(b, ctx, rng) {
       const hr = discHeart(a);
       const rj = r + (rng() - 0.5) * 0.05;
       const x = c.x + Math.cos(a) * W * hr * rj, y = c.y + Math.sin(a) * H * hr * rj * (Math.sin(a) < 0 ? 1.12 : 1);
-      plant(x, y, Math.cos(a), Math.sin(a), len * (0.85 + 0.3 * rng()), wid, rimLook, { tilt: 6 + row * 3, forward: 0.06, loose: 0.25, curl: 0.06, cover: 0.45 });
+      // (round 5: lower and flatter over the crown, where it stood up in a tuft above the face)
+      const top = smoothstep(0.2, 0.9, Math.sin(a));
+      plant(x, y, Math.cos(a), Math.sin(a), len * (0.85 + 0.3 * rng()) * (1 - 0.45 * top), wid, rimLook, { tilt: (6 + row * 3) * (1 - 0.6 * top), forward: 0.06 * (1 - top), loose: 0.25, curl: 0.06, cover: 0.45 });
     }
   }
 }
@@ -1687,6 +1801,7 @@ export function buildCoat(rig, { atlas, density = 1, fuzz = {}, seed } = {}) {
   const rng = mulberry32(ctx.seed);
   const coat = new Builder();
   addContour(coat, ctx, rng);
+  addBillRim(coat, ctx, rng);
   addGorget(coat, ctx, rng);
   addFacialDisc(coat, ctx, rng);
   addCrest(coat, ctx, rng);

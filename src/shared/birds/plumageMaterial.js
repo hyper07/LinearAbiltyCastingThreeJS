@@ -318,11 +318,14 @@ float fFuzz;`,
     float quill = 1.0 - smoothstep(0.012, 0.05, au);
     float groove = smoothstep(0.03, 0.07, au) * (1.0 - smoothstep(0.07, 0.16, au));
     pig *= 1.0 - 0.3 * groove;
-    pig = mix(pig, vBase.rgb * 2.6 + 0.004, quill * (1.0 - smoothstep(0.55, 0.95, v)) * 0.85);
+    // (kit, round 5: on a pale blade — an owl's buff remiges — the quill and the worn edge stay a
+    // shade paler than the vane, not white lines down the folded wing)
+    pig = mix(pig, min(vBase.rgb * 2.6 + 0.004, vBase.rgb * 1.5 + 0.03), quill * (1.0 - smoothstep(0.55, 0.95, v)) * 0.85);
     // paler worn edge
-    pig += vBase.rgb * 1.2 * smoothstep(0.8, 0.98, lead) + vBase.rgb * 0.5 * smoothstep(0.88, 1.0, au);
+    pig += min(vBase.rgb * 1.2 * smoothstep(0.8, 0.98, lead) + vBase.rgb * 0.5 * smoothstep(0.88, 1.0, au), vec3(0.06));
     // the underside of a blade is paler and catches the light from below
-    if (!gl_FrontFacing) pig = pig * 2.0 + vec3(0.006, 0.006, 0.008) * (0.4 + strip);
+    // (kit: capped — edge-on, a pale blade's underside drew a white line down the folded wing)
+    if (!gl_FrontFacing) pig = min(pig * 2.0, pig + 0.035) + vec3(0.006, 0.006, 0.008) * (0.4 + strip);
     fEdge = (smoothstep(0.8, 0.97, lead) + 0.35 * smoothstep(0.9, 1.0, au)) * (gl_FrontFacing ? 0.3 : 1.0);
   } else {
     pig *= mix(1.0, 0.72, shaft * (scallop ? 0.0 : 0.7 - 0.5 * plush));

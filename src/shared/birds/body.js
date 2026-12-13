@@ -74,7 +74,18 @@ export function lookColours(species) {
 function bodyColourAt(species, cols, s, phi) {
   if (species.face) {
     const [cs, cp] = species.face.at, [rs, rp] = species.face.r;
-    if (((s - cs) / rs) ** 2 + ((phi - cp) / rp) ** 2 < 1) return { colour: lin(species.face.colour), iri: null, graze: null, bare: true };
+    const d2 = ((s - cs) / rs) ** 2 + ((phi - cp) / rp) ** 2;
+    if (d2 < 1) {
+      // (a soft-edged patch — an eagle's lores — pales into the feathers round it)
+      const fs = species.face.soft ?? 0;
+      const c = lin(species.face.colour);
+      if (fs > 0) {
+        const f = cols[lookAt(species, s, phi)]?.colour ?? c;
+        const k = smoothstep(0.7, 1, Math.sqrt(d2)) * 0.5;
+        return { colour: c.map((v, i) => lerp(v, f[i], k)), iri: null, graze: null, bare: true };
+      }
+      return { colour: c, iri: null, graze: null, bare: true };
+    }
   }
   return cols[lookAt(species, s, phi)] ?? { colour: [0.2, 0.2, 0.2] };
 }
@@ -116,10 +127,266 @@ function tube(geo, path, radii, colourAt, skinAt, sides = 8, tagAt = null) {
   for (let j = 0; j < sides; j++) geo.tri(base + (n - 1) * (sides + 1) + j, base + (n - 1) * (sides + 1) + j + 1, c);
 }
 
+const bez3 = (p, t) => {
+  const u = 1 - t;
+  return u * u * u * p[0] + 3 * u * u * t * p[1] + 3 * u * t * t * p[2] + t * t * t * p[3];
+};
+
+/**
+ * Where a point of the loft lies in a species' bare face (`species.face`): its elliptical
+ * distance from the patch's centre (< 1 inside). Infinity without a bare face.
+ */
+export function bareDist(species, s, phi) {
+  if (!species.face) return Infinity;
+  const [cs, cp] = species.face.at, [rs, rp] = species.face.r;
+  return Math.sqrt(((s - cs) / rs) ** 2 + ((phi - cp) / rp) ** 2);
+}
+
+/**
+ * A raptor's bill (shape 'hook', round 5), grown out of the face rather than pushed into it:
+ * - the upper mandible is drawn from its side profile — the culmen (a cubic from the cere that
+ *   arcs continuously down into the hook) and the tomium (the cutting edge, from the gape
+ *   forward in a gentle S, then down the inside of the hook) — with an arched section between
+ *   them, deep and laterally compressed (narrower than deep, narrowing toward the culmen);
+ * - its first third is the cere: at the base the section IS the face loft's front ring (the
+ *   upper half above the gape line), so the skin of the face runs on into the bill with no step
+ *   or seam, and blends over the cere into the horn's own section — a smooth saddle round the
+ *   base, waxy yellow, with a slit nostril; the horn is glossier toward the tip;
+ * - the lower mandible likewise takes the ring's lower half at its base and runs inside the
+ *   upper's tomium to a blunt tip under the hook;
+ * - the gape (bk.gape): a fleshy yellow rictal flange from the bill's corner back along the
+ *   lores to below the eye, nearly level in a gentle S, with only a thin darker crease under it.
+ */
+function buildHookBill(geo, rig, lod) {
+  const sp = rig.species;
+  const bk = sp.beak;
+  const I = rig.index;
+  const base = rig.billBase;
+  const prof = rig.profile;
+  const nA = lod === 'far' ? 8 : lod === 'mid' ? 14 : 28, nR = lod === 'far' ? 6 : lod === 'mid' ? 10 : 18;
+  const len = bk.length, bd = bk.depth, bw = bk.width / 2;
+  const hook = bk.hook ?? 0.5;
+  const upperC = lin(bk.colour), lowerC = lin(bk.lower ?? bk.colour), cereC = lin(bk.cere ?? bk.colour);
+  // the skin's own colour round the face's front ring: the cere takes it over within a few mm,
+  // so no colour edge marks where face ends and bill begins
+  const cols = lookColours(sp);
+  const ringColour = (th) => {
+    const { phi } = thetaToPhi(th);
+    const c = bodyColourAt(sp, cols, 1, phi);
+    return c.bare ? c.colour : c.colour.map((v) => v * 0.9);
+  };
+  // --- the face's front ring (s = 1), split at the gape line (base.y)
+  const fr = prof.frame(1, {});
+  const P = new THREE.Vector3();
+  let th0 = Math.PI / 2;
+  {
+    // theta on the left side where the ring crosses the gape line
+    let lo = 0.001, hi = Math.PI - 0.001;
+    for (let k = 0; k < 40; k++) {
+      const m = (lo + hi) / 2;
+      loftPoint(prof, 1, m, P);
+      if (P.y < base.y) lo = m; else hi = m;
+    }
+    th0 = (lo + hi) / 2;
+  }
+  // the face carried on past its front ring: it leaves the ring with the face's own slope (no
+  // crease where skin meets bill) and levels out over the cere (dz: metres forward of the ring)
+  const R0 = new THREE.Vector3(), R1 = new THREE.Vector3();
+  const dsK = 0.012, dzK = dsK * prof.L, Zc = len * 0.16;
+  const carried = (th, dz, out) => {
+    loftPoint(prof, 1, th, out);
+    loftPoint(prof, 1 - dsK, th, R1);
+    R0.copy(out).sub(R1).divideScalar(dzK); // d(point)/dz
+    const e = Math.min(dz, Zc);
+    const k = e - (e * e) / (2 * Zc); // slope 1 at the ring, 0 from Zc on
+    out.x += R0.x * k;
+    out.y += R0.y * k;
+    out.z += dz;
+    return out;
+  };
+  const thUpper = (a) => (a <= Math.PI / 2 ? lerp(th0, Math.PI, a / (Math.PI / 2)) : 2 * Math.PI - lerp(th0, Math.PI, (Math.PI - a) / (Math.PI / 2)));
+  const thLower = (a) => (a <= Math.PI / 2 ? lerp(th0, 0, a / (Math.PI / 2)) : 2 * Math.PI - lerp(th0, 0, (Math.PI - a) / (Math.PI / 2)));
+  // a 0 the left gape corner … π/2 the top (chin) … π the right corner
+  const ringUpper = (a, dz, out) => carried(thUpper(a), dz, out);
+  const ringLower = (a, dz, out) => carried(thLower(a), dz, out);
+  // --- the side profile (units of len: z forward of the base, y up from the gape line)
+  const ringTop = (fr.y + fr.rd - base.y) / len;
+  const ringBot = (base.y - (fr.y - fr.rv)) / len;
+  const hc = Math.max(ringTop, (bd * 0.66) / len);
+  const tipZ = 1 - 0.3 * hook, tipY = -1.12 * hook;
+  const CZ = [0, 0.5, 1.12, tipZ], CY = [ringTop, hc * 1.04, hc * 0.7, tipY];
+  const TZ = [0, 0.45, 0.8, tipZ], TY = [0, -0.075, -0.02, tipY];
+  // the lower mandible: shorter, its top just inside the upper's tomium, its gonys rising to the tip
+  const lz = 0.72 * tipZ;
+  const hl = Math.max(ringBot, (bd * 0.34) / len);
+  const GZ = [0, 0.3 * lz, 0.75 * lz, lz], GY = [-hl, -hl * 0.95, -hl * 0.5, -0.1];
+  const halfW = (u) => bw * (0.92 - 0.3 * u) * (1 - 0.82 * smoothstep(0.7, 1, u));
+  const cereEnd = 0.3;
+  const EX = 2 / 2.7; // section squareness across (flat, near-vertical sides)
+  const EY = 2 / 2.1; // and up (a rounded culmen)
+  const upperPoint = (u, a, out) => {
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const yf = Math.pow(Math.abs(sa), EY);
+    const cz = bez3(CZ, u), cy = bez3(CY, u), tz = bez3(TZ, u), ty = bez3(TY, u);
+    const x = Math.sign(ca) * Math.pow(Math.abs(ca), EX) * halfW(u) * (1 - 0.4 * yf);
+    out.set(base.x + x, base.y + lerp(ty, cy, yf) * len, base.z + lerp(tz, cz, yf) * len);
+    // the cere: the face's own ring, carried forward and blended into the horn's section
+    const m = 1 - smoothstep(0, cereEnd, u);
+    if (m > 0) {
+      ringUpper(a, out.z - base.z, P);
+      out.lerp(P, m * m * (3 - 2 * m));
+    }
+    return out;
+  };
+  const lowerPoint = (v, a, out) => {
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const yf = Math.pow(Math.abs(sa), EY);
+    const z = bez3(GZ, v) * len;
+    const top = lerp(-0.012, -0.05, v) * len, bot = bez3(GY, v) * len;
+    const x = Math.sign(ca) * Math.pow(Math.abs(ca), EX) * halfW(v * lz) * 0.9 * (1 - 0.3 * yf);
+    out.set(base.x + x, base.y + lerp(top, bot, yf), base.z + z);
+    const m = 1 - smoothstep(0, cereEnd * 0.8, v);
+    if (m > 0) {
+      ringLower(a, out.z - base.z, P);
+      out.lerp(P, m * m * (3 - 2 * m));
+    }
+    return out;
+  };
+  const Q = new THREE.Vector3();
+  for (const upper of [true, false]) {
+    const start = geo.count;
+    const skin = upper ? [[I.head, 1]] : [[I.jaw, 1]];
+    const fn = upper ? upperPoint : lowerPoint;
+    for (let i = 0; i <= nA; i++) {
+      // rings closer at the tip, where the hook turns
+      const u = 1 - Math.pow(1 - i / nA, 1.35);
+      for (let j = 0; j <= nR; j++) {
+        const a = (j / nR) * Math.PI;
+        fn(u, a, Q);
+        const yf = Math.pow(Math.abs(Math.sin(a)), EY);
+        let col;
+        if (upper) {
+          // the cere waxy and a touch paler, its front edge a soft line; the horn deepening to the tip
+          const horn = smoothstep(cereEnd - 0.04, cereEnd + 0.03, u);
+          col = cereC.map((c, k) => lerp(c, upperC[k], horn) * lerp(1, 0.9, (1 - Math.abs(horn - 0.5) * 2) * 0.6) * lerp(0.98, 1.06, u));
+        } else {
+          const horn = smoothstep(0.12, 0.3, u);
+          col = cereC.map((c, k) => lerp(c, lowerC[k], horn) * lerp(0.94, 1.04, u));
+        }
+        // the first few mm: the face's skin colour, taken over by the cere
+        const sk = 1 - smoothstep(0, 0.07, u);
+        if (sk > 0) {
+          const rc = ringColour(upper ? thUpper(a) : thLower(a));
+          col = col.map((c, k) => lerp(c, rc[k], sk));
+        }
+        // (tag: along 0 base … 1 tip; edge 1 on the cutting edge — the shader darkens it there,
+        // from the cere's front on)
+        const edge = (1 - yf) * lerp(0.86, 1, smoothstep(cereEnd * 0.6, cereEnd + 0.1, u));
+        geo.vert(Q, col, [0.5, 0.5], skin, null, null, null, [upper ? 1 : 2, u, edge, 0]);
+      }
+    }
+    for (let i = 0; i < nA; i++) {
+      for (let j = 0; j < nR; j++) {
+        const a = start + i * (nR + 1) + j;
+        if (upper) geo.quad(a, a + nR + 1, a + 1, a + nR + 2);
+        else geo.quad(a, a + 1, a + nR + 1, a + nR + 2);
+      }
+    }
+    // close each mandible along its cutting edges (it shows when the bill opens)
+    const fl = geo.count;
+    for (let i = 0; i <= nA; i++) {
+      const u = 1 - Math.pow(1 - i / nA, 1.35);
+      const col = (upper ? upperC : lowerC).map((v) => v * 0.5);
+      fn(u, 0, Q);
+      geo.vert(Q, col, [0.5, 0.5], skin, null, null, null, [upper ? 1 : 2, u, 1, 0]);
+      fn(u, Math.PI, Q);
+      geo.vert(Q, col, [0.5, 0.5], skin, null, null, null, [upper ? 1 : 2, u, 1, 0]);
+    }
+    for (let i = 0; i < nA; i++) {
+      const a = fl + i * 2;
+      if (upper) geo.quad(a, a + 1, a + 2, a + 3);
+      else geo.quad(a, a + 2, a + 1, a + 3);
+    }
+  }
+  if (lod === 'far') return;
+  // --- a slit nostril in the cere, near its front edge and high on the side
+  if (bk.nostril) {
+    const dark = lin(0x2e220c);
+    const nu = cereEnd * 0.62, na = 0.95;
+    for (const sd of [1, -1]) {
+      const a = sd > 0 ? na : Math.PI - na;
+      const p0 = upperPoint(nu, a, new THREE.Vector3());
+      const pa = upperPoint(nu + 0.02, a, new THREE.Vector3()).sub(upperPoint(nu - 0.02, a, new THREE.Vector3())).normalize();
+      const pb = upperPoint(nu, a + 0.05, new THREE.Vector3()).sub(upperPoint(nu, a - 0.05, new THREE.Vector3())).normalize();
+      const nrm = new THREE.Vector3().crossVectors(pa, pb).normalize();
+      if (nrm.x * sd < 0) nrm.negate();
+      p0.addScaledVector(nrm, len * 0.003);
+      const along = pa.clone().addScaledVector(nrm, -pa.dot(nrm)).normalize().applyAxisAngle(nrm, -sd * 0.25);
+      const across = new THREE.Vector3().crossVectors(nrm, along).normalize();
+      const ctr = geo.vert(p0, dark, [0.5, 0.5], [[I.head, 1]]);
+      const N = 12, first = geo.count;
+      for (let i = 0; i < N; i++) {
+        const ang = (i / N) * Math.PI * 2;
+        geo.vert(p0.clone().addScaledVector(along, Math.cos(ang) * len * 0.07).addScaledVector(across, Math.sin(ang) * len * 0.02), cereC.map((v, j) => lerp(v, dark[j], 0.35)), [0.5, 0.5], [[I.head, 1]]);
+      }
+      const tri = (x, y, z) => {
+        const A = new THREE.Vector3(geo.pos[x * 3], geo.pos[x * 3 + 1], geo.pos[x * 3 + 2]);
+        const B = new THREE.Vector3(geo.pos[y * 3], geo.pos[y * 3 + 1], geo.pos[y * 3 + 2]).sub(A);
+        const C = new THREE.Vector3(geo.pos[z * 3], geo.pos[z * 3 + 1], geo.pos[z * 3 + 2]).sub(A);
+        if (B.cross(C).dot(nrm) > 0) geo.tri(x, y, z); else geo.tri(x, z, y);
+      };
+      for (let i = 0; i < N; i++) tri(ctr, first + i, first + ((i + 1) % N));
+    }
+  }
+  // --- the gape: a fleshy yellow flange from the bill's corner back along the lores to below the
+  // eye, nearly level (a gentle S), a thin darker crease along its lower edge
+  if (bk.gape) {
+    const E = rig.eyes.L;
+    const creaseC = lin(bk.gape);
+    const n = 14;
+    const z0 = base.z + len * 0.06, z1 = E.centre.z + E.radius * 0.1;
+    const y0 = base.y, y1 = E.centre.y - E.radius * 2.05;
+    for (const sd of [1, -1]) {
+      const first = geo.count;
+      for (let i = 0; i <= n; i++) {
+        const u = i / n;
+        const z = lerp(z0, z1, u);
+        const yT = lerp(y0, y1, smoothstep(0, 1, u)) + bd * 0.025 * Math.sin(u * Math.PI * 2) * (1 - u);
+        const sS = clamp((z + prof.zCm) / prof.L, 0, 1);
+        // the loft point on this side at the gape's height
+        let lo = 0.02, hi = Math.PI - 0.02;
+        for (let k = 0; k < 30; k++) {
+          const m = (lo + hi) / 2;
+          loftPoint(prof, sS, m, P);
+          if (P.y < yT) lo = m; else hi = m;
+        }
+        loftPoint(prof, sS, (lo + hi) / 2, P);
+        const x = Math.abs(P.x) * lerp(1.012, 1.004, u);
+        const hw = bd * lerp(0.06, 0.02, Math.pow(u, 0.8));
+        const fade = 1 - smoothstep(0.75, 1, u);
+        const flesh = cereC.map((v, k) => lerp(v * 0.92, creaseC[k] * 1.6, 1 - fade));
+        const crease = creaseC.map((v, k) => lerp(v, flesh[k], 0.25));
+        // top edge (the lores' own colour: it melts into them), the fleshy lip, the crease below
+        geo.vert(new THREE.Vector3(sd * x * 0.996, yT + hw, z), lin(sp.face?.colour ?? bk.cere ?? bk.colour), [0.5, 0.5], [[I.head, 1]], null, null, null, [6, 0, 0, 0]);
+        geo.vert(new THREE.Vector3(sd * x, yT, z), flesh, [0.5, 0.5], [[I.head, 1]], null, null, null, [6, 0, 0, 0]);
+        geo.vert(new THREE.Vector3(sd * x * 0.998, yT - hw * 0.3, z), crease, [0.5, 0.5], [[I.head, 1]], null, null, null, [6, 0, 0, 0]);
+      }
+      for (let i = 0; i < n; i++) {
+        const a = first + i * 3;
+        for (let r = 0; r < 2; r++) {
+          if (sd > 0) geo.quad(a + r + 1, a + r, a + r + 4, a + r + 3);
+          else geo.quad(a + r, a + r + 1, a + r + 3, a + r + 4);
+        }
+      }
+    }
+  }
+}
+
 /** The bill: upper and lower mandibles lofted along a drooping centreline. */
 function buildBeak(geo, rig, lod) {
   const sp = rig.species;
   const bk = sp.beak;
+  if (bk.shape === 'hook') return buildHookBill(geo, rig, lod);
   const I = rig.index;
   const base = rig.billBase;
   const nA = lod === 'far' ? 5 : 12, nR = lod === 'far' ? 4 : 8;
@@ -328,8 +595,9 @@ function buildLegs(geo, rig, lod) {
     if (featherC) {
       // trousers / stockings: a full feathered leg from the belly to below the heel, flared a
       // little at the hem; skinned to the drumstick, then the tarsus past the heel
-      const down = owl ? 0.92 : 0.45; // how far down the tarsus the feathers reach
-      const R0 = r * (owl ? 2.2 : 3.4);
+      const down = owl ? 0.92 : sp.legs.trousersDown ?? 0.45; // how far down the tarsus the feathers reach
+      // (legs.trousers: how full they are — an eagle's stand out from the belly as thick thighs)
+      const R0 = r * (owl ? 2.2 : 3.4) * (sp.legs.trousers ?? 1);
       const ts = far ? [0, 0.5, 1, 1.15, 1.35] : [0, 0.25, 0.5, 0.72, 0.88, 1, 1.12, 1.25, 1.38];
       const path = [], radii = [], skins = [], sOf = [];
       const tarEnd = down * tar;
@@ -354,8 +622,8 @@ function buildLegs(geo, rig, lod) {
           const f = x * (path.length - 1), i = Math.min(path.length - 2, Math.floor(f)), u = f - i;
           return { p: path[i].clone().lerp(path[i + 1], u), r: lerp(radii[i][0], radii[i + 1][0], u), sk: u < 0.5 ? skins[i] : skins[i + 1] };
         };
-        const rowsN = owl ? 7 : 5;
-        const from = owl ? 0.45 : 0.5;
+        const rowsN = owl ? 7 : sp.legs.trousers ? 7 : 5;
+        const from = owl ? 0.45 : sp.legs.trousers ? 0.3 : 0.5;
         for (let q = 0; q < rowsN; q++) {
           const x = lerp(from, 1, q / (rowsN - 1));
           const { p: c0, r: rr, sk } = pathAt(x);
@@ -573,7 +841,9 @@ function buildEyeSurround(geo, rig, lod) {
         const dir = g.clone().multiplyScalar(Math.cos(th)).addScaledVector(F, Math.sin(th) * cx).addScaledVector(U, Math.sin(th) * sy);
         const k = smoothstep(lipW * 0.6, lipW * 1.3, t);
         // (outside the lip: the dark, shadowed bases of the face feathers, not a ring of colour)
-        const c = lip.map((v, q) => lerp(v * (0.6 + 0.45 * lipK), face[q] * 0.08 + 0.006, k));
+        // (eye.shadow, round 5: how dark that shadow is, × the face's colour — default .08; a white
+        // face round a pale eye — the eagle's — is only a little shaded there, no dark goggles)
+        const c = lip.map((v, q) => lerp(v * (0.6 + 0.45 * lipK), face[q] * (sp.eye.shadow ?? 0.08) + 0.006, k));
         geo.vert(E.centre.clone().addScaledVector(dir, r), c, [0.5, 0.5], skin, null, null, null, [6, t, 0, 0]);
       }
     }

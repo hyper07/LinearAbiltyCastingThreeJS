@@ -838,7 +838,11 @@ geometry comes back in metres; `uUnit` carries the scale to the shader's built-i
   `plumage.tousle.crown` (hummingbird 1, `crownMix` the dark feathers among its crown scales),
   unruly heads by `tousle.head` (default .3, eagle .08). Kit additions: the look is taken under
   the feather's **tip** (a marking's edge lies where the region puts it); bare faces
-  (`isBare`) and an owl's disc (`inDisc`, the dish's heart outline) carry none.
+  (`isBare`) and an owl's disc (`inDisc`, the dish's heart outline) carry none. Round 5:
+  `facialDisc.tilt` (the barn owl's .22) leans the dish's lower half forward (z += −tilt × y), so
+  the face stands upright instead of looking down its bill (the chin's deeper wrap had tilted it
+  back); the disc feathers' roots are pale (`lab.base` 0xe4e0da), not grey; the ruff over the
+  crown is shorter and flatter (it stood up in a tuft).
 - *Gorget* (`addGorget`): the lab's arcs, scale size from the throat's girth.
 - *Owl disc* (`addFacialDisc`, rebuilt for close-ups): no smooth surface shows. The dish (rig.js
   `discFrame` / `discPoint` / `discPolar` / `discHeart`, shared by body.js and the coat) is drawn a
@@ -871,6 +875,26 @@ geometry comes back in metres; `uUnit` carries the scale to the shader's built-i
   `.98 R + .12 w`; a stub under .2 of its length is dropped). Fuzz fades 1.0–1.6 R from the eye.
 - *Underparts and vent*: belly and lower flanks are softer than their tract (loose → ≥ .82 by
   60 %), the vent downy (loose .9, fuzz .9): frayed tips and a furry outline.
+- *Tips are found by walking the surface* (round 5, `backAlong`): a feather's look ("under its tip")
+  and its aim are taken where its tip really lies, found by walking its length back over the loft.
+  The lab s is not even along a kit body — an eagle's head packs the lab's neck-to-eye landmarks
+  into a few cm — so the old step (length ÷ the root's local speed) overshot down the neck: hood
+  feathers behind the eye took the brown look under the hood's edge (dark marks in the white) and
+  were aimed at the wrong surface.
+- *Overhanging tracts* (`look.lab.overhang`, round 5; the eagle's hood 1.12): where a look's
+  feathers reach over the next tract they keep their own colour and grow `overhang` × longer, so
+  the edge is the hood's own pointed white hackles lying out over the brown, not the brown
+  feathers rooted under it.
+- *Soft bare skin* (`face.soft`, `face.bristles`, round 5; the eagle's lores): the coat fades out
+  over `soft` (in patch radii) round a bare patch — shorter (.45→1) and thinner (55→100 %)
+  feathers — and inside it `bristles` (0…1) of the skin carry hair-fine stubs (a quarter to half
+  length, half width, loose .6–.9), denser toward the rim; the skin's own colour pales toward the
+  feathers over the outer third (`bodyColourAt`). Without `soft` a bare patch is a clean ellipse
+  (the macaw's face).
+- *The bill rim* (`beak.rim: { rows, length, lift, loose }`, round 5, `addBillRim`): a raptor's face
+  ends on its cere in short, soft, bristly feathers rooted just behind the bill and lying FORWARD
+  over the cere's edge (forehead, upper cheek, chin; not over the bare lores or across the gape),
+  so the bill grows out from under them.
 - *A brow* (`eye.brow`, the eagle): feathers over and a little in front of the eye are raised
   `brow × .55 R` and tilted 10° more, a ridge that shades it.
 - *Resting wing* (`addRestWing`, §10 note 8): on a strip of the body loft (`restWingDef`: from
@@ -897,6 +921,16 @@ geometry comes back in metres; `uUnit` carries the scale to the shader's built-i
 - The hero body loses the arm tubes (the coat carries them) and, as the lab's skin, its throat
   front (`throatHole`, lab s 4.3–9, cos ang > .35): a head brought down would push it through
   the throat feathers.
+
+**Resting wing per species** (`plumage.restWing: { from: [lab s, °], to, width: [3], height }`):
+the strip the folded wing lies on. Round 5: the barn owl's runs higher up the side (`from [5.1,
+102°]`, `to [0.5, 142°]`, width [.055, .112, .05] × wide) — at the default it wrapped round the
+front and its blades met under the breast, so the folded wings hung over the white belly as
+barred planks; now the white underparts show from the chin to the legs and the wing lies along
+the side to the tail. Flight-feather specs may carry `shaft` (0…1, how pale the quill is painted
+in the atlas; the owl's .2) and the coat shader caps a blade's quill, worn edge and underside a
+shade above the vane (`min(vBase × 2.6, vBase × 1.5 + .03)`, edge ≤ .06, underside ≤ +.035), so a
+pale blade seen edge-on no longer draws a white line down the wing.
 
 **The coat material** (`plumageMaterial.js`): the lab's GLSL verbatim (§3) with `uUnit`, the
 atlas (`aTuv`: tile u, v, tint; the pigment un-premultiplied, the tile's alpha cutting blades and
@@ -964,6 +998,31 @@ outward). Alula: three small feathers on its own bone.
 **Tail**: one bone per rectrix, central on top, `tail.width` × length wide, `tail.outer` tile
 for the outer two pairs. **Crest**: `crest.count` cards on the crest bone, fanned ±25°.
 
+**A raptor's bill** (shape `hook`, round 5, `buildHookBill`) grows out of the face instead of
+being a tube pushed into it (it had a flat cut base, a step and a seam):
+- the upper mandible is drawn from its side profile: the **culmen** (a cubic from the cere arcing
+  continuously down into the hook: `[0, .5, 1.12, tipZ] × len` forward, `[ringTop, 1.04 hc, .7 hc,
+  tipY]` up, `tipZ = 1 − .3 hook`, `tipY = −1.12 hook`, `hc` = the deeper of the face's front and
+  .66 × depth) and the **tomium** (the cutting edge: forward in a gentle S, `y [0, −.075, −.02,
+  tipY]`, then up the inside of the hook to the tip); between them an arched section, flat-sided
+  and narrower than deep (exponents 2.7 across, 2.1 up, narrowing 40 % toward the culmen; half
+  width `bw (.92 − .3u)`, the last 30 % tapering to the point);
+- its first 30 % is the **cere**: at the base the section IS the face loft's front ring (its upper
+  half above the gape line), carried forward with the face's own slope and levelling out over
+  ~16 % of the length (`carried`), then blended into the horn's section — a smooth saddle round the
+  base, with no step, no seam and no crease of light; its colour is the skin's for the first few
+  mm (white under the forehead's feathers, the lores' yellow on the side), then the cere's waxy
+  yellow, a faint line at its front edge, the horn deepening to the tip; a slit nostril high on the
+  cere near its front edge;
+- the lower mandible takes the ring's lower half at its base, sits inside the upper's tomium and
+  rises to a blunt tip under the hook (72 % of the hook's reach);
+- the **gape** (`beak.gape`, the crease colour) is a fleshy yellow rictal flange from the bill's
+  corner back along the lores to below the front of the eye, nearly level (a gentle S, 2.05 eye
+  radii under the eye's centre), its top edge in the lores' colour, a thin darker crease under it —
+  not a drawn smile;
+- for a hook the face's front sits high on the bill (`billBase` .05 × rv below the ring's centre,
+  `rv` ≥ .3 × depth): the deep upper mandible takes most of the face's front.
+
 **Bare parts** (`body.js`, one skinned geometry with the loft): the bill (upper on the head,
 lower on the jaw; shapes `needle`, `thin`, `cone`, `dagger`, `gape`, `hook` (eagle: upper tip
 curls `hook·depth·.75` below, lower 74 % long, cere colour on the base 22 %), `parrot` (lower 62 %
@@ -971,9 +1030,11 @@ long, black edges), `owl`; horn paler toward the tip ×0.85→1.12; a dark tomiu
 mandible); the eye surround and upper lid (below); legs and feet (round 4, `buildLegs`): built straight in the bind pose and bent by the rig —
 the **drumstick** (tibiotarsus) hidden in the belly feathers, feathered in the belly's colour (aFeath
 rows) and, on bare-legged birds, bare over its last stretch so the bent **heel** (intertarsal joint)
-reads where the leg leaves the feathers; raptors wear **feathered trousers** to below the heel (an
-eagle's down half the tarsus, r × 3.4, with rows of hanging feather tips and a ragged hem; an owl's
-bristly white stockings to the toes); the **tarsus** a flattened oval (`r = 0.0045·mass^0.42`: robin
+reads where the leg leaves the feathers; raptors wear **feathered trousers** to below the heel (r ×
+3.4 × `legs.trousers` down `legs.trousersDown` of the tarsus, default .45, with rows of hanging
+feather tips and a ragged hem — round 5: the eagle's are 1.5 × full, down .62, seven rows from .3
+of the leg, so they read from the front as thick brown thighs over the upper tarsus, the white
+undertail coverts behind and below them; an owl's bristly white stockings to the toes); the **tarsus** a flattened oval (`r = 0.0045·mass^0.42`: robin
 0.8 mm, eagle 8.5 mm; 0.86 r wide × 1.12 r deep) with a knob at the heel, swelling into the foot,
 scutes down the front and little round scales behind; a **padded sole**; four **toes** of three
 phalanges each (bones `toe{S}{k}`, `toe{S}{k}_1`, `_2`; `TOE_SEGMENTS` .42/.33/.25), `toeRadius` (0.7 r,
@@ -1102,6 +1163,25 @@ and `File:Common_Barn-owl_(Tyto_alba)_-_Nonnetjie-uil.jpg`, bald eagle
 (all at https://commons.wikimedia.org/wiki/File:…). Their outlines were traced by hand and laid
 over the kit's silhouettes, scaled crown-to-perch (three-quarter views: approximate).
 
+**Round 5 changes to the presets** (the user's photo of a bald eagle's head, a three-quarter barn
+owl, the side photos of §19 item 9): the eagle's eye is bigger (R 14.5 mm) and its bill shorter and
+deeper (5.8 × 5.8 cm, hook .6), its face front deep and high on the bill (the outline's last keys:
+`y` .05, `rd` .075, `rv` .03 — the gape sits level with the tomium 2 eye radii under the eye, as in
+the photo), the head fuller in front (forehead and throat: `rd`/`rv` at s .77–.965 up 5–20 %), the
+lores soft-edged bare skin with bristles (`face: { at: [.972, .52], r: [.058, .12], soft: .35,
+bristles: .7 }`), `beak.rim` feathers over the cere, `eye.shadow` .5 (no dark goggles round the
+pale eye); the hood's feathers long, soft and silky (`lab` aspect 4.3, size 1.12, loose .42, fuzz
+.32, point .95) ending in hackles over the brown (`overhang` 1.12, the hood from s .68), the crown
+calmer (`tousle.crown` .15), the throat's feathers flaring (a tousle band); the vent's white only
+under the tail (s < .03, phi < .22), `tail.under` .32, `legs.trousers` 1.5 / `trousersDown` .62,
+`legs.show` .78. The barn owl: a resting wing along the side (`plumage.restWing`), faint bars and
+grey-frosted tips on its remiges, pale shafts (`shaft` .2), tiny ringed dots instead of eye-like
+rings, pale-rooted white underparts (`lab.base`), a narrow rim band, `facialDisc.tilt` .22,
+`tail.over` .14. The macaw: a broad graduated tail (`tail.width` .19, `closedFan` 2.8). New
+per-species knobs: `tail.roof` (the closed tail's roof angle, default `TAIL_ROOF` 24°) and
+`tail.stack` (the rectrices' vertical step × tail length, default `TAIL_STACK` .009) — a deeper
+closed tail in profile.
+
 Write a species by copying one: `size` (m, kg, m²), `body` (`length`, `perchPitch`, `carriage`,
 `outline` — key the outline from a side photo of the perched bird: its back line, belly, throat,
 head and neck girth; then set the pitch and carriage until the side silhouette matches), `beak`,
@@ -1175,6 +1255,13 @@ rate, head level) — no per-bird controller — and switches LOD by distance.
 | mid | a quarter, bigger cards | 4 × 2 | 34 × 24 | ≈ 6 k |
 | far | none (painted loft) | flat quads | 18 × 12 | ≈ 2 k |
 
+Round 5 (the eagle's bill and head, the owl, silhouettes; 2026-12): rAF rate with the frame cap off,
+1280 × 720 — robin high 561 fps, eagle low 645–658, the 31-bird flock 665–668 high / 700–703 low
+(the machine under other load: load average 3–4.5; the robin's geometry is a little smaller than
+round 4's, 87.7 k feather + body triangles against 88.2 k); no errors. The eagle's hook bill is
+28 × 18 segments a mandible (≈ 1.2 k vertices with the nostrils and the gape), its coat a little
+lighter (54.9 k feather vertices, was 59.5 k).
+
 Round 4 (neck, legs, calls, posture; 2026-12): rAF rate with the frame cap off, 1280 × 720 — robin
 high 612 fps, eagle low 683, the 31-bird flock 716 high / 1216 low; no errors. The legs add ~1.7 k
 vertices a bird (toes of three phalanges, sole, trousers' feather tips) and 16 bones (robin 111).
@@ -1226,7 +1313,7 @@ perched song): no freely licensed purple-throated mountain-gem recording exists 
 
 `npm run bird:export` (dev server up; `scripts/bird-export.mjs` drives
 `tools/bird-export/index.html`, `BIRD_QUERY='?lod=hero&tile=low'` the default) writes one GLB per
-species (≈ 2.8–3.2 MB since round 4's feet, hero LOD, 64 × 256-px tiles inside), `textures/<id>-atlas.png` (the 128 ×
+species (≈ 2.7–3.2 MB, hero LOD, 64 × 256-px tiles inside), `textures/<id>-atlas.png` (the 128 ×
 512-tile atlas, alpha) and two showcase feathers per species, and `catalog.json` (sizes, triangles,
 bones, clips, tile uv rects, perch radius). Total ≈ 31 MB. Each GLB: a skinned bird, perched rest
 pose with the feet at the origin and the bill toward +Z; MeshStandardMaterial only (vertex colours ×
@@ -1387,11 +1474,54 @@ exposes state, fps, the bird, its controller, the flocks and every action.
      hooked bill with cere, slit nostril and a gape to under the eye, bare lores) was checked against a
      close-up portrait the user supplied (not stored).
 
-Known issues: side silhouettes score IoU 0.63–0.80 against the photos (target 0.85 not met; §19
-item 9); the hummingbird and swallow are the weakest (a three-quarter photo; a small swallow head);
-closed tails are still slimmer than real tails with their coverts; with the bodies upright an eagle's
-white undertail coverts show between its legs and its trousers read less; the eagle's bill meets its
-face with a small step at the cere; the toes wrap a perch of the radius the perch frame gives (a perch
+10. Round 5 (the eagle's head, the barn owl, the eagle's legs, silhouettes):
+    - **Eagle head**: an exact right profile at head height (the user's portrait's angle) beside the
+      photo, plus three-quarter, front and the body loft alone, zoomed to the bill base, iterated
+      until the bill grew out of the face: no step, seam or crease in the body-only view; cere,
+      lores and gape in one yellow skin; the hood soft and long, ending in hackles over the brown.
+      The dark marks that had sat in the white behind the eye were brown-look feathers (the tip
+      lookup's overshoot, §12): a unit test now counts dark feathers rooted on the head (0).
+    - **Barn owl**: whole-bird front, three-quarter, side and back against a three-quarter Commons
+      photo (`File:Barn_Owl_Perched_(16874567748).jpg`): the folded wings were lying round the front
+      of the body (their leading edges drew white lines down the belly), now along the side;
+      faint bars, grey-frosted tips, tiny dots; the white underparts clean to the legs; the face
+      upright.
+    - **Eagle legs**: front, three-quarter, side and below: brown trousers over the upper tarsus,
+      the white undertail coverts behind and below them.
+    - **Silhouettes**: the round-4 tools (copied, scratchpad r5) — with one fix: the page builds its
+      first species before the overrides are set and the coat geometry is cached per species id,
+      so the first species of every round-4 sweep kept its old outline (only its posture moved);
+      the sweep now renames the species for a fresh build. A coordinate-descent sweep over posture
+      (pitch, carriage, tail angle), legs.show, head / back / belly scale of the outline, covert
+      reach and the closed tail's roof and stack (`tail.roof`, `tail.stack`), then hand checks of
+      every species perched and in flight:
+
+      | species | side IoU round 4 → 5 | what changed |
+      |---|---|---|
+      | hummingbird | 0.63 → 0.68 | pitch 82, carriage 3, fuller body, tail 34 mm, a flatter closed tail |
+      | robin | 0.74 → 0.77 | `legs.show` .5 (less bare tarsus), pitch 36, carriage 3, head +5 %, belly −5 % |
+      | sparrow | 0.73 → 0.77 | pitch 36, carriage 35, a deeper closed tail, back and belly −5 % |
+      | kingfisher | 0.78 → 0.82 | pitch 82, carriage −1, belly +5 % |
+      | bluejay | 0.68 → 0.74 | pitch 60, tail.perch 28, a deeper closed tail, back +15 %, belly +8 % |
+      | swallow | 0.64 → 0.69 | head +25 %, back / belly +5–11 %, a deeper closed tail, `tail.under` .52 |
+      | macaw | 0.72 → 0.74 | broad graduated tail (width .19, closedFan 2.8, roof 16, `tail.over` .32) |
+      | barnowl | 0.78 → 0.79 | carriage 27, `legs.show` .6, head −5 %, the wing along the side |
+      | eagle | 0.80 → 0.79 | the fuller head and the shorter, deeper bill |
+
+      The ≥ 0.80 target is met by the kingfisher only. What limits the rest is the scale fit: the
+      score aligns the photo to our bill-to-tail-tip span within ±11 %, and five species pin at the
+      bound (0.89) — our tails reach further from the bill than the photos' (foreshortened in
+      three-quarter photos, hidden behind a branch for the hummingbird). With the scale free
+      (0.76–1.17) the same renders score bluejay 0.81, kingfisher 0.82, eagle 0.80, barn owl 0.79,
+      robin 0.77, sparrow 0.77, macaw 0.74, swallow 0.73, hummingbird 0.68.
+
+Known issues: side silhouettes score IoU 0.68–0.82 against the photos (target 0.80 met by the
+kingfisher only; §19 item 10); the hummingbird and swallow are the weakest (a three-quarter photo
+with the tail hidden; a slimmer swallow than the photo's fluffed bird); closed tails are still slimmer
+than real tails with their coverts; the eagle's neck under the hood is slimmer than the portrait's
+voluminous ruff, its eye a little goggle-like (the lid's dark lip), the lores' bristles read as
+small chips close up, and the gape flange as a drawn line at a distance; the barn owl is still
+dumpier than a real one (a big head on a short body; its disc greyer than the photo's); the toes wrap a perch of the radius the perch frame gives (a perch
 without a radius gets half a toe); the calling pose's throat puff lifts the whole front of the neck;
 the hummingbird's call is Anna's hummingbird's (no free mountain-gem recording); AAC (.m4a) decodes in
 Chromium and Safari, other browsers fall back to the synthesised song if they can't; the owl's disc reads well from the front and three-quarter but its

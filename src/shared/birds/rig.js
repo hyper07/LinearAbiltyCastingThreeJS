@@ -150,7 +150,8 @@ function keyedProfile(species) {
       const k = species.beak.shape === 'hook' ? 0.8 : 1;
       e.w = Math.max(e.w, species.beak.width * 0.62 * k);
       e.rd = Math.max(e.rd, species.beak.depth * 0.6 * k);
-      e.rv = Math.max(e.rv, species.beak.depth * 0.5 * k);
+      // (a raptor's lower mandible is shallow under its deep upper one: the gape sits high)
+      e.rv = Math.max(e.rv, species.beak.depth * (species.beak.shape === 'hook' ? 0.3 : 0.5) * k);
     }
     if (s <= bodyEnd) { W = Math.max(W, e.w); rd0 = Math.max(rd0, e.rd); rv0 = Math.max(rv0, e.rv); }
     if (s >= headStart) H = Math.max(H, (e.rd + e.rv) / 2, e.w);
@@ -341,7 +342,8 @@ export function createRig(species) {
   const fh = fr(pv.head);
   const head = make('head', neck2, new THREE.Vector3(0, fh.y - fh.rv * HEAD_PIVOT_LOW, fh.z));
   const fBill = fr(1);
-  const billBase = new THREE.Vector3(0, fBill.y - fBill.rv * 0.15, fBill.z);
+  // (the gape line: a raptor's deep upper mandible takes most of the face's front, round 5)
+  const billBase = new THREE.Vector3(0, fBill.y - fBill.rv * (species.beak.shape === 'hook' ? 0.05 : 0.15), fBill.z);
   make('jaw', head, billBase.clone().add(new THREE.Vector3(0, -species.beak.depth * 0.08, -species.beak.depth * 0.1)));
   make('crest', head, at(1 - (1 - profile.headStart) * 0.45, profile.H * 0.75));
   // eyes: on the side of the head, or turned to the front (owls)
@@ -397,7 +399,7 @@ export function createRig(species) {
   for (let side = -1; side <= 1; side += 2) {
     for (let i = 0; i < nSide; i++) {
       const x = side * ((i + 0.5) / nSide) * tailW * 0.5;
-      const b = make(`rect${side > 0 ? 'L' : 'R'}${i}`, tail, tail.userData.bind.clone().add(new THREE.Vector3(x, (nSide - i) * species.tail.length * TAIL_STACK, -species.tail.length * 0.02)));
+      const b = make(`rect${side > 0 ? 'L' : 'R'}${i}`, tail, tail.userData.bind.clone().add(new THREE.Vector3(x, (nSide - i) * species.tail.length * (species.tail.stack ?? TAIL_STACK), -species.tail.length * 0.02)));
       b.userData.rectrix = { side, index: i, length: rl[i], x };
       rect.push(b);
     }
@@ -522,7 +524,7 @@ export function discFrame(species, eyes) {
   const fd = species.facialDisc;
   const L = eyes.L, R = eyes.R;
   const c = new THREE.Vector3((L.centre.x + R.centre.x) / 2, (L.centre.y + R.centre.y) / 2 - fd.height * 0.08, (L.surfaceZ + R.surfaceZ) / 2 + L.radius * 0.25);
-  return { c, W: fd.width / 2, H: fd.height / 2, height: fd.height };
+  return { c, W: fd.width / 2, H: fd.height / 2, height: fd.height, tilt: fd.tilt ?? 0 };
 }
 
 /** The heart outline's radius factor at angle a (notch over the bill, point at the chin). */
@@ -548,7 +550,10 @@ export function discPoint(disc, r, a, out = new THREE.Vector3()) {
   // the dish bends back round the head's sides, and (less) over the forehead and under the chin,
   // so in profile its rim runs into the crown and the throat instead of standing off as a plate
   const wrap = -height * 0.32 * Math.pow(Math.abs(ca) * r, 2.4) - height * (sa < 0 ? 0.26 : 0.18) * Math.pow(Math.abs(sa) * r, 2.2);
-  return out.set(c.x + x, c.y + y, c.z + dish + ridge + ruff + wrap);
+  // (round 5, facialDisc.tilt: the face held upright — the chin's deeper wrap leaned the whole dish
+  // back at the bottom, so the owl seemed to look down its bill)
+  const tilt = -(disc.tilt ?? 0) * y;
+  return out.set(c.x + x, c.y + y, c.z + dish + ridge + ruff + wrap + tilt);
 }
 
 /** (r, a) of a face point (x, y) in the disc's frame. */
@@ -753,7 +758,8 @@ export function applyPose(rig, pose) {
     const n = rig.rectrices.length / 2;
     const ang = R.side * ((R.index + 0.5) / n) * n * lerp(restFan, maxFan, fanK) * D;
     qAxis(Y, -ang, b.quaternion);
-    b.quaternion.multiply(qAxis(Z, -R.side * (R.index / n) * TAIL_ROOF * D * (1 - 0.7 * fanK), _q));
+    // (tail.roof, round 5: a species' own roof angle — a deep closed tail in profile)
+    b.quaternion.multiply(qAxis(Z, -R.side * (R.index / n) * (rig.species.tail.roof ?? TAIL_ROOF) * D * (1 - 0.7 * fanK), _q));
     b.quaternion.multiply(qAxis(X, -P.tail.lift * (R.index / n) * 0.2, _q));
   }
   wingBones(rig, 'L', P.wingL);

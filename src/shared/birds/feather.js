@@ -96,7 +96,8 @@ export function paintFeather(ctx, x0, y0, w, h, specIn, seed = 1) {
         const q = 1 - smoothstep(quillW * 0.55, quillW, across);
         if (q > 0) {
           const qc = col.map((c, i) => clamp(c * 1.55 + 0.06 + (i === 2 ? -0.01 : 0), 0, 1));
-          col = col.map((c, i) => lerp(c, qc[i], q * (flight ? 0.75 : 0.4) * (1 - smoothstep(0.7, 1, v))));
+          // (spec.shaft: how pale the shaft shows, default 1; an owl's buff remiges hide theirs)
+          col = col.map((c, i) => lerp(c, qc[i], q * (flight ? 0.75 : 0.4) * (spec.shaft ?? 1) * (1 - smoothstep(0.7, 1, v))));
         }
       }
       const o = (py * w + px) * 4;

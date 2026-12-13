@@ -687,3 +687,49 @@ test('calls: the envelope follows the sound; every recording is freely licensed,
   }
   assert.ok(total < 3_000_000);
 });
+
+// ---------------------------------------------------------------- round 5: the eagle's head
+import { buildBodyGeometry, bareDist } from '../../src/shared/birds/body.js';
+
+test('hook bill: it grows out of the face (its base is the face ring, no step), the hook overhangs the lower mandible', () => {
+  const rig = rigOf('eagle');
+  const g = buildBodyGeometry(rig, { lod: 'hero' });
+  const pos = g.attributes.position, bare = g.attributes.aBare;
+  const ring = [];
+  const P = new THREE.Vector3();
+  for (let k = 0; k < 720; k++) ring.push(loftPoint(rig.profile, 1, (k / 720) * Math.PI * 2, new THREE.Vector3()));
+  let worst = 0, upperLow = Infinity, lowerLow = Infinity, bases = 0;
+  for (let i = 0; i < pos.count; i++) {
+    const kind = bare.getX(i);
+    if (kind < 0.5 || kind > 2.5) continue;
+    P.fromBufferAttribute(pos, i);
+    if (bare.getY(i) < 1e-6 && bare.getZ(i) < 0.99) {
+      bases++;
+      worst = Math.max(worst, Math.min(...ring.map((r) => r.distanceTo(P))));
+    }
+    if (kind < 1.5) upperLow = Math.min(upperLow, P.y);
+    else lowerLow = Math.min(lowerLow, P.y);
+  }
+  assert.ok(bases > 20, `base ring vertices ${bases}`);
+  assert.ok(worst < 0.0008, `the bill's base lies on the face ring (worst ${worst} m)`);
+  assert.ok(upperLow < lowerLow, 'the hook reaches below the lower mandible');
+  // the lores: bare in the middle, the coat fading out round them
+  const sp = rig.species;
+  assert.ok(bareDist(sp, sp.face.at[0], sp.face.at[1]) < 0.01 && sp.face.soft > 0);
+});
+
+test('coat: tips are found along the surface — no brown feather is rooted on the eagle\'s head behind the eye', () => {
+  const rig = rigOf('eagle');
+  const c = buildCoat(rig, { atlas: fakeAtlas(rig.species, rig), fuzz: false });
+  const root = c.feathers.attributes.aRoot, tip = c.feathers.attributes.aTip;
+  const zEye = rig.eyes.L.centre.z;
+  let dark = 0, head = 0;
+  for (let i = 0; i < root.count; i += 12) {
+    if (root.getZ(i) < zEye - 0.03) continue;
+    head++;
+    if (tip.getX(i) < 0.4) dark++;
+  }
+  assert.ok(head > 100, `head feathers ${head}`);
+  assert.equal(dark, 0, `${dark} dark feathers on the white head`);
+  assert.ok(c.counts.contour > 3000);
+});

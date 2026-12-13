@@ -103,13 +103,17 @@ coat look plastic.
 - **Posture is data**: `body.perchPitch` (body axis), `body.carriage` (the neck's perched S — a
   zero-sum `pose.neck.carriage`, so the head keeps its level angle; 0 in flight), `legs.show`
   (tarsi of leg below the belly: kingfisher .15 … robin .75), `wing.foldTip` (primary projection,
-  × tail), `tail.perch`, `tail.closedFan`. Judge it by silhouette: render the bird flat black side
+  × tail), `tail.perch`, `tail.closedFan`, `tail.under` / `tail.over` (covert reach), `legs.trousers` /
+  `legs.trousersDown` (a raptor's feathered thighs), `plumage.restWing` (where the folded wing lies:
+  an owl's along the side, not round the front). Judge it by silhouette: render the bird flat black side
   and front in its perched pose and compare with a photo before looking at the feathers (§19 item 8).
 
 - **Necks are hidden S-curves, not hinges** (round 4): a head turn or a held-level head is spread over neck1/neck2/head (`NECK_SHARE`), the head pivots on the atlas at the back of the skull, and the skin binds two or three spine bones with the throat lagging toward the neck (`spineSkin(rig, s, v)`). Don't move the bend back onto one joint, and keep yaw inside the species' range (`headYawLimit`: songbirds 120°, parrots 130°, owls 135°, raptors 150° only in a deliberate look).
 - **Feet sit on the perch, toes wrap it**: give the perch frame a true `radius`; the controller seats the sole on top and `pose.legs.radius` curls the three phalanges of each toe round it (`toeLayout` per foot type). Check a feet close-up from the front, the side and below: count the toes and see the claws.
 - **Calls are real recordings**: `createBirdCalls(ctx)` + `perchLayer.call(env, …)`; free licences only (no NC), credited (recordist, source, licence) wherever they play; `song.js` is the fallback.
 - **Judge the silhouette against photos by numbers** (round 4): side-profile Commons photos cut out as masks, our perched silhouette at the same scale (bill-to-tail), IoU and a contour error per region (head, nape, back, wings, breast, tail, legs, % of length) — the scratchpad tools are described in `knowledge/bird-kit.md` §19.
+- **A bill grows out of the face** (round 5): a raptor's `hook` bill starts as the face's own front ring and blends over its cere into the horn's section, with face feathers lying forward over the cere's edge (`beak.rim`) and bare lores that fade into the feathers (`face.soft`, `face.bristles`); its side profile is a culmen arcing continuously into the hook over an S-shaped tomium, and the gape a fleshy flange, not a drawn line. Check a head close-up in exact profile beside a photo, with the feathers hidden too: no step, seam or crease where skin meets bill.
+- **Tract edges belong to one side**: an eagle's hood ends in its own white hackles lying over the brown (`look.lab.overhang`); a feather's look and aim come from where its tip really lies, found by walking the surface (`backAlong`), never from a linear step in lab s.
 - **A new species starts sleek**: give `plumage.tousle` only where it is ruffled (a robin's breast, an owl's belly); the lab's numbers (all 1) are for its hummingbird's ragged crown.
 - **Eyes sit deep** (`EYE_DEPTH` radii under the skin): change the look with `eye.opening`, `eye.pupil`, `eye.ring` / `ringWidth`, `eye.lid`, `eye.brow` — never by pushing the eyeball out.
 - **Feather Lab must keep looking and behaving as it does.** Don't edit `src/shared/feather/` to change the kit; `bird/util.ts` only re-exports `birds/math.js` (one source). Before/after shots: `/feather-lab.html?still`.

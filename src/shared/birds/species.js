@@ -54,13 +54,13 @@ export const SPECIES = {
     note: 'The Feather Lab bird as a generic-rig species: bronze-green iridescent body, violet gorget, teal crown, white eye stripe, needle bill. Hovers.',
     size: { length: 0.105, span: 0.125, mass: 0.006, area: 0.0012 },
     body: {
-      length: 0.05, perchPitch: 78, carriage: 8,
+      length: 0.05, perchPitch: 82, carriage: 3,
       // Feather Lab's own sections (bird/species.ts) by arc length along its curved axis
       outline: {
         s: [0, 0.107, 0.229, 0.378, 0.529, 0.652, 0.737, 0.833, 0.893, 0.957, 1],
         y: [0.054, 0.0215, 0, 0, 0, 0.005, 0.015, 0.03, 0.035, 0.03, 0.02],
-        rd: [0.024, 0.084, 0.128, 0.148, 0.148, 0.148, 0.146, 0.136, 0.112, 0.072, 0.026],
-        rv: [0.028, 0.104, 0.16, 0.201, 0.197, 0.17, 0.152, 0.136, 0.112, 0.056, 0.022],
+        rd: [0.026, 0.092, 0.141, 0.163, 0.163, 0.159, 0.146, 0.136, 0.112, 0.072, 0.026],
+        rv: [0.031, 0.118, 0.181, 0.228, 0.224, 0.187, 0.152, 0.136, 0.112, 0.056, 0.022],
         w: [0.028, 0.096, 0.144, 0.21, 0.207, 0.189, 0.164, 0.12, 0.094, 0.053, 0.024],
         bodyEnd: 0.66, neck: 0.7, headStart: 0.72, eye: [0.88, 0.535],
       },
@@ -69,7 +69,7 @@ export const SPECIES = {
     eye: { colour: 0x120c0a, radius: 0.0022, ring: null, forward: 0.1 },
     legs: { length: 0.005, colour: 0x16110f, feet: 'tiny', toe: 0.005, show: 0.35 },
     wing: { planform: 'hover', primaries: 10, secondaries: 6, tertials: 1 },
-    tail: { shape: 'rounded', length: 0.036, rectrices: 10, width: 0.28, perch: -23 },
+    tail: { shape: 'rounded', length: 0.034, rectrices: 10, width: 0.28, perch: -23, roof: 16, stack: 0.005, under: 0.32 },
     plumage: {
       density: 1,
       // the hero coat (coat.js): a ragged crown that stands up and back, half its scales dark
@@ -115,22 +115,22 @@ export const SPECIES = {
     note: 'Round and upright; orange-red face and breast edged with blue-grey, olive-brown back, white belly, big dark eye, thin bill, long legs. Flits and bobs, flicks wings and tail.',
     size: { length: 0.14, span: 0.22, mass: 0.018, area: 0.0085 },
     body: {
-      length: 0.088, perchPitch: 40, carriage: 8,
+      length: 0.088, perchPitch: 36, carriage: 3,
       // a plump ball of a bird: deep round breast, the big round head set straight on it (no neck
       // shows), the throat running smoothly into the breast, the back straight into the tail
       outline: {
         s: [0, 0.08, 0.2, 0.36, 0.52, 0.64, 0.72, 0.79, 0.86, 0.93, 1],
         y: [0.05, 0.036, 0.01, 0, 0, 0.01, 0.03, 0.05, 0.06, 0.05, 0.03],
-        rd: [0.05, 0.13, 0.21, 0.25, 0.25, 0.24, 0.22, 0.2, 0.19, 0.14, 0.05],
-        rv: [0.05, 0.16, 0.31, 0.41, 0.45, 0.42, 0.34, 0.26, 0.17, 0.1, 0.04],
-        w: [0.06, 0.128, 0.216, 0.32, 0.33, 0.31, 0.25, 0.2, 0.18, 0.125, 0.045],
+        rd: [0.05, 0.13, 0.21, 0.25, 0.25, 0.24, 0.221, 0.21, 0.2, 0.147, 0.053],
+        rv: [0.048, 0.152, 0.294, 0.389, 0.427, 0.402, 0.341, 0.273, 0.179, 0.105, 0.042],
+        w: [0.06, 0.128, 0.216, 0.32, 0.33, 0.31, 0.251, 0.21, 0.189, 0.131, 0.047],
         bodyEnd: 0.66, neck: 0.72, headStart: 0.76, eye: [0.88, 0.6],
       },
     },
     beak: { shape: 'thin', length: 0.0115, depth: 0.0036, width: 0.0038, curve: 0.04, colour: 0x24201c },
     // (a robin's eye ring is faint buff and very thin: only the lip of the bare surround)
     eye: { colour: 0x1a0f09, radius: 0.0034, ring: 0xa08c6c, ringWidth: 0.15, forward: 0.15 },
-    legs: { length: 0.026, colour: 0x8f6f60, feet: 'perching', toe: 0.012, show: 0.75 },
+    legs: { length: 0.026, colour: 0x8f6f60, feet: 'perching', toe: 0.012, show: 0.5 },
     wing: { planform: 'elliptical', primaries: 10, secondaries: 9, tertials: 3, foldTip: 0.32 },
     tail: { shape: 'notched', length: 0.06, rectrices: 12, width: 0.2, perch: -4 },
     plumage: {
@@ -171,13 +171,13 @@ export const SPECIES = {
     note: 'Grey crown, chestnut from the eye round the nape, black bib, pale cheeks, streaked brown-and-black back, white wing bar, stout conical bill. Bounding flight in bursts.',
     size: { length: 0.16, span: 0.24, mass: 0.03, area: 0.0095 },
     body: {
-      length: 0.095, perchPitch: 40, carriage: 30,
+      length: 0.095, perchPitch: 36, carriage: 35,
       // a stocky seed-eater: a full breast, a short thick neck, a round head with a deep cone bill
       outline: {
         s: [0, 0.08, 0.2, 0.36, 0.52, 0.63, 0.7, 0.77, 0.84, 0.92, 1],
         y: [0.05, 0.046, 0.01, 0, 0, 0.01, 0.03, 0.05, 0.06, 0.05, 0.03],
-        rd: [0.05, 0.12, 0.21, 0.25, 0.26, 0.24, 0.2, 0.17, 0.16, 0.12, 0.06],
-        rv: [0.05, 0.14, 0.27, 0.34, 0.36, 0.32, 0.26, 0.2, 0.14, 0.1, 0.06],
+        rd: [0.048, 0.114, 0.199, 0.237, 0.247, 0.231, 0.199, 0.17, 0.16, 0.12, 0.06],
+        rv: [0.048, 0.133, 0.257, 0.323, 0.342, 0.308, 0.259, 0.2, 0.14, 0.1, 0.06],
         w: [0.06, 0.12, 0.2, 0.29, 0.3, 0.28, 0.22, 0.18, 0.17, 0.13, 0.06],
         bodyEnd: 0.64, neck: 0.7, headStart: 0.75, eye: [0.87, 0.6],
       },
@@ -186,7 +186,7 @@ export const SPECIES = {
     eye: { colour: 0x1a120c, radius: 0.0029, ring: null, forward: 0.15 },
     legs: { length: 0.02, colour: 0x9c7d6a, feet: 'perching', toe: 0.012, show: 0.6 },
     wing: { planform: 'elliptical', primaries: 10, secondaries: 9, tertials: 3, foldTip: 0.3 },
-    tail: { shape: 'notched', length: 0.058, rectrices: 12, width: 0.2, perch: 10 },
+    tail: { shape: 'notched', length: 0.058, rectrices: 12, width: 0.2, perch: 10, roof: 32, stack: 0.015 },
     plumage: {
       density: 1,
       tousle: { jitter: 0.45, stray: 0.2, clump: 0.4, scapular: 0.5, regions: [{ band: [0, 0.65, 0, 0.5], jitter: 0.6 }] },
@@ -228,14 +228,14 @@ export const SPECIES = {
     note: 'Big head and long black dagger bill on a stubby body; electric-blue back stripe (structural colour), blue-green crown and wings spotted pale blue, orange cheeks and underparts, white throat and neck patch, tiny red feet. Fast whirring flight, hovers to fish.',
     size: { length: 0.17, span: 0.26, mass: 0.04, area: 0.0085 },
     body: {
-      length: 0.085, perchPitch: 78, carriage: 4,
+      length: 0.085, perchPitch: 82, carriage: -1,
       // a big head as deep as the body on no neck at all, a compact body tapering fast to the
       // stubby tail
       outline: {
         s: [0, 0.08, 0.2, 0.34, 0.48, 0.58, 0.65, 0.72, 0.8, 0.9, 1],
         y: [0.04, 0.036, 0.01, 0, 0, 0.01, 0.03, 0.05, 0.06, 0.05, 0.04],
         rd: [0.05, 0.12, 0.2, 0.23, 0.23, 0.22, 0.21, 0.21, 0.21, 0.16, 0.07],
-        rv: [0.05, 0.14, 0.26, 0.31, 0.32, 0.29, 0.25, 0.22, 0.18, 0.13, 0.07],
+        rv: [0.053, 0.147, 0.273, 0.326, 0.336, 0.3, 0.25, 0.22, 0.18, 0.13, 0.07],
         w: [0.06, 0.112, 0.184, 0.27, 0.27, 0.25, 0.22, 0.2, 0.2, 0.15, 0.06],
         bodyEnd: 0.58, neck: 0.64, headStart: 0.67, eye: [0.86, 0.6],
       },
@@ -284,13 +284,13 @@ export const SPECIES = {
     note: 'Blue crest, back and wings, wings and tail barred black with white tips, white face and underparts, a black necklace, stout black bill. Steady flaps with short glides.',
     size: { length: 0.28, span: 0.4, mass: 0.085, area: 0.035 },
     body: {
-      length: 0.13, perchPitch: 56, carriage: 24,
+      length: 0.13, perchPitch: 60, carriage: 24,
       // a long-bodied corvid: a full breast, a short visible neck, a crested head
       outline: {
         s: [0, 0.08, 0.2, 0.36, 0.5, 0.6, 0.68, 0.76, 0.84, 0.92, 1],
         y: [0.04, 0.046, 0.01, 0, 0, 0.01, 0.03, 0.05, 0.06, 0.05, 0.03],
-        rd: [0.05, 0.11, 0.2, 0.23, 0.24, 0.22, 0.19, 0.16, 0.16, 0.12, 0.05],
-        rv: [0.05, 0.13, 0.25, 0.31, 0.32, 0.29, 0.23, 0.17, 0.13, 0.09, 0.05],
+        rd: [0.058, 0.128, 0.231, 0.266, 0.277, 0.25, 0.192, 0.16, 0.16, 0.12, 0.05],
+        rv: [0.054, 0.14, 0.27, 0.335, 0.346, 0.31, 0.231, 0.17, 0.13, 0.09, 0.05],
         w: [0.06, 0.112, 0.184, 0.27, 0.28, 0.26, 0.2, 0.16, 0.16, 0.12, 0.05],
         bodyEnd: 0.62, neck: 0.69, headStart: 0.74, eye: [0.87, 0.62],
       },
@@ -299,7 +299,7 @@ export const SPECIES = {
     eye: { colour: 0x0e0b0a, radius: 0.0042, ring: null, forward: 0.15 },
     legs: { length: 0.034, colour: 0x26262a, feet: 'perching', toe: 0.018, show: 0.7 },
     wing: { planform: 'elliptical', primaries: 10, secondaries: 9, tertials: 3, foldTip: 0.3 },
-    tail: { shape: 'rounded', length: 0.12, rectrices: 12, width: 0.2, perch: 16 },
+    tail: { shape: 'rounded', length: 0.12, rectrices: 12, width: 0.2, perch: 28, roof: 32, stack: 0.015 },
     crest: { length: 0.03, count: 9, look: 'crest' },
     plumage: {
       density: 1,
@@ -342,9 +342,9 @@ export const SPECIES = {
       outline: {
         s: [0, 0.08, 0.2, 0.36, 0.5, 0.6, 0.68, 0.75, 0.83, 0.92, 1],
         y: [0.02, 0.026, 0.01, 0, 0, 0.01, 0.02, 0.04, 0.05, 0.04, 0.02],
-        rd: [0.04, 0.1, 0.17, 0.2, 0.21, 0.2, 0.18, 0.17, 0.17, 0.12, 0.04],
-        rv: [0.04, 0.12, 0.22, 0.27, 0.28, 0.26, 0.21, 0.16, 0.13, 0.08, 0.04],
-        w: [0.05, 0.104, 0.168, 0.25, 0.26, 0.24, 0.2, 0.19, 0.19, 0.14, 0.06],
+        rd: [0.045, 0.111, 0.19, 0.223, 0.234, 0.22, 0.182, 0.208, 0.213, 0.15, 0.05],
+        rv: [0.042, 0.126, 0.231, 0.284, 0.294, 0.271, 0.212, 0.196, 0.164, 0.101, 0.05],
+        w: [0.05, 0.104, 0.168, 0.25, 0.26, 0.24, 0.202, 0.233, 0.239, 0.176, 0.075],
         n: [2.3, 2.3, 2.3, 2.3, 2.3, 2.3, 2.4, 2.5, 2.6, 2.5, 2.3],
         bodyEnd: 0.62, neck: 0.68, headStart: 0.73, eye: [0.86, 0.6],
       },
@@ -353,7 +353,7 @@ export const SPECIES = {
     eye: { colour: 0x0e0908, radius: 0.0031, ring: null, forward: 0.2 },
     legs: { length: 0.011, colour: 0x1e1a1a, feet: 'tiny', toe: 0.009, show: 0.25 },
     wing: { planform: 'highAspect', primaries: 9, secondaries: 9, tertials: 2, foldTip: 0.68 },
-    tail: { shape: 'forked', length: 0.095, rectrices: 12, width: 0.16, perch: -15 },
+    tail: { shape: 'forked', length: 0.095, rectrices: 12, width: 0.16, perch: -15, roof: 16, stack: 0.015, under: 0.52 },
     plumage: {
       density: 1,
       tousle: { jitter: 0.25, stray: 0.03, clump: 0.15, scapular: 0 },
@@ -401,7 +401,7 @@ export const SPECIES = {
     face: { colour: 0xf2ece6, at: [0.92, 0.48], r: [0.085, 0.2] },
     legs: { length: 0.035, colour: 0x5a585c, feet: 'zygodactyl', toe: 0.04, show: 0.35 },
     wing: { planform: 'pointed', primaries: 10, secondaries: 10, tertials: 3, foldTip: 0.22 },
-    tail: { shape: 'graduated', length: 0.48, rectrices: 12, width: 0.12, perch: -15 },
+    tail: { shape: 'graduated', length: 0.48, rectrices: 12, width: 0.19, perch: -15, closedFan: 2.8, roof: 16, over: 0.32 },
     plumage: {
       density: 1,
       tousle: { jitter: 0.3, stray: 0.05, clump: 0.2, scapular: 0.2 },
@@ -431,40 +431,41 @@ export const SPECIES = {
     note: 'Heart-shaped white facial disc rimmed buff, black forward eyes, golden-buff and grey upperparts finely spotted, white underparts, long feathered legs, broad soft wings. Buoyant, silent quartering flight.',
     size: { length: 0.34, span: 0.9, mass: 0.35, area: 0.15 },
     body: {
-      length: 0.2, perchPitch: 86, carriage: 22,
+      length: 0.2, perchPitch: 86, carriage: 27,
       // upright: a big round head nearly as wide as the body, sunk on the shoulders (no neck shows),
       // its front a broad flat face for the facial disc (blunt, squarer sections), the chin full down
       // into the breast
       outline: {
         s: [0, 0.08, 0.2, 0.34, 0.46, 0.56, 0.63, 0.7, 0.8, 0.9, 0.96, 1],
         y: [0.05, 0.046, 0.01, 0, 0, 0.01, 0.03, 0.05, 0.06, 0.06, 0.05, 0.04],
-        rd: [0.05, 0.12, 0.21, 0.25, 0.26, 0.25, 0.23, 0.24, 0.25, 0.23, 0.18, 0.1],
-        rv: [0.05, 0.14, 0.26, 0.31, 0.32, 0.3, 0.27, 0.26, 0.25, 0.23, 0.19, 0.1],
-        w: [0.06, 0.12, 0.208, 0.31, 0.32, 0.31, 0.28, 0.28, 0.28, 0.25, 0.2, 0.12],
+        rd: [0.05, 0.12, 0.21, 0.25, 0.26, 0.25, 0.226, 0.228, 0.237, 0.218, 0.171, 0.095],
+        rv: [0.05, 0.14, 0.26, 0.31, 0.32, 0.3, 0.265, 0.247, 0.237, 0.218, 0.18, 0.095],
+        w: [0.06, 0.12, 0.208, 0.31, 0.32, 0.31, 0.275, 0.266, 0.266, 0.237, 0.19, 0.114],
         n: [2.3, 2.3, 2.3, 2.3, 2.3, 2.3, 2.3, 2.4, 2.5, 2.6, 2.7, 2.7],
         bodyEnd: 0.56, neck: 0.62, headStart: 0.65,
       },
     },
     beak: { shape: 'owl', length: 0.016, depth: 0.012, width: 0.008, curve: 0.5, hook: 0.6, colour: 0xe4d2c2 },
     eye: { colour: 0x0c0805, radius: 0.0085, ring: null, forward: 1, pupil: 0.55, lid: 0x5a4438, apart: 0.036 },
-    facialDisc: { colour: 0xf6f2ec, rim: 0xc4935a, width: 0.084, height: 0.092 },
-    legs: { length: 0.065, colour: 0x8a7c72, feet: 'raptor', toe: 0.026, feathered: 0xf2eee8, show: 0.7 },
+    facialDisc: { colour: 0xf6f2ec, rim: 0xc4935a, width: 0.084, height: 0.092, tilt: 0.22 },
+    legs: { length: 0.065, colour: 0x8a7c72, feet: 'raptor', toe: 0.026, feathered: 0xf2eee8, show: 0.6 },
     wing: { planform: 'owl', primaries: 10, secondaries: 12, tertials: 3, foldTip: 1.04 },
-    tail: { shape: 'square', length: 0.12, rectrices: 12, width: 0.24, perch: -20 },
+    tail: { shape: 'square', length: 0.12, rectrices: 12, width: 0.24, perch: -20, over: 0.14 },
     plumage: {
       density: 1,
       // soft and dense: the white underparts loose and fluffy, the back smooth, the head sleek
       tousle: { jitter: 0.4, stray: 0.1, clump: 0.3, scapular: 0.2, regions: [{ band: [0, 0.72, 0, 0.5], jitter: 0.65, stray: 0.2 }] },
       looks: {
-        gold: look(0xd4a35c, 0xc79a5a, { loose: 0.5, pattern: [{ kind: 'gradient', from: 0xd4a35c, to: 0xa8a4a0, start: 0.45, end: 0.9 }, { kind: 'spots', colour: 0xfaf8f4, ring: 0x1a1612, count: 1, size: 0.07, start: 0.82, end: 0.82, centre: true }] }),
+        gold: look(0xd4a35c, 0xc79a5a, { loose: 0.5, pattern: [{ kind: 'gradient', from: 0xd4a35c, to: 0xaaa6a0, start: 0.45, end: 0.9 }, { kind: 'spots', colour: 0xfaf8f4, ring: 0x1a1612, count: 1, size: 0.032, start: 0.82, end: 0.82, centre: true }] }),
         mantle: look(0xd8aa64, 0xcfa060, { loose: 0.5, pattern: [{ kind: 'gradient', from: 0xd8aa64, to: 0xb0aaa2, start: 0.5, end: 0.92 }] }),
-        white: look(0xf2eee8, 0xfaf8f4, { loose: 0.84 }),
-        buffWhite: look(0xf0e2cc, 0xf6eee0, { loose: 0.8, pattern: [{ kind: 'spots', colour: 0x5a4030, count: 1, size: 0.05, start: 0.8, end: 0.8, centre: true }] }),
-        disc: look(0xf6f2ec, 0xfcfaf6, { loose: 0.9, lab: { base: 0xc8c2b8 } }),
+        // (pale to the root: the soft white underparts read as one clean surface, not grey blotches)
+        white: look(0xf2eee8, 0xfaf8f4, { loose: 0.7, lab: { base: 0xe6e2dc } }),
+        buffWhite: look(0xf0e2cc, 0xf6eee0, { loose: 0.7, lab: { base: 0xe2d8c8 }, pattern: [{ kind: 'spots', colour: 0x3a2a20, count: 1, size: 0.03, start: 0.8, end: 0.8, centre: true }] }),
+        disc: look(0xf6f2ec, 0xfcfaf6, { loose: 0.9, lab: { base: 0xe4e0da } }),
         // the ridge down to the bill: a touch buff
         ridge: look(0xece0cc, 0xf4ecde, { loose: 0.75 }),
         // the ruff: short stiff buff feathers with dark tips
-        rim: look(0xc8955a, 0xcc9a60, { loose: 0.22, pattern: [{ kind: 'tipBand', colour: 0x3a2616, width: 0.24 }] }),
+        rim: look(0xc8955a, 0xcc9a60, { loose: 0.22, pattern: [{ kind: 'tipBand', colour: 0x6a4a2e, width: 0.16 }] }),
       },
       regions: [
         { look: 'white', band: [0, 1, 0, 0.52], soft: 0.04 },
@@ -472,11 +473,16 @@ export const SPECIES = {
         { look: 'gold', band: [0, 0.8, 0.52, 1], soft: 0.03 },
         { look: 'mantle', band: [0.72, 0.9, 0.55, 1], soft: 0.03 },
         { look: 'gold', band: [0.86, 1, 0.68, 1], soft: 0.03 },
-        { look: 'rim', band: [0.82, 1, 0.5, 0.7], soft: 0.02 },
+        { look: 'rim', band: [0.9, 1, 0.52, 0.66], soft: 0.02 },
         { look: 'disc', band: [0.86, 1, 0, 0.56], soft: 0.02 },
       ],
-      wing: { primary: flight(0xd6a85e, { loose: 0.15, pattern: [{ kind: 'bars', colour: 0x8a8278, count: 4, width: 0.24, start: 0.25, end: 0.95, amount: 0.8 }, { kind: 'patch', colour: 0xf2ece2, from: 0, to: 0.7, side: -1, amount: 0.8 }] }), secondary: flight(0xdcae66, { loose: 0.15, pattern: [{ kind: 'bars', colour: 0x8f877c, count: 4, width: 0.24, start: 0.3, end: 0.95, amount: 0.7 }, { kind: 'patch', colour: 0xf4eee4, from: 0, to: 0.6, side: -1, amount: 0.8 }] }), tertial: flight(0xc8a060, { pattern: [{ kind: 'gradient', from: 0xd0a460, to: 0xa4a09a, start: 0.3, end: 0.9 }] }), greaterCovert: covert(0xd4a35c, { pattern: [{ kind: 'gradient', from: 0xd4a35c, to: 0xa8a4a0, start: 0.4, end: 0.9 }, { kind: 'spots', colour: 0xfaf8f4, ring: 0x1a1612, count: 1, size: 0.08, start: 0.84, end: 0.84, centre: true }] }), covert: covert(0xd6a65e, { pattern: [{ kind: 'gradient', from: 0xd6a65e, to: 0xaca69e, start: 0.5, end: 0.95 }, { kind: 'spots', colour: 0xfaf8f4, ring: 0x1a1612, count: 1, size: 0.09, start: 0.85, end: 0.85, centre: true }] }), alula: covert(0xc89a58) },
-      tail: { central: tailF(0xd8ae6a, { pattern: [{ kind: 'bars', colour: 0x928a80, count: 4, width: 0.22, start: 0.2, end: 0.95, amount: 0.75 }] }) },
+      // (round 5) the folded wing reads as one golden-buff surface frosted grey, finely dotted:
+      // the flight feathers' bars are faint (they show only toward the tips), the white inner
+      // vanes hidden; the coverts' spots tiny white dots edged black, not rings
+      wing: { primary: flight(0xd2a45c, { loose: 0.15, shaft: 0.2, pattern: [{ kind: 'gradient', from: 0xd4a65e, to: 0xb8ae9e, start: 0.55, end: 0.98 }, { kind: 'bars', colour: 0xa08a6a, count: 4, width: 0.2, start: 0.45, end: 0.95, amount: 0.35 }] }), secondary: flight(0xd6aa62, { loose: 0.15, shaft: 0.2, pattern: [{ kind: 'gradient', from: 0xd6aa62, to: 0xb4aa9c, start: 0.5, end: 0.98 }, { kind: 'bars', colour: 0xa48e70, count: 4, width: 0.2, start: 0.4, end: 0.95, amount: 0.3 }] }), tertial: flight(0xc8a060, { shaft: 0.25, pattern: [{ kind: 'gradient', from: 0xd0a460, to: 0xaaa49c, start: 0.3, end: 0.9 }, { kind: 'spots', colour: 0xfaf8f4, ring: 0x1a1612, count: 2, size: 0.03, start: 0.5, end: 0.85 }] }), greaterCovert: covert(0xd4a35c, { pattern: [{ kind: 'gradient', from: 0xd4a35c, to: 0xaaa6a0, start: 0.4, end: 0.9 }, { kind: 'spots', colour: 0xfaf8f4, ring: 0x1a1612, count: 1, size: 0.035, start: 0.84, end: 0.84, centre: true }] }), covert: covert(0xd6a65e, { pattern: [{ kind: 'gradient', from: 0xd6a65e, to: 0xaea8a0, start: 0.5, end: 0.95 }, { kind: 'spots', colour: 0xfaf8f4, ring: 0x1a1612, count: 1, size: 0.04, start: 0.85, end: 0.85, centre: true }] }), alula: covert(0xc89a58) },
+      tail: { central: tailF(0xd8ae6a, { shaft: 0.25, pattern: [{ kind: 'gradient', from: 0xd8ae6a, to: 0xcab48e, start: 0.5, end: 1 }, { kind: 'bars', colour: 0xa8947a, count: 4, width: 0.2, start: 0.2, end: 0.95, amount: 0.4 }] }) },
+      // the folded wing lies along the side, broad, covering the flank from the shoulder to the tail
+      restWing: { width: [0.055, 0.112, 0.05], from: [5.1, 102], to: [0.5, 142] },
     },
     flight: { style: 'buoyant', hz: 3.2, cruise: 6, glideRatio: 8, spacing: 6, agility: 0.8 },
     behaviour: { breathHz: [0.6, 1.1], tailEvery: [8, 20], blinkEvery: [3, 9], preenEvery: [15, 40], ruffleEvery: [30, 70], glanceRange: [110, 40], headBob: true },
@@ -496,9 +502,9 @@ export const SPECIES = {
       // (squarer sections)
       outline: {
         s: [0, 0.07, 0.18, 0.32, 0.46, 0.56, 0.63, 0.7, 0.77, 0.85, 0.93, 0.965, 1],
-        y: [0.03, 0.036, 0.01, 0, 0, 0.01, 0.02, 0.04, 0.05, 0.06, 0.05, 0.045, 0.04],
-        rd: [0.04, 0.1, 0.18, 0.21, 0.22, 0.2, 0.175, 0.15, 0.136, 0.132, 0.112, 0.085, 0.05],
-        rv: [0.04, 0.11, 0.22, 0.27, 0.28, 0.25, 0.215, 0.18, 0.15, 0.125, 0.092, 0.068, 0.04],
+        y: [0.03, 0.036, 0.01, 0, 0, 0.01, 0.02, 0.04, 0.05, 0.06, 0.055, 0.052, 0.05],
+        rd: [0.04, 0.1, 0.18, 0.21, 0.22, 0.2, 0.175, 0.15, 0.138, 0.14, 0.126, 0.1, 0.075],
+        rv: [0.04, 0.11, 0.22, 0.27, 0.28, 0.25, 0.215, 0.18, 0.152, 0.138, 0.112, 0.078, 0.03],
         w: [0.05, 0.096, 0.16, 0.23, 0.24, 0.22, 0.19, 0.165, 0.142, 0.127, 0.1, 0.072, 0.034],
         n: [2.3, 2.3, 2.3, 2.3, 2.3, 2.3, 2.3, 2.4, 2.6, 2.7, 2.6, 2.5, 2.4],
         bodyEnd: 0.6, neck: 0.68, headStart: 0.74, eye: [0.895, 0.64],
@@ -506,15 +512,16 @@ export const SPECIES = {
     },
     // (massive and deep: as long as the head is deep, a yellow cere with a slit nostril, the upper
     // mandible curving down into a sharp hook over the lower; the gape runs back under the eye)
-    beak: { shape: 'hook', length: 0.065, depth: 0.06, width: 0.034, curve: 0.28, hook: 0.5, colour: 0xf2b71e, cere: 0xeec23c, nostril: true, gape: 0x4a3a14 },
+    beak: { shape: 'hook', length: 0.058, depth: 0.058, width: 0.034, curve: 0.28, hook: 0.6, colour: 0xf2b71e, cere: 0xf0cc48, nostril: true, gape: 0x8a6a1c, rim: { rows: 3, length: 0.3, lift: 12, loose: 0.85 } },
     // bare yellowish lores between the eye and the bill
-    face: { colour: 0xcfb85a, at: [0.975, 0.54], r: [0.04, 0.09] },
+    // (round 5: soft-edged — the coat thins and shortens over its rim, a few white bristles on the skin)
+    face: { colour: 0xecd062, at: [0.972, 0.52], r: [0.058, 0.12], soft: 0.35, bristles: 0.7 },
     // a pale eye with a small pupil under a heavy brow (the opening shallow, the brow feathers jut over it)
     // a pale cream iris, black pupil and a yellow eye-ring, deep under a jutting brow shelf
-    eye: { colour: 0xf0e6c2, radius: 0.0125, ring: 0xe2b52c, ringWidth: 0.3, forward: 0.4, brow: 1.1, opening: [52, 35], pupil: 0.32, lid: 0xc8a43c },
-    legs: { length: 0.1, colour: 0xf0b820, feet: 'raptor', toe: 0.07, feathered: 0x3a2618, show: 0.7 },
+    eye: { colour: 0xf0e6c2, radius: 0.0145, ring: 0xe2b52c, ringWidth: 0.3, forward: 0.4, brow: 1.1, opening: [52, 35], pupil: 0.32, lid: 0xc8a43c, shadow: 0.5 },
+    legs: { length: 0.1, colour: 0xf0b820, feet: 'raptor', toe: 0.07, feathered: 0x3a2618, show: 0.78, trousers: 1.5, trousersDown: 0.62 },
     wing: { planform: 'slotted', primaries: 10, secondaries: 14, tertials: 3, foldTip: 0.88 },
-    tail: { shape: 'wedge', length: 0.3, rectrices: 12, width: 0.22, perch: 16, closedFan: 2.6 },
+    tail: { shape: 'wedge', length: 0.3, rectrices: 12, width: 0.22, perch: 16, closedFan: 2.6, under: 0.32 },
     plumage: {
       density: 1,
       looks: {
@@ -524,19 +531,21 @@ export const SPECIES = {
         dark: look(0x2a1a10, 0x3a281a, { loose: 0.2, pattern: [{ kind: 'edging', colour: 0x7a5a38, width: 0.16, tipOnly: true, amount: 0.7 }], lab: { size: 1.3, aspect: 1.8, round: 0.5, point: 0.3 } }),
         // (the hood's feathers are lanceolate and lie sleek: the hero coat keeps them crisper)
         // (lanceolate: long, narrow and pointed, the hackles at the nape standing out backward)
-        white: look(0xeeece6, 0xfaf9f6, { loose: 0.45, lab: { loose: 0.18, fuzz: 0.1, base: 0xe6e2da, point: 0.92, aspect: 3.4, round: 0.15, size: 1.05, tilt: 13 } }),
+        white: look(0xeeece6, 0xfaf9f6, { loose: 0.45, lab: { loose: 0.42, fuzz: 0.32, base: 0xe9e6df, point: 0.95, aspect: 4.3, round: 0.1, size: 1.12, tilt: 9, overhang: 1.12 } }),
       },
       // sleek and tight: the hood's lanceolate feathers lie flat over the brown at a clean edge
       // the hood shaggy at the back of the head: the nape's hackles stand out backward and outward
-      tousle: { jitter: 0.28, stray: 0.03, clump: 0.15, scapular: 0.15, crown: 0.5, regions: [{ band: [0.66, 0.9, 0.45, 1], jitter: 0.75, head: 0.35, clump: 0.4 }] },
+      tousle: { jitter: 0.28, stray: 0.03, clump: 0.15, scapular: 0.15, crown: 0.15, regions: [{ band: [0.66, 0.86, 0.45, 1], jitter: 0.75, head: 0.3, clump: 0.4 }, { band: [0.7, 0.93, 0, 0.32], jitter: 0.7, clump: 0.35 }] },
       regions: [
         { look: 'brown', band: [0, 1, 0, 1] },
         { look: 'dark', band: [0.15, 0.62, 0, 0.45], soft: 0.05 },
-        { look: 'white', band: [0.0, 0.08, 0, 0.45], soft: 0.02 },
+        // (the white undertail coverts sit behind and below the trousers: only the underside of
+        // the vent is white, the belly's brown runs down to the legs)
+        { look: 'white', band: [0.0, 0.03, 0, 0.22], soft: 0.015 },
         // the hood: head and neck, ending on the neck's base where it is already as full as the
         // breast (so its lowest feathers lie flat on a smooth surface: a clean edge)
         // (the hood's lowest feathers end in a jagged fringe of pointed tips over the brown)
-        { look: 'white', band: [0.665, 1, 0, 1], soft: 0.035 },
+        { look: 'white', band: [0.68, 1, 0, 1], soft: 0.03 },
       ],
       wing: { primary: flight(0x1e1612, { pattern: [{ kind: 'gradient', from: 0x2a1e16, to: 0x141010, start: 0.4, end: 1 }] }), secondary: flight(0x2a1e16), tertial: flight(0x3a2818), greaterCovert: covert(0x3e2a1a, { pattern: [{ kind: 'edging', colour: 0x8a6a44, width: 0.16, amount: 0.75 }] }), covert: covert(0x4a3420, { pattern: [{ kind: 'edging', colour: 0xa07c52, width: 0.2, amount: 0.85 }] }), alula: covert(0x2a1e16) },
       tail: { central: tailF(0xf2f0ea, { pattern: [{ kind: 'gradient', from: 0xd8d4cc, to: 0xf6f4f0, start: 0, end: 0.35 }] }) },
