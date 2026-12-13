@@ -1,0 +1,122 @@
+{
+ "about": "Real recordings of each Aviary species' advertising / courtship call, trimmed (high-passed, normalised, 60 ms fades) and re-encoded as 56 kbit/s mono AAC. Fetched through the Wikimedia Commons API; free licences only (CC0 / CC BY / CC BY-SA / public domain). Credit the recordist, source and licence wherever they play. The trimmed clips are adaptations under the same licence.",
+ "calls": [
+  {
+   "species": "hummingbird",
+   "file": "hummingbird.m4a",
+   "recorded": "Anna's hummingbird (Calypte anna)",
+   "call": "male song",
+   "context": "sung from a perch: the scratchy territorial and courtship song",
+   "recordist": "Jonathon Jongsma",
+   "source": "https://commons.wikimedia.org/wiki/File:Calypte_anna_-_Anna%27s_Hummingbird_XC99550.mp3",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "origin": "xeno-canto 99550",
+   "clip": "1.55–7.45 s",
+   "note": "Stand-in: no freely licensed recording of the purple-throated mountain-gem (Lampornis calolaemus) is on Wikimedia Commons, so the song of another hummingbird whose male sings from a perch, Anna's hummingbird, plays instead."
+  },
+  {
+   "species": "robin",
+   "file": "robin.m4a",
+   "recorded": "European robin (Erithacus rubecula)",
+   "call": "male song",
+   "context": "territorial and advertising song",
+   "recordist": "Benoît Van Hecke",
+   "source": "https://commons.wikimedia.org/wiki/File:Erithacus_rubecula_-_European_Robin_XC542842.mp3",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "origin": "xeno-canto 542842",
+   "clip": "9.6–16.0 s"
+  },
+  {
+   "species": "sparrow",
+   "file": "sparrow.m4a",
+   "recorded": "house sparrow (Passer domesticus)",
+   "call": "male song",
+   "context": "the repeated 'chirrup' a male gives at his nest site to attract a mate",
+   "recordist": "Benoît Van Hecke",
+   "source": "https://commons.wikimedia.org/wiki/File:Passer_domesticus_-_House_Sparrow_XC543237.mp3",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "origin": "xeno-canto 543237",
+   "clip": "4.4–10.4 s"
+  },
+  {
+   "species": "kingfisher",
+   "file": "kingfisher.m4a",
+   "recorded": "common kingfisher (Alcedo atthis)",
+   "call": "flight call",
+   "context": "a shrill whistle, also given in territorial and courtship chases; the kingfisher has no song",
+   "recordist": "Marie-Lan Taÿ Pamart",
+   "source": "https://commons.wikimedia.org/wiki/File:Alcedo_atthis_-_Common_Kingfisher_XC476785.mp3",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "origin": "xeno-canto 476785",
+   "clip": "3.9–8.15 s"
+  },
+  {
+   "species": "bluejay",
+   "file": "bluejay.m4a",
+   "recorded": "blue jay (Cyanocitta cristata)",
+   "call": "'queedle' call",
+   "context": "the pumphandle call, a contact call; not a song",
+   "recordist": "Jonathon Jongsma",
+   "source": "https://commons.wikimedia.org/wiki/File:Cyanocitta_cristata_-_Blue_Jay_XC86756.mp3",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "origin": "xeno-canto 86756",
+   "clip": "23.8–27.9 s"
+  },
+  {
+   "species": "swallow",
+   "file": "swallow.m4a",
+   "recorded": "barn swallow (Hirundo rustica)",
+   "call": "male twitter-warble song",
+   "context": "advertising song, ending in the rattle",
+   "recordist": "Jonathon Jongsma",
+   "source": "https://commons.wikimedia.org/wiki/File:Hirundo_rustica_-_Barn_Swallow_XC83449.mp3",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "origin": "xeno-canto 83449",
+   "clip": "6.45–11.6 s"
+  },
+  {
+   "species": "macaw",
+   "file": "macaw.m4a",
+   "recorded": "scarlet macaw (Ara macao)",
+   "call": "contact squawks",
+   "context": "a parrot's raucous contact call; not a song",
+   "recordist": "Ganesh Mohan T",
+   "source": "https://commons.wikimedia.org/wiki/File:Scarlet_macaw_01.wav",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "clip": "3.0–8.6 s"
+  },
+  {
+   "species": "barnowl",
+   "file": "barnowl.m4a",
+   "recorded": "barn owl (Tyto alba)",
+   "call": "scream",
+   "context": "the male's advertising call, given round the nest site in courtship",
+   "recordist": "Victor C. Lewis (British Library)",
+   "source": "https://commons.wikimedia.org/wiki/File:Barn_Owl_(Tyto_alba)_(W_TYTO_ALBA_R1_C16).ogg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "clip": "0.35–2.4 s",
+   "note": "British Library W1CDR0001419 BD20, recorded 2 August 1988, Cardiganshire, Wales; © The British Library Board"
+  },
+  {
+   "species": "eagle",
+   "file": "eagle.m4a",
+   "recorded": "bald eagle (Haliaeetus leucocephalus)",
+   "call": "peal / chatter call",
+   "context": "the call pairs give at the nest and in courtship; not a song",
+   "recordist": "NPS & MSU Acoustic Atlas/Jennifer Jerrett",
+   "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Bald_Eagle_-_002.mp3",
+   "licence": "Public domain",
+   "licenceUrl": null,
+   "clip": "4.0–8.2 s",
+   "note": "Yellowstone National Park sound library (NPS & Montana State University Acoustic Atlas), a US federal work"
+  }
+ ]
+}

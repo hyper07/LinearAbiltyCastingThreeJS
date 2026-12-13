@@ -9,7 +9,8 @@
      of nine species, see it up close on a swaying branch, flush it to watch its
      own flight (take-off, flight style, landing back), a mixed flock over a
      meadow and a lake, and a feather inspector. WebGL2, every feather
-     procedural, sound synthesised. Code: src/shared/aviary/. -->
+     procedural; the ambience synthesised, each species' mating call a real
+     recording (public/assets/birds/calls/, credited in the corner). Code: src/shared/aviary/. -->
 <link rel="icon" href="data:," />
 <style>
   :root { --ink: #2a241c; --paper: rgba(250, 245, 233, .92); --line: rgba(60, 48, 30, .18); --accent: #a2552a; --muted: #6e6352; }
@@ -58,6 +59,11 @@
   #toast.on { opacity: 1; }
   #credit { position: fixed; left: 16px; bottom: 14px; font-size: 11px; color: rgba(250, 245, 233, .75); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); max-width: 40vw; }
   #credit a { color: inherit; }
+  #callCredit { margin-top: 3px; }
+  #callCredit details { pointer-events: auto; }
+  #callCredit summary { cursor: pointer; }
+  #callCredit ul { margin: 4px 0 0; padding: 6px 8px 6px 18px; max-height: 32vh; overflow: auto; background: rgba(20, 24, 18, .72); border-radius: 8px; }
+  #callCredit li { margin: 2px 0; }
   body.clean .card, body.clean #credit, body.clean .hp-q { display: none !important; }
   body.loading #view { opacity: 0; }
   #view { transition: opacity .6s; }
@@ -75,7 +81,7 @@
 <div id="bar" class="card" role="toolbar" aria-label="Actions"></div>
 <div id="corner" class="card"><span id="fps"></span><select id="quality" aria-label="Graphics quality" title="Graphics quality"><option value="auto">Auto</option><option value="high">High</option><option value="low">Low</option></select><button id="btnMute" title="Sound (M)" aria-label="Sound on or off (M)">♪</button><button id="btnHelp" title="How to play (H)" aria-label="How to play (H)">?</button></div>
 <div id="toast" class="card"></div>
-<div id="credit">Feathers, rig and behaviour after <a href="https://ttillberg.github.io/codevember-2026/12/" target="_blank" rel="noopener">ttillberg's codevember 2026 / 12 "Feather"</a> (MIT).</div>
+<div id="credit">Feathers, rig and behaviour after <a href="https://ttillberg.github.io/codevember-2026/12/" target="_blank" rel="noopener">ttillberg's codevember 2026 / 12 "Feather"</a> (MIT).<div id="callCredit"></div></div>
 <script type="module">
   import('/src/shared/aviary/main.js').catch((error) => {
     console.error(error);

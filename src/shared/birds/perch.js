@@ -12,8 +12,46 @@ import * as THREE from 'three';
 import { createPerchSchedule, ruffleProfile, tailFlick, breath } from './biomech.js';
 import { clamp, lerp, smoothstep, noise1, damp, mulberry32 } from './math.js';
 import { headAngles } from './rig.js';
+import { envelopeAt } from './calls.js';
 
 const D = Math.PI / 180;
+
+/**
+ * How far a perched bird turns its head each way (degrees from its heading): `behaviour.headYaw`,
+ * else by kind — owls 135 (the famous 270° in all), raptors 150 (a deliberate look back over the
+ * shoulder), parrots 130, the rest 120 (most songbirds turn about 110–130°).
+ */
+export function headYawLimit(sp) {
+  if (sp.behaviour?.headYaw != null) return sp.behaviour.headYaw;
+  if (sp.legs.feet === 'raptor') return (sp.eye.forward ?? 0) > 0.8 ? 135 : 150;
+  if (sp.legs.feet === 'zygodactyl') return 130;
+  return 120;
+}
+
+/**
+ * How a species holds itself while it calls (the calling pose): raise = head up (deg), open = the
+ * bill at the call's loudest (0…1 of the jaw's travel), throat = how far the throat feathers
+ * puff, wings = a lift/quiver of the folded wings, tail = a flick/fan on loud notes, crest.
+ * Songbirds sing with the head up and the throat swelling; an eagle throws its head back with the
+ * bill wide; an owl screams with the head level, bill half open; a macaw squawks with the wings a
+ * little raised and the tail fanned; a jay bobs and raises its crest. `song.pose` overrides.
+ */
+export function callStyle(sp) {
+  const base = { raise: 26, open: 0.75, throat: 0.8, wings: 0, quiver: 0, tail: 0.3, crest: 0, bob: 0 };
+  const k = sp.song?.kind;
+  const by = {
+    chip: { raise: 16, open: 0.5, throat: 0.5, tail: 0.5 },
+    warble: { raise: 30, open: 0.8, throat: 1, tail: 0.25, wings: 0.05 },
+    chirp: { raise: 22, open: 0.75, throat: 0.8, wings: 0.12, quiver: 0.6, tail: 0.5 },
+    whistle: { raise: 18, open: 0.6, throat: 0.5, tail: 0.6, bob: 4 },
+    jay: { raise: 10, open: 0.75, throat: 0.6, tail: 0.4, crest: 1, bob: 7 },
+    twitter: { raise: 24, open: 0.7, throat: 1, wings: 0.12, quiver: 1, tail: 0.3 },
+    squawk: { raise: 12, open: 0.7, throat: 0.4, wings: 0.25, tail: 0.6, bob: 5 },
+    screech: { raise: 6, open: 0.55, throat: 0.3, tail: 0.1 },
+    chatter: { raise: 42, open: 0.95, throat: 0.5, wings: 0.12, tail: 0.2 },
+  };
+  return { ...base, ...(by[k] ?? {}), ...(sp.song?.pose ?? {}) };
+}
 
 export function createPerchBehaviour(bird, { seed = 7, alert = 0.3 } = {}) {
   const sp = bird.species;
@@ -39,6 +77,10 @@ export function createPerchBehaviour(bird, { seed = 7, alert = 0.3 } = {}) {
     preenSpot: 'wing',
     singT: -1,
     singDur: 1,
+    callT: -1,
+    callDur: 0,
+    callEnv: null,
+    callRate: 100,
     t: 0,
     attention: null,
     interest: 0.35,
@@ -76,7 +118,24 @@ export function createPerchBehaviour(bird, { seed = 7, alert = 0.3 } = {}) {
       st.singDur = duration;
     },
     get singing() {
-      return st.singT >= 0;
+      return st.singT >= 0 || st.callT >= 0;
+    },
+    /**
+     * Perform a real call: `env` its loudness envelope (calls.js callEnvelope, `rate` per second)
+     * over `duration` s. The bird takes its calling pose (callStyle) and opens and closes its bill
+     * with the sound, the throat feathers puffing on the loud notes. `delay` s before the sound starts.
+     */
+    call(env, { rate = 100, duration = env ? env.length / rate : 1.5, delay = 0 } = {}) {
+      st.callEnv = env;
+      st.callRate = rate;
+      st.callDur = duration;
+      st.callT = -Math.max(0, delay) - 1e-6;
+      st.callDelay = Math.max(0, delay);
+      st.preenT = -1;
+      st.singT = -1;
+    },
+    get calling() {
+      return st.callT >= -st.callDelay - 1e-3 && st.callEnv != null && st.callT < st.callDur + 0.35;
     },
     preen(side = 1) {
       st.preenT = 0;
@@ -100,8 +159,10 @@ export function createPerchBehaviour(bird, { seed = 7, alert = 0.3 } = {}) {
         else if (ev.type === 'glance') {
           st.from = { ...st.gaze };
           let { yaw, pitch } = ev;
+          let deliberate = false;
           // now and then the thing it is interested in (the camera, the pointer)
           if (st.attention && rng() < st.interest) {
+            deliberate = true;
             bird.root.updateMatrixWorld();
             const head = bird.headPosition(new THREE.Vector3());
             dir.copy(st.attention).sub(head);
@@ -112,8 +173,10 @@ export function createPerchBehaviour(bird, { seed = 7, alert = 0.3 } = {}) {
             if (rng() < 0.5) yaw += (rng() < 0.5 ? -1 : 1) * 55 * D * (sp.eye.forward > 0.8 ? 0 : 1);
             pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
           }
-          const maxYaw = (sp.eye.forward > 0.8 ? 120 : 105) * D;
-          st.to = { yaw: clamp(yaw, -maxYaw, maxYaw), pitch: clamp(pitch, -50 * D, 45 * D), roll: (rng() - 0.5) * 0.5 * (Math.abs(pitch) > 15 * D ? 1 : 0.3) };
+          // the head turns as far as the species' neck allows (headYawLimit): idle glances stay
+          // well inside it; only a deliberate look (at the camera) goes to the limit
+          const maxYaw = headYawLimit(sp) * D * (deliberate ? 1 : 0.8);
+          st.to = { yaw: clamp(yaw, -maxYaw, maxYaw), pitch: clamp(pitch, -40 * D, 35 * D), roll: (rng() - 0.5) * 0.4 * (Math.abs(pitch) > 15 * D ? 1 : 0.3) };
           st.sacT = 0;
           st.sacDur = ev.duration;
         } else if (ev.type === 'tailFlick') { st.flickT = 0; st.flickS = ev.strength; }
@@ -143,6 +206,26 @@ export function createPerchBehaviour(bird, { seed = 7, alert = 0.3 } = {}) {
         roll = lerp(roll, st.preenSide * (wing ? 0.5 : 0.2), preenK);
         P.jaw = preenK * (0.25 + 0.25 * Math.max(0, Math.sin(st.preenT * 22)));
         if (x >= 1) st.preenT = -1;
+      } else if (st.callEnv && st.callT < st.callDur + 0.35 && st.callT > -st.callDelay - 0.01) {
+        // a real call: the calling pose, the bill following the sound's envelope
+        st.callT += dt;
+        const C = callStyle(sp);
+        const t = st.callT;
+        const k = smoothstep(-0.25, 0.05, t) * (1 - smoothstep(st.callDur, st.callDur + 0.35, t));
+        const e = envelopeAt(st.callEnv, st.callRate, t);
+        P.jaw = k * C.open * (0.06 + 0.94 * e);
+        pitch = lerp(pitch, (C.raise + C.bob * e) * D, k);
+        yaw = lerp(yaw, yaw * 0.3, k);
+        roll *= 1 - k;
+        P.throat = k * C.throat * (0.35 + 0.65 * e);
+        P.fluff = Math.max(P.fluff, k * 0.12);
+        const q = C.quiver ? Math.sin(st.t * 55) * C.quiver * e : 0;
+        P.wingL.lift += k * (C.wings * (0.5 + 0.5 * e) + 0.06 * q);
+        P.wingR.lift += k * (C.wings * (0.5 + 0.5 * e) + 0.06 * q);
+        P.tail.pitch += k * C.tail * e * 0.35;
+        P.tail.fan += k * C.tail * e * 0.5;
+        if (C.crest) P.crest = Math.max(P.crest, k * C.crest);
+        if (t >= st.callDur + 0.35) { st.callEnv = null; st.callT = -1; P.throat = 0; }
       } else if (st.singT >= 0) {
         // song: bill open and quivering, head up, the throat swelling
         st.singT += dt;
@@ -153,6 +236,7 @@ export function createPerchBehaviour(bird, { seed = 7, alert = 0.3 } = {}) {
         P.fluff = Math.max(P.fluff, k * 0.25);
         if (x >= 1) st.singT = -1;
       } else P.jaw = damp(P.jaw, 0, 12, dt);
+      if (!st.callEnv) P.throat = damp(P.throat ?? 0, 0, 10, dt);
       // head stabilisation: the angles above are in the world (heading frame, level);
       // take the body's own orientation out
       bird.root.updateMatrixWorld();
@@ -204,7 +288,7 @@ export function createPerchBehaviour(bird, { seed = 7, alert = 0.3 } = {}) {
       } else P.shake = 0;
       // a preened wing lifts a little off the body
       if (preenK > 0 && st.preenSpot === 'wing') (st.preenSide > 0 ? P.wingL : P.wingR).lift += preenK * 0.25;
-      if (B.crestUp != null) P.crest = lerp(B.crestUp * 0.5, 1, sched.alert);
+      if (B.crestUp != null) P.crest = Math.max(lerp(B.crestUp * 0.5, 1, sched.alert), st.callEnv ? callStyle(sp).crest : 0);
       return P;
     },
   };

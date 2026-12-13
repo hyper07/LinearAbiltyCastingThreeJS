@@ -4,34 +4,53 @@
 // the wing's leading edge, an owl's facial disc, eye rings and the eyes.
 import * as THREE from 'three';
 import { SkinGeo, lin, srgbToLin } from './geo.js';
-import { loftPoint, thetaToPhi, LID_OPEN, EYE_DEPTH, discPoint, discPolar, discDepthAt } from './rig.js';
+import { loftPoint, thetaToPhi, LID_OPEN, EYE_DEPTH, discPoint, discPolar, discDepthAt, tarsusRadius, toeRadius } from './rig.js';
 import { lookAt } from './species.js';
 import { featherSpec, meanColour } from './featherShape.js';
 import { clamp, lerp, smoothstep } from './math.js';
 
 const D = Math.PI / 180;
+/** how far (in joints) the throat's skin binding lags toward the neck (spineSkin) */
+export const THROAT_SKEW = 0.9;
 
-/** Skin weights along the body for a station s (spine bones by station). */
-export function spineSkin(rig, s) {
+/**
+ * Skin weights along the body for a station s: a quadratic B-spline over the spine's joints
+ * (hips, chest, neck1, neck2, head — rig.stations.pivot), so each ring of the skin follows two
+ * or three bones and a bend is spread over the neck instead of creasing at one joint (round 4).
+ * v (−1 the belly line … 1 the back line): the throat follows the neck more than the head, so a
+ * head bent down on an upright body tucks its chin over full throat feathers instead of
+ * folding the throat in (the crease and the ruff of round 3).
+ */
+export function spineSkin(rig, s, v = 0) {
   const st = rig.stations;
+  const pv = st.pivot ?? st;
   const I = rig.index;
-  const stations = [['hips', st.hips], ['chest', st.chest], ['neck1', st.neck1], ['neck2', st.neck2], ['head', st.head]];
-  let skin;
-  if (s <= stations[0][1]) skin = [[I.hips, 1]];
-  else if (s >= stations[4][1]) skin = [[I.head, 1]];
+  const names = ['hips', 'chest', 'neck1', 'neck2', 'head'];
+  const at = names.map((n) => pv[n]);
+  // u: the joint coordinate (0 hips … 4 head), piecewise linear in s; ends held by the end bones
+  let u;
+  if (s <= at[0]) u = (s - at[0]) / (at[1] - at[0]);
+  else if (s >= at[4]) u = 4 + (s - at[4]) / (at[4] - at[3]);
   else {
-    for (let i = 0; i < 4; i++) {
-      const [a, sa] = stations[i], [b, sb] = stations[i + 1];
-      if (s >= sa && s <= sb) {
-        const t = smoothstep(0, 1, (s - sa) / (sb - sa));
-        skin = [[I[a], 1 - t], [I[b], t]];
-        break;
-      }
-    }
+    let i = 0;
+    while (i < 3 && s > at[i + 1]) i++;
+    u = i + (s - at[i]) / (at[i + 1] - at[i]);
   }
+  if (v < 0) u -= THROAT_SKEW * -v * smoothstep(1.6, 2.6, u) * (1 - smoothstep(4.2, 4.9, u));
+  const w = [0, 0, 0, 0, 0];
+  const c = Math.round(u);
+  for (let k = c - 1; k <= c + 1; k++) {
+    const x = Math.abs(u - k);
+    const b = x < 0.5 ? 0.75 - x * x : x < 1.5 ? 0.5 * (1.5 - x) * (1.5 - x) : 0;
+    w[clamp(k, 0, 4)] += b;
+  }
+  let skin = [];
+  let tot = 0;
+  for (let k = 0; k < 5; k++) if (w[k] > 1e-4) tot += w[k];
+  for (let k = 0; k < 5; k++) if (w[k] > 1e-4) skin.push([I[names[k]], w[k] / tot]);
   // the vent and the tail coverts follow the tail a little
   const tw = (1 - smoothstep(0.0, 0.07, s)) * 0.6;
-  if (tw > 0.001) skin = [...skin.map(([b, w]) => [b, w * (1 - tw)]), [I.tail, tw]];
+  if (tw > 0.001) skin = [...skin.map(([b, wt]) => [b, wt * (1 - tw)]), [I.tail, tw]];
   return skin;
 }
 
@@ -117,7 +136,7 @@ function buildBeak(geo, rig, lod) {
       case 'dagger': return [bw * Math.pow(1 - t, 0.95), bd * 0.52 * Math.pow(1 - t, 0.9), bd * 0.48 * Math.pow(1 - t, 0.9)];
       case 'gape': return [bw * Math.pow(1 - t, 1.4), bd * 0.55 * Math.pow(1 - t, 1.1), bd * 0.45 * Math.pow(1 - t, 1.1)];
       // (a raptor's bill stays deep and wide most of its length, then curls into the hook)
-      case 'hook': return [bw * (1 - 0.62 * Math.pow(t, 1.8)), bd * 0.64 * (1 - 0.5 * Math.pow(t, 2.2)), bd * 0.36 * (1 - Math.pow(t, 1.4))];
+      case 'hook': return [bw * (1 - 0.55 * Math.pow(t, 1.6)), bd * 0.64 * (1 - 0.42 * Math.pow(t, 2.6)), bd * 0.36 * (1 - Math.pow(t, 1.4))];
       // (a parrot's upper mandible is a deep, broad-based hook: it narrows late)
       case 'parrot': return [bw * (1 - 0.6 * Math.pow(t, 1.8)), bd * 0.66 * (1 - 0.55 * Math.pow(t, 1.6)), bd * 0.5 * (1 - 0.6 * t)];
       case 'owl': return [bw * (1 - 0.7 * t), bd * 0.6 * (1 - 0.6 * t), bd * 0.4 * (1 - t)];
@@ -182,58 +201,277 @@ function buildBeak(geo, rig, lod) {
       else geo.quad(a, a + 2, a + 1, a + 3);
     }
   }
+  // (an eagle) a slit nostril in the cere, and the gape: a dark line from the corner of the mouth
+  // back along the bare lores to below the eye
+  if (bk.nostril && lod !== 'far') {
+    for (const sd of [1, -1]) {
+      const t = 0.14;
+      const [w, hu] = prof(t);
+      const c = centre(t, true);
+      const a = 0.95;
+      const nrm = new THREE.Vector3(sd * Math.cos(a) / w, Math.sin(a) / hu, 0).normalize();
+      const p0 = new THREE.Vector3(c.x + sd * Math.cos(a) * w, c.y + Math.sin(a) * hu, c.z).addScaledVector(nrm, len * 0.004);
+      const along = new THREE.Vector3(0, -0.18, 1).normalize();
+      const across = new THREE.Vector3().crossVectors(nrm, along).normalize();
+      const dark = lin(0x3a2c10);
+      const ctr = geo.vert(p0, dark, [0.5, 0.5], [[I.head, 1]]);
+      const N = 10, first = geo.count;
+      for (let i = 0; i < N; i++) {
+        const ang = (i / N) * Math.PI * 2;
+        geo.vert(p0.clone().addScaledVector(along, Math.cos(ang) * len * 0.075).addScaledVector(across, Math.sin(ang) * len * 0.016), upperC.map((v, j) => lerp(v, dark[j], 0.5)), [0.5, 0.5], [[I.head, 1]]);
+      }
+      for (let i = 0; i < N; i++) { const a0 = first + i, a1 = first + ((i + 1) % N); if (sd > 0) geo.tri(ctr, a0, a1); else geo.tri(ctr, a1, a0); }
+    }
+  }
+  if (bk.gape && lod !== 'far') {
+    const E = rig.eyes.L;
+    const prof0 = rig.profile;
+    const gapeC = lin(bk.gape);
+    const n = 10;
+    for (const sd of [1, -1]) {
+      const first = geo.count;
+      const P = new THREE.Vector3();
+      for (let i = 0; i <= n; i++) {
+        const u = i / n;
+        const z = lerp(base.z + len * 0.02, E.centre.z + E.radius * 1.7, u);
+        const yT = lerp(base.y, E.centre.y - E.radius * 1.6, u * u);
+        const sS = clamp((z + prof0.zCm) / prof0.L, 0, 1);
+        // the loft point on this side whose height is the gape's
+        let best = null, bd2 = 1e9;
+        for (let th = 0.05; th < Math.PI - 0.05; th += 0.02) {
+          loftPoint(prof0, sS, sd > 0 ? th : 2 * Math.PI - th, P);
+          const d = Math.abs(P.y - yT);
+          if (d < bd2) { bd2 = d; best = P.clone(); }
+        }
+        best.x *= 1.03;
+        best.z = z;
+        const hw = bd * lerp(0.022, 0.008, u);
+        const col = gapeC.map((v) => v * lerp(0.8, 1.2, u));
+        geo.vert(best.clone().setY(best.y + hw), col, [0.5, 0.5], [[I.head, 1]]);
+        geo.vert(best.clone().setY(best.y - hw), col, [0.5, 0.5], [[I.head, 1]]);
+      }
+      for (let i = 0; i < n; i++) { const a = first + i * 2; if (sd > 0) geo.quad(a, a + 2, a + 1, a + 3); else geo.quad(a, a + 1, a + 2, a + 3); }
+    }
+  }
 }
 
+/**
+ * A limb segment: rings along a path (in the bind pose, where every leg part is straight), each
+ * ring an ellipse [half width along ex, half depth along ez] round the path; colourAt(i, j),
+ * skinAt(i), tagAt(i, radial) as tube(). Returns the first vertex index.
+ */
+function limb(geo, path, radii, ex, ez, colourAt, skinAt, sides, tagAt = null, cap = true) {
+  const n = path.length;
+  const base = geo.count;
+  for (let i = 0; i < n; i++) {
+    const [rx, rz] = radii[i];
+    const exi = Array.isArray(ex) ? ex[i] : ex, ezi = Array.isArray(ez) ? ez[i] : ez;
+    for (let j = 0; j <= sides; j++) {
+      const a = (j / sides) * Math.PI * 2;
+      const rad = exi.clone().multiplyScalar(Math.cos(a)).addScaledVector(ezi, Math.sin(a));
+      const p = path[i].clone().addScaledVector(exi, Math.cos(a) * rx).addScaledVector(ezi, Math.sin(a) * rz);
+      geo.vert(p, colourAt(i, j), [0.5, 0.5], skinAt(i), null, null, null, tagAt ? tagAt(i, rad.normalize(), j) : null);
+    }
+  }
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < sides; j++) {
+    const a = base + i * (sides + 1) + j;
+    geo.quad(a, a + sides + 1, a + 1, a + sides + 2);
+  }
+  if (cap) {
+    const c = geo.vert(path[n - 1], colourAt(n - 1, 0), [0.5, 0.5], skinAt(n - 1), null, null, null, tagAt ? tagAt(n - 1, path[n - 1].clone().sub(path[n - 2]).normalize(), 0) : null);
+    for (let j = 0; j < sides; j++) geo.tri(base + (n - 1) * (sides + 1) + j, c, base + (n - 1) * (sides + 1) + j + 1);
+  }
+  return base;
+}
+
+/**
+ * Legs and feet (round 4), built straight down in the bind pose and bent by the rig:
+ * - the drumstick (tibiotarsus) inside the belly feathers, feathered in the belly's colour; on
+ *   bare-legged birds its last stretch is bare skin, so the bent heel (the intertarsal joint)
+ *   reads where the leg leaves the feathers; raptors wear feathered trousers to below the heel
+ *   (an eagle's half over the tarsus, with a hem of hanging feather tips), owls stockings to
+ *   the toes;
+ * - the tarsus (tarsometatarsus) a flattened oval, a knob at the heel, swelling into the foot,
+ *   scutes down the front and little round scales behind;
+ * - a padded sole and four toes of three phalanges each (rig.js toeLayout: anisodactyl,
+ *   zygodactyl, an owl's reversible outer toe, a kingfisher's joined toes), padded underneath,
+ *   scuted on top, each ending in a claw that curves and tapers to a point (raptors: long black
+ *   talons). The rig wraps the toes round the perch.
+ * Returns the feathered vertices' aFeath entries: [index, s, around, weight, rows].
+ */
 function buildLegs(geo, rig, lod) {
   const sp = rig.species;
   const I = rig.index;
+  const far = lod === 'far';
   const legC = lin(sp.legs.colour);
   const featherC = sp.legs.feathered ? lin(sp.legs.feathered) : null;
-  const clawC = lin(sp.legs.feet === 'raptor' ? 0x141210 : 0x2a2420).map((v, i) => (sp.legs.feet === 'raptor' ? v : lerp(v, legC[i], 0.4)));
-  const r = 0.0045 * Math.pow(sp.size.mass, 0.42);
-  const sides = lod === 'far' ? 5 : 8;
+  const raptor = sp.legs.feet === 'raptor';
+  const owl = raptor && (sp.eye.forward ?? 0) > 0.8;
+  const clawC = lin(raptor ? 0x141210 : 0x2a2420).map((v, i) => (raptor ? v : lerp(v, legC[i], 0.35)));
+  const toeC = owl ? legC.map((v) => v * 0.8) : legC;
+  const r = tarsusRadius(sp);
+  const tr = toeRadius(sp);
+  const sides = far ? 5 : 10;
   const bellyC = lookColours(sp)[lookAt(sp, rig.stations.hips, 0.35)]?.colour ?? legC;
+  const EX = new THREE.Vector3(1, 0, 0), EZ = new THREE.Vector3(0, 0, 1), UP = new THREE.Vector3(0, 1, 0);
+  const feath = [];
+  const scaleTag = (rows, face = 1) => (i, rad) => [3, i * rows, rad.z * face, Math.atan2(rad.x, rad.z)];
   for (const S of ['L', 'R']) {
     const L = rig.legs[S];
+    const side = S === 'L' ? 1 : -1;
     const hip = L.leg.userData.bind, ank = L.ankle.userData.bind, foot = L.foot.userData.bind;
-    // tibiotarsus: the feathered "drumstick", mostly inside the body
-    const tib = [hip, hip.clone().lerp(ank, 0.5), ank];
-    // (bare-legged birds: the drumstick's feathers end above the heel, which shows leg-coloured)
-    tube(geo, tib, [r * 3.2, r * 2.6, (featherC ? 2.4 : 1.15) * r], (i) => featherC ?? (i < 2 ? bellyC : legC), (i) => (i < 2 ? [[I[`leg${S}`], 1]] : [[I[`leg${S}`], 0.5], [I[`ankle${S}`], 0.5]]), sides);
-    // tarsometatarsus: scaly; feathered owls and eagles wear "trousers" or stockings
-    const tar = [];
-    const n = 5;
-    for (let i = 0; i <= n; i++) tar.push(ank.clone().lerp(foot, i / n));
-    const feathTo = sp.legs.feathered ? (sp.legs.feet === 'raptor' && sp.eye.forward > 0.8 ? 1 : 0.45) : 0;
-    // (tag: scutes — transverse plates down the front of the tarsus, small round scales behind)
-    const rowsT = ank.distanceTo(foot) / (r * 1.15);
-    tube(geo, tar, tar.map((_, i) => r * (featherC && i / n < feathTo ? 2.2 : 1) * (1 - 0.1 * (i / n))), (i) => (featherC && i / n < feathTo ? featherC : legC), (i) => (i === 0 ? [[I[`ankle${S}`], 1]] : i === n ? [[I[`ankle${S}`], 0.5], [I[`foot${S}`], 0.5]] : [[I[`ankle${S}`], 1]]), lod === 'far' ? sides : 12, (i, rad) => (featherC && i / n < feathTo ? null : [3, (i / n) * rowsT, rad.z, Math.atan2(rad.x, rad.z)]));
-    // toes, each on its own bone, ending in a claw (raptors: long hooked talons)
+    const tib = hip.distanceTo(ank), tar = ank.distanceTo(foot);
+    const leg = I[`leg${S}`], ankle = I[`ankle${S}`], footB = I[`foot${S}`];
+    const atTib = (t) => hip.clone().lerp(ank, t);
+    const atTar = (t) => ank.clone().lerp(foot, t);
+    // --- the drumstick
+    if (featherC) {
+      // trousers / stockings: a full feathered leg from the belly to below the heel, flared a
+      // little at the hem; skinned to the drumstick, then the tarsus past the heel
+      const down = owl ? 0.92 : 0.45; // how far down the tarsus the feathers reach
+      const R0 = r * (owl ? 2.2 : 3.4);
+      const ts = far ? [0, 0.5, 1, 1.15, 1.35] : [0, 0.25, 0.5, 0.72, 0.88, 1, 1.12, 1.25, 1.38];
+      const path = [], radii = [], skins = [], sOf = [];
+      const tarEnd = down * tar;
+      for (const t of ts) {
+        // t ≤ 1 along the drumstick, past 1 down the tarsus (1 + down × tar / tib at the hem)
+        const u = t <= 1 ? t : (t - 1) / (ts[ts.length - 1] - 1);
+        path.push(t <= 1 ? atTib(t) : atTar(u * down));
+        const rr = t <= 1 ? lerp(R0, R0 * (owl ? 0.75 : 0.95), smoothstep(0, 1, t)) : lerp(R0 * (owl ? 0.75 : 0.95), owl ? r * 1.25 : R0 * 0.78, u) * (owl ? 1 : 1 + 0.08 * Math.sin(u * Math.PI));
+        radii.push([rr * 0.92, rr * 1.06]);
+        skins.push(t < 0.85 ? [[leg, 1]] : t <= 1.05 ? [[leg, 0.5], [ankle, 0.5]] : [[ankle, 1]]);
+        sOf.push(1 - (t <= 1 ? t * tib : tib + u * tarEnd) / (tib + tarEnd));
+      }
+      const tone = (i, j) => featherC.map((v) => v * (0.92 + 0.08 * Math.sin(j * 2.3 + i)));
+      const base = limb(geo, path, radii, EX, EZ, tone, (i) => skins[i], sides, null, false);
+      const rows = Math.round((tib + tarEnd) / (r * (owl ? 1.6 : 2.6)));
+      for (let i = 0; i < path.length; i++) for (let j = 0; j <= sides; j++) feath.push([base + i * (sides + 1) + j, sOf[i], j / sides, 1, rows]);
+      // shingles: rows of feather tips lying down the leg over the visible stretch, the last row the
+      // hem (an eagle's trousers end ragged over the tarsus; an owl's stockings are bristly)
+      if (!far) {
+        const pathAt = (x) => {
+          // x 0…1 over the path's rings → point, radius, skin
+          const f = x * (path.length - 1), i = Math.min(path.length - 2, Math.floor(f)), u = f - i;
+          return { p: path[i].clone().lerp(path[i + 1], u), r: lerp(radii[i][0], radii[i + 1][0], u), sk: u < 0.5 ? skins[i] : skins[i + 1] };
+        };
+        const rowsN = owl ? 7 : 5;
+        const from = owl ? 0.45 : 0.5;
+        for (let q = 0; q < rowsN; q++) {
+          const x = lerp(from, 1, q / (rowsN - 1));
+          const { p: c0, r: rr, sk } = pathAt(x);
+          const nT = owl ? 9 : 13;
+          for (let k = 0; k < nT; k++) {
+            const a = ((k + 0.5 * (q % 2)) / nT) * Math.PI * 2;
+            const out = EX.clone().multiplyScalar(Math.cos(a)).addScaledVector(EZ, Math.sin(a));
+            const last = q === rowsN - 1;
+            const len = r * (owl ? 2.3 : last ? 2.6 + 1.2 * ((k * 7) % 5) / 4 : 2.2) * (owl ? 0.8 + 0.4 * (((k + q) * 5) % 3) / 2 : 1);
+            const w = r * (owl ? 0.8 : 1.15);
+            const root = c0.clone().addScaledVector(out, rr * 0.9).addScaledVector(UP, len * 0.45);
+            const tang = new THREE.Vector3().crossVectors(UP, out).normalize();
+            const tip = root.clone().addScaledVector(UP, -len).addScaledVector(out, r * (owl ? 0.25 : 0.4));
+            const c = featherC.map((v) => v * (0.84 + 0.12 * (((k + q) * 3) % 4) / 3));
+            const mid = tip.clone().addScaledVector(UP, len * 0.35).addScaledVector(out, r * 0.1);
+            const a0 = geo.vert(root.clone().addScaledVector(tang, -w), c, [0.5, 0.5], sk);
+            const a1 = geo.vert(root.clone().addScaledVector(tang, w), c, [0.5, 0.5], sk);
+            const a2 = geo.vert(mid.clone().addScaledVector(tang, -w * 0.75), c, [0.5, 0.5], sk);
+            const a3 = geo.vert(mid.clone().addScaledVector(tang, w * 0.75), c, [0.5, 0.5], sk);
+            const a4 = geo.vert(tip, c.map((v) => v * 0.92), [0.5, 0.5], sk);
+            geo.quad(a0, a1, a2, a3);
+            geo.tri(a2, a3, a4);
+          }
+        }
+      }
+    } else {
+      // feathered thigh in the belly's colour, then bare skin over the last stretch to the heel
+      const ts = far ? [0, 0.6, 1] : [0, 0.3, 0.55, 0.74, 0.86, 0.95, 1];
+      const rr = (t) => (t < 0.74 ? lerp(3.1, 2.0, t / 0.74) : t < 0.86 ? lerp(2.0, 1.05, (t - 0.74) / 0.12) : lerp(1.05, 1.32, (t - 0.86) / 0.14)) * r;
+      const bareFrom = 0.8;
+      const base = limb(geo, ts.map(atTib), ts.map((t) => [rr(t) * 0.92, rr(t) * 1.06]), EX, EZ, (i) => (ts[i] < bareFrom ? bellyC : legC), (i) => (ts[i] < 0.85 ? [[leg, 1]] : ts[i] < 0.99 ? [[leg, 0.7], [ankle, 0.3]] : [[leg, 0.5], [ankle, 0.5]]), sides, (i, rad) => (ts[i] < bareFrom ? null : [3, ts[i] * (tib / (r * 1.1)), rad.z, Math.atan2(rad.x, rad.z)]), false);
+      const rows = Math.round(tib / (r * 2.2));
+      ts.forEach((t, i) => { if (t < bareFrom) for (let j = 0; j <= sides; j++) feath.push([base + i * (sides + 1) + j, 1 - t, j / sides, 1, rows]); });
+    }
+    // --- the tarsus: a knob at the heel, a flattened oval shaft, swelling into the foot
+    {
+      const ts = far ? [0, 0.5, 1] : [0, 0.06, 0.16, 0.35, 0.6, 0.82, 0.94, 1];
+      const prof = (t) => (t < 0.16 ? lerp(1.32, 1.0, smoothstep(0, 0.16, t)) : t < 0.82 ? lerp(1.0, 0.9, (t - 0.16) / 0.66) : lerp(0.9, 1.22, smoothstep(0.82, 1, t)));
+      const feathTo = featherC ? (owl ? 1.01 : 0.45) : 0;
+      const rowsT = tar / (r * 1.1);
+      limb(geo, ts.map(atTar), ts.map((t) => [prof(t) * r * 0.86, prof(t) * r * 1.12]), EX, EZ,
+        (i) => (ts[i] < feathTo ? featherC : legC),
+        (i) => (ts[i] < 0.04 ? [[leg, 0.5], [ankle, 0.5]] : ts[i] > 0.96 ? [[ankle, 0.5], [footB, 0.5]] : [[ankle, 1]]),
+        far ? sides : 12, (i, rad) => (ts[i] < feathTo ? null : [3, ts[i] * rowsT, rad.z, Math.atan2(rad.x, rad.z)]), false);
+    }
+    // --- the sole: a padded ball under the foot where the toes meet
+    {
+      const n = far ? 4 : 8;
+      const pts = [], radii = [];
+      for (let i = 0; i <= n; i++) {
+        const a = (i / n) * Math.PI;
+        pts.push(foot.clone().add(new THREE.Vector3(0, Math.cos(a) * tr * 1.15, 0)));
+        const k = Math.max(0.05, Math.sin(a));
+        radii.push([k * tr * 1.55, k * tr * 1.7]);
+      }
+      limb(geo, pts, radii, EX, EZ, (i) => toeC.map((v) => v * (i > n / 2 ? 0.8 : 1)), () => [[footB, 1]], far ? 5 : 10, (i, rad) => [4, i * 0.5, -rad.y, Math.atan2(rad.x, rad.z)], false);
+    }
+    // --- toes: three phalanges each, padded, scuted, ending in a claw
     for (let k = 0; k < 4; k++) {
       const toe = L.toes[k];
       const T = toe.userData.toe;
-      const dir = new THREE.Vector3(Math.sin(T.yaw), 0, Math.cos(T.yaw));
-      T.dir = dir;
-      T.axis = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize();
-      const pts = [];
-      const m = lod === 'far' ? 3 : 6;
-      const talon = sp.legs.feet === 'raptor' ? 0.42 : 0.25;
+      const dir = T.dir;
+      const ax = new THREE.Vector3().crossVectors(UP, dir).normalize(); // the toe's side (its bend axis)
+      const bones = T.bones.map((b) => I[b.name]);
+      const joints = [0, T.seg[0], T.seg[0] + T.seg[1], T.length];
+      const skinAtD = (d) => {
+        // by phalanx, blended a toe-radius either side of each joint
+        for (let j = 1; j < 3; j++) {
+          const dj = joints[j];
+          if (Math.abs(d - dj) < tr * 0.8) { const w = smoothstep(-tr * 0.8, tr * 0.8, d - dj); return [[bones[j - 1], 1 - w], [bones[j], w]]; }
+        }
+        const j = d < joints[1] ? 0 : d < joints[2] ? 1 : 2;
+        return [[bones[j], 1]];
+      };
+      const m = far ? 3 : 12;
+      const pts = [], radii = [], skins = [], tags = [];
+      const rowsToe = T.length / (tr * 1.1);
+      const pad = (d) => {
+        // a pad under the middle of each phalanx
+        let b = 0;
+        for (let j = 0; j < 3; j++) { const mid = (joints[j] + joints[j + 1]) / 2, half = (joints[j + 1] - joints[j]) / 2; b = Math.max(b, 1 - Math.min(1, Math.abs(d - mid) / Math.max(half, 1e-6)) ** 2); }
+        return b;
+      };
       for (let i = 0; i <= m; i++) {
-        const t = i / m;
-        const p = foot.clone().addScaledVector(dir, T.length * t);
-        // the claw curves down
-        p.y -= T.length * talon * smoothstep(0.7, 1, t) * smoothstep(0.7, 1, t) * 0.9;
-        pts.push(p);
+        const d = (i / m) * T.length;
+        pts.push(foot.clone().addScaledVector(dir, d));
+        const taper = lerp(1, 0.72, d / T.length);
+        radii.push([tr * taper, tr * taper * (1 + 0.14 * pad(d))]);
+        skins.push(skinAtD(d));
+        tags.push(d / T.length);
       }
-      const rad = pts.map((_, i) => {
-        const t = i / m;
-        return r * 0.75 * (t < 0.72 ? 1 - 0.2 * t : lerp(0.8, 0.12, (t - 0.72) / 0.28));
-      });
-      // (tag: scutes across the top of each toe, a glossy claw)
-      const rowsToe = T.length / (r * 0.9);
-      tube(geo, pts, rad, (i) => (i / m > 0.72 ? clawC : legC), () => [[I[`toe${S}${k}`], 1]], lod === 'far' ? 4 : 8, (i, rd) => (i / m > 0.72 ? [5, i / m, 0, 0] : [4, (i / m) * rowsToe, rd.y, Math.atan2(rd.x, rd.y)]));
+      // the ellipse's "depth" axis is up/down: scutes on top, the pad's bulge underneath
+      const base = limb(geo, pts, radii, ax, UP, () => toeC, (i) => skins[i], far ? 4 : 8, (i, rad) => [4, tags[i] * rowsToe, rad.y, Math.atan2(rad.dot(ax), rad.y)], false);
+      void base;
+      // claw: from the toe tip, curving down round its own arc and tapering to a point, flattened
+      // side to side (raptors' long and strongly curved, a hallux's the longest)
+      const C = T.length * T.claw * (far ? 0.8 : 1);
+      const bend = (raptor ? 105 : owl ? 100 : 70) * D;
+      const n = far ? 3 : 8;
+      const cpts = [], crad = [], cdirs = [];
+      let p = pts[pts.length - 1].clone();
+      const r0 = tr * 0.72 * 0.95;
+      for (let i = 0; i <= n; i++) {
+        const u = i / n;
+        const ph = u * bend;
+        const t = dir.clone().multiplyScalar(Math.cos(ph)).addScaledVector(UP, -Math.sin(ph));
+        if (i > 0) p = p.clone().addScaledVector(t, C / n);
+        cpts.push(p);
+        cdirs.push(new THREE.Vector3().crossVectors(t, ax).normalize()); // the claw's "up" across it
+        const w = r0 * Math.pow(1 - u, 0.9) + tr * 0.03;
+        crad.push([w * 0.62, w]);
+      }
+      limb(geo, cpts, crad, ax, cdirs, () => clawC, () => [[bones[2], 1]], far ? 4 : 6, (i) => [5, i / n, 0, 0], true);
     }
   }
+  return feath;
 }
 
 function buildArmTubes(geo, rig, lod) {
@@ -415,9 +653,9 @@ export function buildBodyGeometry(rig, { lod = 'hero', armTubes = true, throatHo
     const s = t < 0.5 ? t * 1.3 * 0.5 / 0.65 : 0.5 + (t - 0.5) * 0.7 / 0.5 * (0.5 / 0.7);
     const ss = Math.min(1, t < 0.62 ? t * (rig.profile.headStart / 0.62) : rig.profile.headStart + (t - 0.62) / 0.38 * (1 - rig.profile.headStart));
     void s;
-    const skin = spineSkin(rig, ss);
     for (let j = 0; j <= nT; j++) {
       const th = (j / nT) * Math.PI * 2;
+      const skin = spineSkin(rig, ss, -Math.cos(th));
       loftPoint(rig.profile, ss, th, p);
       const { phi } = thetaToPhi(th);
       // (the skin shows where the feathers part, and what lies over it there are the tips of the
@@ -496,7 +734,7 @@ export function buildBodyGeometry(rig, { lod = 'hero', armTubes = true, throatHo
     }
   }
   buildBeak(geo, rig, lod);
-  buildLegs(geo, rig, lod);
+  const legFeath = buildLegs(geo, rig, lod);
   // (the hero coat carries the arm's leading edge itself, folded away with the real wing)
   if (armTubes) buildArmTubes(geo, rig, lod);
   buildEyeSurround(geo, rig, lod);
@@ -532,6 +770,8 @@ export function buildBodyGeometry(rig, { lod = 'hero', armTubes = true, throatHo
       fe.set([1 - i / nr, j / na, smoothstep(0.05, 0.25, i / nr), 12], v * 4);
     }
   }
+  // the feathered legs (drumsticks, trousers, stockings): rows of tips pointing down the leg
+  for (const [v, ss, around, w, rws] of legFeath) fe.set([ss, around, w, rws], v * 4);
   g.setAttribute('aFeath', new THREE.BufferAttribute(fe, 4));
   return g;
 }

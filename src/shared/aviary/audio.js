@@ -1,12 +1,14 @@
 // The aviary's sound: a soft meadow ambience (breeze through leaves, water
 // lapping by the lake, far-off birds of the other species now and then) and
-// the hero bird's own song. All synthesised (WebAudio), started on the first
-// click or key.
+// the hero bird's own song. The ambience is synthesised (WebAudio); the mating calls are real
+// recordings (public/assets/birds/calls/, credited in the page), with the synthesised song as the
+// fallback when a file can't be loaded. Started on the first click or key.
 import { createBirdSong } from '../birds/song.js';
+import { createBirdCalls } from '../birds/calls.js';
 import { SPECIES } from '../birds/species.js';
 
 export function createAviaryAudio() {
-  let ctx = null, master = null, song = null, wind = null, water = null, windGain = null, waterGain = null;
+  let ctx = null, master = null, song = null, calls = null, wind = null, water = null, windGain = null, waterGain = null;
   let muted = localStorage.getItem('aviary.muted') === '1';
   let nextFar = 2;
   let lakeAmount = 0;
@@ -29,6 +31,7 @@ export function createAviaryAudio() {
     master.connect(ctx.destination);
     master.connect(delay);
     song = createBirdSong(ctx, master);
+    calls = createBirdCalls(ctx);
     // breeze: pink-ish noise through a slow-swept band-pass
     const buf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
     const d = buf.getChannelData(0);
@@ -77,6 +80,23 @@ export function createAviaryAudio() {
       if (!ctx || muted) return 1.2;
       return song.sing(species.song?.kind ?? 'warble', { pitch: species.song?.pitch ?? 4000, gain, pan });
     },
+    /** The real recordings (null until start()). */
+    get calls() {
+      return calls;
+    },
+    /**
+     * The species' real mating / advertising call: resolves to { duration, env, rate, meta } once
+     * it plays (the envelope drives the calling pose), or null when there is no recording or it
+     * failed — then the caller falls back to sing(). Muted, the call is still returned (the bird
+     * still calls) but nothing sounds.
+     */
+    async call(species, { gain = 0.85, pan = 0 } = {}) {
+      if (!ctx || !calls) return null;
+      const c = await calls.get(species.id);
+      if (!c) return null;
+      if (!muted) calls.play(c, master, { gain, pan });
+      return c;
+    },
     /** A wing whirr for a take-off (louder and lower for big birds). */
     whirr(species) {
       if (!ctx || muted) return;
@@ -97,8 +117,14 @@ export function createAviaryAudio() {
       if (nextFar <= 0) {
         const ids = ['robin', 'sparrow', 'swallow', 'bluejay', 'kingfisher'];
         const sp = SPECIES[ids[Math.floor(Math.random() * ids.length)]];
-        song.sing(sp.song.kind, { pitch: sp.song.pitch * (0.95 + Math.random() * 0.1), gain: 0.025 + Math.random() * 0.02, pan: Math.random() * 1.6 - 0.8 });
-        nextFar = 3 + Math.random() * 7;
+        const pan = Math.random() * 1.6 - 0.8;
+        // the real recording, quiet and dulled by distance; the synthesised phrase if it isn't there
+        calls.get(sp.id).then((c) => {
+          if (muted) return;
+          if (c) calls.play(c, master, { gain: 0.06 + Math.random() * 0.05, pan, lowpass: 2600 + Math.random() * 2500 });
+          else song.sing(sp.song.kind, { pitch: sp.song.pitch * (0.95 + Math.random() * 0.1), gain: 0.025 + Math.random() * 0.02, pan });
+        });
+        nextFar = 6 + Math.random() * 10;
       }
     },
   };

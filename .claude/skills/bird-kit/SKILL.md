@@ -69,6 +69,8 @@ type: HalfFloatType, samples: 4 })` under an EffectComposer, or an antialiased c
 multisampling pass `coverage: false` (alpha-tested outlines). `mid`/`far` and the GLB bake use
 the cheaper atlas cards (`plumage: 'atlas'` forces them). Tune a tract with `look.lab` (§12).
 
+Mating calls: `public/assets/birds/calls/<id>.m4a` + `calls.json` (recordist, source, licence, what the call is); `createBirdCalls(ctx).get(id)` → `{ buffer, env, rate, duration }`, `fly.perchLayer.call(env, { rate, duration })` (head up, bill with the sound, throat puffing).
+
 Pieces: `buildCoat(rig, { atlas })`, `createCoatMaterial`, `Loft` (the coat), `createFeather(spec)` (one feather mesh), `createFeatherAtlas`, `createPlumage(rig)`,
 `applyPlumage(material)` (structural colour + ruffle + downy rim for any MeshStandardMaterial),
 `createRig` / `applyPose` / `headAngles`, `createPerchBehaviour`, `createBirdSong(ctx)`,
@@ -104,6 +106,10 @@ coat look plastic.
   × tail), `tail.perch`, `tail.closedFan`. Judge it by silhouette: render the bird flat black side
   and front in its perched pose and compare with a photo before looking at the feathers (§19 item 8).
 
+- **Necks are hidden S-curves, not hinges** (round 4): a head turn or a held-level head is spread over neck1/neck2/head (`NECK_SHARE`), the head pivots on the atlas at the back of the skull, and the skin binds two or three spine bones with the throat lagging toward the neck (`spineSkin(rig, s, v)`). Don't move the bend back onto one joint, and keep yaw inside the species' range (`headYawLimit`: songbirds 120°, parrots 130°, owls 135°, raptors 150° only in a deliberate look).
+- **Feet sit on the perch, toes wrap it**: give the perch frame a true `radius`; the controller seats the sole on top and `pose.legs.radius` curls the three phalanges of each toe round it (`toeLayout` per foot type). Check a feet close-up from the front, the side and below: count the toes and see the claws.
+- **Calls are real recordings**: `createBirdCalls(ctx)` + `perchLayer.call(env, …)`; free licences only (no NC), credited (recordist, source, licence) wherever they play; `song.js` is the fallback.
+- **Judge the silhouette against photos by numbers** (round 4): side-profile Commons photos cut out as masks, our perched silhouette at the same scale (bill-to-tail), IoU and a contour error per region (head, nape, back, wings, breast, tail, legs, % of length) — the scratchpad tools are described in `knowledge/bird-kit.md` §19.
 - **A new species starts sleek**: give `plumage.tousle` only where it is ruffled (a robin's breast, an owl's belly); the lab's numbers (all 1) are for its hummingbird's ragged crown.
 - **Eyes sit deep** (`EYE_DEPTH` radii under the skin): change the look with `eye.opening`, `eye.pupil`, `eye.ring` / `ringWidth`, `eye.lid`, `eye.brow` — never by pushing the eyeball out.
 - **Feather Lab must keep looking and behaving as it does.** Don't edit `src/shared/feather/` to change the kit; `bird/util.ts` only re-exports `birds/math.js` (one source). Before/after shots: `/feather-lab.html?still`.
@@ -122,4 +128,5 @@ coat look plastic.
    a traced reference photo — the shape must read as the species before the feathers do.
 2. Coverage (§19 rule 5): every species from the front, side, back, above and below, with `feathers` / `fuzz` / `body` hidden in turn; markings clean; compare with `/feather-lab.html?still` in the lab's framing (front, profile, back, three-quarter, fov 30) under the Lab look (`/aviary.html?look=lab`); a head zoom per species (the eye a dark bead in the feathers, no smooth ring); a back view at 3–10 body lengths for coverage crawl.
 3. Look at frames (Playwright, `--use-angle=metal`): `tools/bird-export/demo.html?species=…&pose=live|fly|spread`, `/aviary.html?nohelp&clean&species=…` with `aviary.flush()`, `aviary.hover()`, `aviary.setScene('flock')`. Watch several frames of a flight, not one; check landings land on the branch and no NaN black squares.
-4. `npm run build`.
+4. Feet on the branch (front, side, below) and a calling pose (`aviary.matingCall()`, key 0) per species.
+5. `npm run build`.

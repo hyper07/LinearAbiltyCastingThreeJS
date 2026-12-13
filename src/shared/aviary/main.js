@@ -11,6 +11,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { HelpPanel } from '../helpPanel.js';
+import * as birdKit from '../birds/index.js';
 import { createBird, createFlightController, createFlock, createFlockSim, resolveSpecies, SPECIES, SPECIES_IDS, plumageTiles, resolveBirdQuality, detectGpu, FLIGHT_STYLES } from '../birds/index.js';
 import { createSky, createGround, createBranch, heightAt, LAKE } from './world.js';
 import { createAviaryAudio } from './audio.js';
@@ -337,6 +338,23 @@ function sing() {
   const len = audio.sing(bird.species);
   fc.perchLayer.sing(len + 0.1);
 }
+// the real mating / advertising call (a recording, credited in the corner): the bird takes its
+// calling pose and opens its bill with the sound; with no recording, the synthesised song
+let callBusy = 0;
+function matingCall({ gain = 0.85 } = {}) {
+  if (!fc || fc.state !== 'perched' || performance.now() < callBusy) return;
+  audio.start();
+  const id = bird.species.id;
+  callBusy = performance.now() + 600;
+  audio.call(bird.species, { gain }).then((c) => {
+    if (!bird || bird.species.id !== id || fc.state !== 'perched') return;
+    if (!c) { sing(); return; }
+    fc.perchLayer.call(c.env, { rate: c.rate, duration: c.duration });
+    callBusy = performance.now() + c.duration * 1000 + 300;
+    toast(`${bird.species.name}: ${c.meta.call}${c.meta.note?.startsWith('Stand-in') ? ` (a stand-in: ${c.meta.recorded})` : ''}${audio.muted ? ' (sound off)' : ''}`);
+    renderCredit();
+  });
+}
 function ruffle() {
   if (fc?.state === 'perched') fc.perchLayer.ruffle();
 }
@@ -364,6 +382,7 @@ function setSpecies(id) {
   localStorage.setItem('aviary.species', id);
   buildPerch(id);
   renderSpecies();
+  renderCredit();
 }
 function setScene(name) {
   sceneName = name;
@@ -400,6 +419,17 @@ function renderSpecies() {
   $('#species').innerHTML = SPECIES_IDS.map((id, i) => `<button data-sp="${id}" aria-pressed="${id === speciesId}"><kbd>${i + 1}</kbd><span>${SPECIES[id].name}<i>${SPECIES[id].latin}</i></span></button>`).join('');
 }
 $('#species').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { setSpecies(b.dataset.sp); if (sceneName === 'flock') setScene('perch'); } });
+// credits for the recordings: the hero's call in the corner, every recording in the list under it
+let callCredits = [];
+fetch('/assets/birds/calls/calls.json').then((r) => r.json()).then((j) => { callCredits = j.calls ?? []; renderCredit(); }).catch(() => {});
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const creditLine = (c) => `${esc(SPECIES[c.species]?.name ?? c.species)} — ${esc(c.call)}${c.species === 'hummingbird' ? ' (Anna’s hummingbird stands in)' : ''}: ${esc(c.recordist)}, <a href="${esc(c.source)}" target="_blank" rel="noopener">Wikimedia Commons</a>, ${c.licenceUrl ? `<a href="${esc(c.licenceUrl)}" target="_blank" rel="noopener">${esc(c.licence)}</a>` : esc(c.licence)} (trimmed)`;
+function renderCredit() {
+  const el = $('#callCredit');
+  if (!el || !callCredits.length) return;
+  const mine = callCredits.find((c) => c.species === speciesId);
+  el.innerHTML = `${mine ? `Call: ${creditLine(mine)}. ` : ''}<details><summary>All bird-call recordings</summary><ul>${callCredits.map((c) => `<li>${creditLine(c)}</li>`).join('')}</ul></details>`;
+}
 function renderInfo() {
   const sp = bird.species;
   const F = sp.flight;
@@ -417,6 +447,7 @@ const BTN = [
   ['flush', 'Flush', 'F', flush],
   ['hover', 'Hover', 'V', hover],
   ['land', 'Land', 'N', land],
+  ['call', 'Mating call', '0', () => matingCall()],
   ['sing', 'Sing', 'S', sing],
   ['ruffle', 'Ruffle', 'R', ruffle],
   ['preen', 'Preen', 'G', preen],
@@ -435,7 +466,7 @@ function renderBar() {
   }
   $('#bar').style.display = show ? '' : 'none';
   $('#bar').innerHTML = BTN.map(([id, label, k]) => {
-    const off = (id === 'hover' && (!bird?.species.flight.hover || !perched)) || (['flush', 'sing', 'ruffle', 'preen', 'hopL', 'hopR'].includes(id) && !perched) || (id === 'land' && perched);
+    const off = (id === 'hover' && (!bird?.species.flight.hover || !perched)) || (['flush', 'call', 'sing', 'ruffle', 'preen', 'hopL', 'hopR'].includes(id) && !perched) || (id === 'land' && perched);
     const text = id === 'slow' && timeScale < 1 ? 'Real time' : id === 'look' ? (look === 'lab' ? 'Meadow light' : 'Lab light') : label;
     return `<button data-act="${id}" ${off ? 'disabled' : ''} aria-pressed="${id === 'slow' && timeScale < 1}">${text}<kbd>${k}</kbd></button>`;
   }).join('');
@@ -462,7 +493,8 @@ const CONTROLS = {
       { id: 'flush', keys: ['F'], codes: ['KeyF'], does: 'Flush: take off, fly a lap, land back', touch: 'Flush button' },
       { id: 'hover', keys: ['V'], codes: ['KeyV'], does: 'Hover in front of you (hummingbird, kingfisher)', touch: 'Hover button' },
       { id: 'land', keys: ['N'], codes: ['KeyN'], does: 'Land now', touch: 'Land button' },
-      { id: 'sing', keys: ['S'], codes: ['KeyS'], does: 'Sing', touch: 'Sing button' },
+      { id: 'call', keys: ['0'], codes: ['Digit0'], does: 'Mating call: a real recording of its call (credited in the corner); it calls with it, bill and throat in time with the sound. Clicking the bird does it too', touch: 'Mating call button, or tap the bird' },
+      { id: 'sing', keys: ['S'], codes: ['KeyS'], does: 'Sing a short synthesised phrase', touch: 'Sing button' },
       { id: 'ruffle', keys: ['R'], codes: ['KeyR'], does: 'Ruffle and shake', touch: 'Ruffle button' },
       { id: 'preen', keys: ['G'], codes: ['KeyG'], does: 'Preen', touch: 'Preen button' },
       { id: 'hop', keys: ['A', 'D'], codes: ['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'], does: 'Hop along the branch (or ← →)', touch: 'Hop buttons' },
@@ -490,7 +522,7 @@ const help = new HelpPanel({ host: document.body, id: 'aviary', table: CONTROLS,
 $('#btnHelp').addEventListener('click', () => help.toggle());
 
 const KEYS = {
-  KeyF: flush, KeyV: hover, KeyN: land, KeyS: sing, KeyR: ruffle, KeyG: preen,
+  KeyF: flush, KeyV: hover, KeyN: land, KeyS: sing, KeyR: ruffle, KeyG: preen, Digit0: () => matingCall(), Numpad0: () => matingCall(),
   KeyA: () => hop(-1), ArrowLeft: () => hop(-1), KeyD: () => hop(1), ArrowRight: () => hop(1),
   KeyT: () => setSlow(timeScale === 1),
   KeyK: () => sceneName === 'perch' && setLook(look === 'lab' ? 'meadow' : 'lab'),
@@ -508,6 +540,25 @@ window.addEventListener('keydown', (e) => {
   if (KEYS[e.code]) { e.preventDefault(); KEYS[e.code](); }
 });
 canvas.addEventListener('pointerdown', () => audio.start());
+// a click on the bird (not a drag: left-drag orbits) makes it call
+{
+  let down = null;
+  canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!down || sceneName !== 'perch' || !bird) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+    const quick = performance.now() - down.t < 500;
+    down = null;
+    if (moved > 6 || !quick) return;
+    // the bird's middle and its size on screen
+    const c = bird.root.position.clone().lerp(bird.headPosition(new THREE.Vector3()), 0.45);
+    const edge = c.clone().addScaledVector(camera.up, bird.species.size.length * 0.42);
+    const r = canvas.getBoundingClientRect();
+    const toPx = (v) => { v.project(camera); return [(v.x * 0.5 + 0.5) * r.width + r.left, (-v.y * 0.5 + 0.5) * r.height + r.top]; };
+    const [cx, cy] = toPx(c), [ex, ey] = toPx(edge);
+    if (Math.hypot(e.clientX - cx, e.clientY - cy) < Math.max(24, Math.hypot(ex - cx, ey - cy))) matingCall();
+  });
+}
 
 // ------------------------------------------------------------------ loop
 function resize() {
@@ -633,10 +684,10 @@ renderer.setAnimationLoop((now) => {
       fc.update(dt);
       if (lapTimer > 0 && (lapTimer -= dt * timeScale) <= 0) land();
       if (hoverTimer > 0 && (hoverTimer -= dt * timeScale) <= 0) land();
-      // it sings on its own now and then
+      // it calls on its own now and then (the recording, softer; the synthesised song if none)
       if (fc.state === 'perched' && audio.ctx && !audio.muted && (songTimer -= dt) <= 0) {
-        sing();
-        songTimer = 9 + Math.random() * 12;
+        matingCall({ gain: 0.45 });
+        songTimer = 14 + Math.random() * 16;
       }
       const st = fc.state;
       if (st !== lastState) { lastState = st; renderInfo(); renderBar(); }
@@ -695,6 +746,8 @@ window.aviary = {
   fps,
   get look() { return look; },
   lab,
-  setSpecies, setScene, flush, hover, land, sing, ruffle, preen, hop, setSlow, cycleFlockCam, setLook,
+  // (the kit itself, for tools and tests poking at species and rig constants)
+  kit: birdKit,
+  setSpecies, setScene, flush, hover, land, sing, matingCall, ruffle, preen, hop, setSlow, cycleFlockCam, setLook, audio,
   ready: true,
 };

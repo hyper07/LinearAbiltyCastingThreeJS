@@ -36,6 +36,10 @@ fly.perchAt(perch, { facing: -1 });
 // each frame: fly.update(dt)          — writes bird.pose and applies it
 fly.takeOff({ toward }); fly.wander({ centre, radius, height }); fly.land(perch); fly.hover(point, faceTo);
 fly.perchLayer.sing(1.5); fly.perchLayer.ruffle(); fly.perchLayer.preen(1); fly.hopBy(0.05);
+// a real mating call (recording + calling pose in time with it; null → fall back to song.js)
+const calls = createBirdCalls(audioCtx);
+const c = await calls.get('robin');
+if (c) { calls.play(c, audioCtx.destination); fly.perchLayer.call(c.env, { rate: c.rate, duration: c.duration }); }
 ```
 
 | file | what | status |
@@ -51,12 +55,13 @@ fly.perchLayer.sing(1.5); fly.perchLayer.ruffle(); fly.perchLayer.preen(1); fly.
 | `loft.js` | `Loft(rig)`: Feather Lab's `loft.ts` over the kit's body profile — lab s ↔ kit s by landmarks, lab units (torso normalised), wing strip (`wingUV`, `wingAt`, bulge), `frontLength`, the kit's spine binding; `restWingDef` | three, bound to the rig |
 | `coat.js` | `buildCoat(rig, { atlas, density, fuzz })`: Feather Lab's `plumageGeometry.ts` for every species — odometer contour rows, gorget arcs, resting wing on the body strip, real wing and tail from the atlas, fuzz shells, an owl's disc as feathers; `coatLooks`, `foldedWingTip` | three, bound to the rig (node-testable with an unpainted atlas) |
 | `plumageMaterial.js` | `createCoatMaterial({ atlas, coverage, unit })`, `createCoatDepthMaterial`: Feather Lab's `plumageMaterial.ts` verbatim + an atlas (`aTuv`) and a unit scale | GLSL, the coat's attribute contract |
-| `rig.js` | `createRig`, `createPose`, `applyPose`, `headAngles`, `bodyProfile`, `loftPoint` | three |
+| `rig.js` | `createRig`, `createPose`, `applyPose`, `headAngles`, `bodyProfile`, `loftPoint`, `spineStations` (landmarks + joint `pivot`s), `NECK_SHARE`, `CARRIAGE`, `toeLayout`, `tarsusRadius`, `toeRadius` | three |
 | `body.js`, `plumage.js` | skin loft, bill, eyes, lids, legs, wing leading edge, owl disc; every feather as one skinned geometry | three, bound to the rig |
 | `bird.js` | `createBird(species, { lod, lods, quality, atlas, shadows, flash })` | three |
-| `perch.js` | `createPerchBehaviour(bird)` | three, bound to bird.pose |
+| `perch.js` | `createPerchBehaviour(bird)` (`.call(env, …)` the calling pose), `headYawLimit(species)`, `callStyle(species)` | three, bound to bird.pose |
 | `flight.js` | `createFlightController(bird)`, `createFlock(makeBird, sim)`, `perchedOffset`, `perchFrame` | three |
-| `song.js` | `createBirdSong(audioCtx)`: nine synthesised call types | WebAudio |
+| `song.js` | `createBirdSong(audioCtx)`: nine synthesised call types (the fallback) | WebAudio |
+| `calls.js` | `createBirdCalls(audioCtx)` — each species' real recorded mating / advertising call (`public/assets/birds/calls/`, `calls.json`), `.get(id)`, `.play(call, dest)`; `callEnvelope(samples, sampleRate)` (pure), `envelopeAt` | WebAudio + fetch; envelope pure |
 | `lab.js` | re-exports Feather Lab's own hero hummingbird (`createLabBird`, its plumage material and palettes) | Vite only (TypeScript) |
 
 The Feather Lab hero bird is **bound** to its own species table, loft and pose solver
@@ -963,10 +968,20 @@ for the outer two pairs. **Crest**: `crest.count` cards on the crest bone, fanne
 lower on the jaw; shapes `needle`, `thin`, `cone`, `dagger`, `gape`, `hook` (eagle: upper tip
 curls `hook·depth·.75` below, lower 74 % long, cere colour on the base 22 %), `parrot` (lower 62 %
 long, black edges), `owl`; horn paler toward the tip ×0.85→1.12; a dark tomium strip closes each
-mandible); the eye surround and upper lid (below); legs (tibiotarsus feathered or belly-coloured, tarsus `r =
-0.0045·mass^0.42` — robin 0.8 mm, eagle 8.5 mm — owls' feathered stockings, eagles' trousers to
-45 %), toes on their own bones (anisodactyl −24/0/24/180°, zygodactyl ±18/±160°, owl
-−12/22/180/−80°), claws (raptors: long, curled, black); the wing's leading edge (a tapered tube on
+mandible); the eye surround and upper lid (below); legs and feet (round 4, `buildLegs`): built straight in the bind pose and bent by the rig —
+the **drumstick** (tibiotarsus) hidden in the belly feathers, feathered in the belly's colour (aFeath
+rows) and, on bare-legged birds, bare over its last stretch so the bent **heel** (intertarsal joint)
+reads where the leg leaves the feathers; raptors wear **feathered trousers** to below the heel (an
+eagle's down half the tarsus, r × 3.4, with rows of hanging feather tips and a ragged hem; an owl's
+bristly white stockings to the toes); the **tarsus** a flattened oval (`r = 0.0045·mass^0.42`: robin
+0.8 mm, eagle 8.5 mm; 0.86 r wide × 1.12 r deep) with a knob at the heel, swelling into the foot,
+scutes down the front and little round scales behind; a **padded sole**; four **toes** of three
+phalanges each (bones `toe{S}{k}`, `toe{S}{k}_1`, `_2`; `TOE_SEGMENTS` .42/.33/.25), `toeRadius` (0.7 r,
+raptors 0.85 r), a pad under each phalanx, scutes on top, each ending in a **claw** that curves
+70° (raptors 105°) and tapers to a point, flattened side to side (`toeLayout`: anisodactyl
+−24/0/24/180° with a long hind claw; zygodactyl −14/12/158/−162°; owl −22/0/118/180°, the outer toe
+reversed; kingfisher (syndactyl) −30/4/14/180°, the middle and outer toes together; raptors' toes
+thick with long black talons, the hallux's the longest); the wing's leading edge (a tapered tube on
 humerus/ulna/manus); the barn owl's facial disc (a heart-shaped dish: notch over the bill, point at
 the chin, a dish round each eye, a ridge down the middle, a raised buff ruff at the rim, wrapping
 round the head's sides; drawn in shadow under its feathers). Eyes: below.
@@ -1015,13 +1030,14 @@ crest, lidL/R`; `hips – tail – rect{L,R}0…n`; `hips – leg – ankle – 
 `chest – humerus – ulna – manus – primary0…9 (+ alula)`, `ulna – secondary0…n, tertial0…k`,
 `humerus – humeral0…2`. 80–100 bones per bird (the robin 95).
 
-- Spine stations (s): tail .03, hips .3·bodyEnd, chest .78·bodyEnd, neck1 .98·bodyEnd, neck2 between neck and head, head 62 % into the head. Skin weights smoothstep between neighbours; the vent follows the tail up to 60 %.
+- Spine stations (s): tail .03, hips .3·bodyEnd, chest .78·bodyEnd, neck1 .98·bodyEnd, neck2 between neck and head, head 62 % into the head — the **coat's landmarks** (loft.js maps the lab's s onto them). The **joints** sit elsewhere (round 4, `stations.pivot`): neck1 at .93·bodyEnd low in the shoulders, the head on the atlas at the back of the skull (`headStart + .3 × (eye − headStart)`, `HEAD_PIVOT_LOW` .35 throat radii below the axis), neck2 midway. Skin weights are a quadratic B-spline over hips–chest–neck1–neck2–head (each ring follows two or three bones), with the throat's binding lagging toward the neck (`spineSkin(rig, s, v)`, v −1 belly … 1 back, `THROAT_SKEW` .9 joints between neck1 and just past the atlas): a head bent down on an upright body tucks its chin over full throat feathers instead of folding the throat in. The face in front of the atlas is rigid with the head. The vent follows the tail up to 60 %.
+- **Why (round 4)**: the head bone pivoted mid-skull and took ~48 % of every turn; holding the head level on a body pitched 38–72° bent the skull itself ~40° at one joint, which creased the throat, pinched the nape into a stalk under an eagle's hood and stood the coat's feathers up there in a ruff (a robin's grey border), and a big yaw twisted the head off the neck like a knob.
 - Wing lengths: half span past the shoulder (`span/2 − .78 × chest width`) × the planform's arm fractions (§14); primaries P1 at the wrist … Pn at the tip, spread angles from `fan[0]` (P1, toward the trailing edge) to `fan[1]` (Pn, nearly along the span).
 - **Folding** (`applyPose`, per wing, fold f 0…1): the shoulder rolls the wing down against the flank by `foldRoll = 90° − atan((W − shoulderX) / .8 secondary) − 2°` (≈ 76–84°: it leans out with the body), then the arm folds in its own plane — humerus 12° → 78°, elbow −26° → −156°, wrist 12° → 166° (the hand lags: smoothstep .15–1) — a Z: humerus back, forearm forward to the wrist at the breast, hand back. Each flight feather turns about its root from its spread angle to its fold angle (secondaries 160–168° to the forearm, tertials 170°+, humerals 8–18°, primaries 3–11° to the hand) — what the follicle ligaments do in a real wing. `fan` 0…1 closes/opens the primaries (closed = 72 % of the spread), > 1 spreads the fingers further (soaring).
 - **The folded wing you see (hero coat)** is not this bone wing: as in Feather Lab (§10 note 8) it is feathers on a strip of the body loft (coat.js `addRestWing`), skinned to the spine, so a perched bird's wing lies flush in its coat from every side. The bone wing (its feathers, coverts and the arm's leading edge, aData ids 4/5) is collapsed onto its bones' roots while folded; `coatPose` sets `uWingSpread` from `fold` (0 at fold ≥ .98, 1 by fold .78), the shader sinks the resting wing into the body and grows the real one out as the wing opens — take-off, flapping, landing and the bounding glide (fold .97: shut, the resting wing) need nothing else. The flight controller and perched behaviour are unchanged: they pose the bone wing; a flick, ruffle or preen (`wing.lift`) lifts the resting wing's feathers and swings it off the flank.
 - Shoulder order: roll (body axis, + up) · in-plane (sweep) · twist (span axis, + pronation); hover strokes turn about a given `strokeAxis` (the world vertical in body space). Right side = the left quaternion mirrored `(x, −y, −z, w)`.
-- Head: `pose.head` yaw/pitch/roll shared 22/30/48 % over neck1/neck2/head (birds turn the head, not the neck), `pose.neck.pitch` 30/30/40 %. **`headAngles(dir, up)`** gives the exact angles for a bill direction and an up seen from the body — head stabilisation.
-- Legs: `mode` `'ik'` (two-bone, the intertarsal joint bending back, feet at `pose.legs.footL/R` root-local, toes level on `pose.legs.up`), `'tuck'`, `'hang'`; `grip` curls every toe down round the perch (−0.12 → 1.45 rad), `spread` fans them for a landing.
+- Head: `pose.head` yaw / pitch / roll shared over neck1/neck2/head by `NECK_SHARE` (yaw 30/38/32 %, pitch 30/36/34 %, roll 25/35/40 %: a turn is spread over the whole neck, the shoulders and body stay still), `pose.neck.pitch` 30/30/40 %. **`headAngles(dir, up)`** gives the exact angles for a bill direction and an up seen from the body — head stabilisation.
+- Legs: `mode` `'ik'` (two-bone, the intertarsal joint bending back, feet at `pose.legs.footL/R` root-local, toes level on `pose.legs.up`), `'tuck'`, `'hang'`; `grip` wraps the toes round the perch: each phalanx bends by the arc its segments make round a cylinder of `pose.legs.radius` + the toe's radius, whose curvature along the toe is cos² of the toe's angle to the perch (capped 1.1 rad a joint; open −0.18/−0.06); `spread` fans them for a landing. The flight controller seats each foot ON the perch (`FOOT_LIFT` 1.25 toe radii + 10 % of the perch radius over its top, so the sole and toes lie on the bark) and sets `pose.legs.radius` from the perch frame.
 - **Perched stance** (`perchStance(species, profile)`, pure; `rig.stance`, `perchedOffset` reads it): the body pitched `body.perchPitch` nose-up about the centre of mass, the feet `legs.footZ` × L ahead of it (default 0: under the centre of mass), the lowest belly feathers `legs.show` tarsi above the grip (kingfisher .15 and swallow .25 sit on their bellies, robin .75, owl .7, eagle .7 under its trousers), the heel tucked just inside the belly feathers and the tarsus leaning down and forward to the toes. The hip socket sits mid-body (`legs.hipS`, default .42 of the torso) and the drumstick (tibiotarsus) is sized so the default perched IK puts the heel exactly there: only the tarsus shows (bare legs: the drumstick's last third is leg-coloured, no pale "stick").
 - **Neck carriage** (`pose.neck.carriage`, radians; `CARRIAGE` = [.6, .4, −1] over neck1, neck2, head — it sums to 0, so the head keeps its angle and only its place moves): the perched S of the neck, the head raised over the breast and drawn back toward the shoulders. The flight controller damps it to the species' `body.carriage` (degrees) on the perch, on the ground, hopping, at the end of a landing and in the take-off crouch, and to 0 in the air (the neck in line, streamlined). Head-level angles stay right without any correction.
 - Folded wing lean (atlas LODs, GLB): `foldRoll` leans the bone wing out from the flank by min(30°, atan(½ W / secondary length)) — a short-armed passerine as before, an eagle's long arm only ~8° (leaned 30° it hung beside the body like a cape).
@@ -1057,7 +1073,7 @@ primaries .52 (P8 longest), secondaries .38; `highAspect` .10/.15/.13, .70 (P9),
 .19/.23/.13, .50, .44; `hover` .07/.09/.16, .72 (P10), .20. Tails: `square`, `notched`,
 `rounded`, `wedge`, `graduated` (central longest), `forked`, `streamers`.
 
-**Shape and posture (round 3).** What each preset's keyed outline and perched pose carry, and the
+**Shape and posture (round 3; round 4 re-posed every species against side photos — the current pitch, carriage and tail angles are in §19 item 9, the table below keeps round 3's).** What each preset's keyed outline and perched pose carry, and the
 field-guide numbers they were checked against (total length, wing chord, tail, bill, tarsus, mass;
 Svensson's *Collins Bird Guide*, Cramp's *Birds of the Western Palearctic*, Pyle's *Identification
 Guide to North American Birds* and *Birds of the World* species accounts — typical adults,
@@ -1131,6 +1147,18 @@ swelling). Attention: now and then (interest .3) the glance goes to a point (the
 one eye (±55°). **Head stabilisation**: glances are world angles; `headAngles` takes out the body's
 pitch, roll and the branch's sway, so the head stays put while the body moves.
 
+**Head turns** (round 4): `headYawLimit(species)` — `behaviour.headYaw`, else songbirds 120°, parrots
+130°, owls 135° (their 270° in all), raptors 150°; idle glances stay inside 0.8 of it, only a
+deliberate look (attention: the camera) reaches the limit; pitch −40…35°, roll ±11°.
+
+**Calling** (`layer.call(env, { rate, duration })`, round 4): a real recording's loudness envelope
+(`calls.js callEnvelope`: RMS per 10 ms, fast attack, 45 ms release, normalised to the 95th percentile,
+gated) drives the calling pose — `callStyle(species)` by song kind (`song.pose` overrides): head
+raised (`raise`°: robin 30, eagle 42 thrown back, owl 6, macaw 12, jay 10 with a bob), the bill
+opening `open × (0.06 + 0.94 e)` with the sound, the throat feathers puffing (`pose.throat` → the
+coat's `uLift` wave over the throat and the front of the neck), a wing quiver (sparrow, swallow) or
+lift (macaw, eagle), a tail flick on loud notes, a jay's crest up.
+
 **Flocks** (`createFlockSim`, `createFlock`): separation within `spacing` (∝ 1/d), alignment and
 cohesion within `view = max(4.5 m, 4 × spacing)`, soft bounds (box, floor, ceiling), private wander,
 speed clamped to [min, max], vertical speed ≤ .45 × horizontal. Species spacing: sparrow .6 m,
@@ -1146,6 +1174,10 @@ rate, head level) — no per-bird controller — and switches LOD by distance.
 | hero (`plumage: 'atlas'`, GLB) | every one (~700–1100) | 10 × 4 grid, coverts 4 × 2 | 56 × 40 | ≈ 28 k / 33 k |
 | mid | a quarter, bigger cards | 4 × 2 | 34 × 24 | ≈ 6 k |
 | far | none (painted loft) | flat quads | 18 × 12 | ≈ 2 k |
+
+Round 4 (neck, legs, calls, posture; 2026-12): rAF rate with the frame cap off, 1280 × 720 — robin
+high 612 fps, eagle low 683, the 31-bird flock 716 high / 1216 low; no errors. The legs add ~1.7 k
+vertices a bird (toes of three phalanges, sole, trousers' feather tips) and 16 bones (robin 111).
 
 Shape pass (round 3, 2026-12): the same measure after the keyed outlines and tail coverts — one
 hero robin 1.7 ms high (median; p95 3.4) / 2.6 ms low, eagle 1.6 ms high, the 31-bird flock 1.9 ms
@@ -1171,9 +1203,30 @@ draw calls (skin, feathers, eyes) + shadows. Bounding spheres are fixed (no per-
 
 ## 17. Ready assets — `public/assets/birds/`
 
+**Calls** (round 4): `calls/<id>.m4a` — one real recording per species (2–6.4 s, 18–50 KB each,
+≈ 350 KB in all; 56 kbit/s mono AAC at 32 kHz, high-passed against wind and traffic, normalised,
+60 ms fades; trimmed adaptations under the source's licence), fetched through the Wikimedia Commons API
+(CC BY / CC BY-SA / public domain only, no NC). `calls.json`: species, file, what was recorded,
+`call` and `context` (named honestly: the owl's scream, the eagle's peal/chatter, the macaw's contact
+squawks, the kingfisher's flight whistle and the jay's queedle are calls, not songs), recordist,
+source URL, licence, the clip's window in the original. The hummingbird's is Anna's hummingbird (male
+perched song): no freely licensed purple-throated mountain-gem recording exists on Commons.
+
+| id | call | recordist | licence | source (commons.wikimedia.org/wiki/…) |
+|---|---|---|---|---|
+| hummingbird | male song (Anna's hummingbird stands in) | Jonathon Jongsma | CC BY-SA 3.0 | File:Calypte_anna_-_Anna's_Hummingbird_XC99550.mp3 |
+| robin | male song | Benoît Van Hecke | CC BY-SA 4.0 | File:Erithacus_rubecula_-_European_Robin_XC542842.mp3 |
+| sparrow | male song (nest-site chirrup) | Benoît Van Hecke | CC BY-SA 4.0 | File:Passer_domesticus_-_House_Sparrow_XC543237.mp3 |
+| kingfisher | flight call (shrill whistle) | Marie-Lan Taÿ Pamart | CC BY-SA 4.0 | File:Alcedo_atthis_-_Common_Kingfisher_XC476785.mp3 |
+| bluejay | 'queedle' call | Jonathon Jongsma | CC BY-SA 3.0 | File:Cyanocitta_cristata_-_Blue_Jay_XC86756.mp3 |
+| swallow | male twitter-warble song | Jonathon Jongsma | CC BY-SA 3.0 | File:Hirundo_rustica_-_Barn_Swallow_XC83449.mp3 |
+| macaw | contact squawks | Ganesh Mohan T | CC BY-SA 4.0 | File:Scarlet_macaw_01.wav |
+| barnowl | scream (male advertising call) | Victor C. Lewis, British Library | CC BY 4.0 | File:Barn_Owl_(Tyto_alba)_(W_TYTO_ALBA_R1_C16).ogg |
+| eagle | peal / chatter call | NPS & MSU Acoustic Atlas / Jennifer Jerrett | public domain | File:Yellowstone_sound_library_-_Bald_Eagle_-_002.mp3 |
+
 `npm run bird:export` (dev server up; `scripts/bird-export.mjs` drives
 `tools/bird-export/index.html`, `BIRD_QUERY='?lod=hero&tile=low'` the default) writes one GLB per
-species (≈ 2.2–2.5 MB, hero LOD, 64 × 256-px tiles inside), `textures/<id>-atlas.png` (the 128 ×
+species (≈ 2.8–3.2 MB since round 4's feet, hero LOD, 64 × 256-px tiles inside), `textures/<id>-atlas.png` (the 128 ×
 512-tile atlas, alpha) and two showcase feathers per species, and `catalog.json` (sizes, triangles,
 bones, clips, tile uv rects, perch radius). Total ≈ 31 MB. Each GLB: a skinned bird, perched rest
 pose with the feet at the origin and the bill toward +Z; MeshStandardMaterial only (vertex colours ×
@@ -1186,6 +1239,13 @@ attributes. Check them in `tools/bird-export/view.html?ids=robin,eagle&clip=Fly`
 GLTFLoader) and `tools/bird-export/demo.html?species=…&pose=live|fly|spread` (the live kit).
 
 ## 18. The Aviary — `/aviary.html`, `src/shared/aviary/`
+
+**Mating call** (round 4; button, key **0**, or click the bird — a click, not a drag): plays the
+species' real recording (`audio.call` → `createBirdCalls`) and the bird calls with it (`perchLayer.call`
+with the decoded envelope); no file or a decode failure → the synthesised song. It also calls on its
+own every 14–30 s, softer; far-off birds of other species play their recordings quietly through a
+low-pass (synthesised if missing). Muted, the bird still calls, silently. The corner credit shows
+the hero's call (recordist, Commons link, licence) and a list of all nine.
 
 **Lab look** (default on the branch; `?look=lab|meadow`, key K, the Light button, saved;
 `labLook.js`): Feather Lab's own light, backdrop and lens, imported from `src/shared/feather`
@@ -1273,8 +1333,68 @@ exposes state, fps, the bird, its controller, the flocks and every action.
    (flush, hover, land, hop, flock), Feather Lab before/after (mean |difference| 2.18 / 3.10 against
    3.06 between two "before" frames of the live bird) and the GLBs in `view.html`.
 
-Known issues: the eagle's hood edge is clean on a full neck but its lowest white feathers still
-scallop over the brown a little; the owl's disc reads well from the front and three-quarter but its
+9. Round 4 (neck, legs, calls, silhouettes by numbers):
+   - **Neck**: side, front, back and three-quarter close-ups with the head held at fixed world angles
+     (0°, 60°, 110°, the species' limit) and the body loft shown with the feathers hidden: no waist
+     under the head, no ruff of feathers standing at the head–body junction, the crown flowing into
+     the mantle and the chin into the breast; a head zoom per species in the reference photo's angle.
+   - **Feet**: per species a close-up of the feet on the branch from the front, the side and below
+     (`aviary.controls.minDistance = 0`; the orbit follows `bird.headPosition`, so pin it while
+     filming): the sole on the bark, every toe and claw countable, three forward and the hallux
+     behind (macaw two and two, the owl's outer toe turned back), nothing inside the branch.
+   - **Silhouettes by numbers**: side-profile perched photos from Wikimedia Commons (study only,
+     never in the repo) cut out with OpenCV grabCut seeded by a box and hand polygons (perch and
+     background marked off by hand); our bird rendered in the controller's perched pose with the head
+     held level, black on white, from the exact side at 30 lengths with a narrow lens (orthographic
+     enough); both masks scaled bill tip to tail tip (±8 % fitted for tip detection), shifted to the
+     best overlap; scored by IoU and by the mean outline distance in seven regions (head, nape, back,
+     wings, breast/belly, tail, legs; in % of the bird's length, both directions, the worse one).
+     Per-species posture (`body.perchPitch`, `body.carriage`, `tail.perch`) was swept and the outline
+     keys adjusted where a region stayed off (the eagle's head: shorter face, rounder skull, bigger
+     bill; the closed tail stacked deeper, `TAIL_STACK` / `TAIL_ROOF`). The posture moved most: every
+     bird now stands with its head on top and the back running down to the tail (round 3 read as a
+     vulture hunch: the head low and forward of a shoulder hump).
+
+     | species | perch pitch · carriage · tail.perch (round 3 → 4) | side IoU (round-3 posture → round 4) | worst region (% of length) |
+     |---|---|---|---|
+     | hummingbird | 62·16·4 → 78·8·−23 | 0.46 → 0.63 | tail 10.1 (the photo is three-quarter: its tail is foreshortened), back 8.7 |
+     | robin | 38·24·4 → 40·8·−4 | 0.74 → 0.74 | legs 3.6 |
+     | sparrow | 37·12·2 → 40·30·10 | 0.70 → 0.73 | legs 5.2 (the photo bird stands on the ground) |
+     | kingfisher | 50·8·0 → 78·4·2 | 0.60 → 0.78 | back 7.4 (the photo's wings hang lower) |
+     | bluejay | 48·16·4 → 56·24·16 | 0.65 → 0.68 | legs 4.3 |
+     | swallow | 18·6·2 → 42·4·−15 | 0.39 → 0.64 | tail 4.7, nape 4.5 (its head is still small) |
+     | macaw | 68·12·6 → 86·12·−15 | 0.36 → 0.72 | nape 4.7 |
+     | barnowl | 72·8·4 → 86·22·−20 | 0.68 → 0.78 | breast 3.7 |
+     | eagle | 60·18·6 → 82·9·16 | 0.59 → 0.80 | nape 2.8 |
+
+     Front (three-quarter photos, so approximate): macaw 0.63 → 0.59, barn owl 0.71 → 0.65 (head
+     4–7 %). The ≥ 0.85 IoU target is not reached: the photos are single individuals in their own
+     moment (heads turned, three-quarter bodies, a sparrow on the ground), the masks are grabCut cut-outs,
+     and our tails stay slimmer than a real tail with its coverts. The pitch numbers are the loft
+     axis's (bill line to vent), steeper than the visual back line.
+
+     Reference photos (study only, never in the repo; https://commons.wikimedia.org/wiki/…):
+     side — `File:Erithacus_rubecula_with_cocked_head.jpg`, `File:Male_passer_domesticus_in_Donetsk.jpg`,
+     `File:Common_kingfisher_on_a_branch_01.jpg`, `File:Cyanocitta_cristata_CT.jpg`,
+     `File:Barn_Swallow_-_Perched_on_a_stub_near_Mangalajodi,_Odisha,_India.jpeg`,
+     `File:Lampornis_calolaemus_Santa_Elena.JPG`, `File:Ara_Macao_-_Samara,_Costa_Rica_-_2025-07-13.jpg`,
+     `File:Barn_Owl_Perched_(16874567748).jpg`, `File:Bald_Eagle_(32571989651).jpg`; front —
+     `File:Scarlet_macaw.jpg`, `File:Eastern_Barn_Owl_in_the_night,_Rollapadu,_Andhra_Pradesh_(51549348179).jpg`;
+     legs and posture — `File:Bald_eagle_perched_in_a_cottonwood_tree_(54035385148).jpg`,
+     `File:Barn_Owl,_Lancashire.jpg`, `File:Scarlet_macaw_(Ara_macao_cyanopterus)_Copan.jpg`,
+     `File:Haliaeetus_leucocephalus_-Wilson_Lake,_Minnesota,_USA-8.jpg`. The eagle's head (lanceolate
+     hood with spiky nape hackles and a jagged fringe, brow shelf, pale eye with a yellow ring, deep
+     hooked bill with cere, slit nostril and a gape to under the eye, bare lores) was checked against a
+     close-up portrait the user supplied (not stored).
+
+Known issues: side silhouettes score IoU 0.63–0.80 against the photos (target 0.85 not met; §19
+item 9); the hummingbird and swallow are the weakest (a three-quarter photo; a small swallow head);
+closed tails are still slimmer than real tails with their coverts; with the bodies upright an eagle's
+white undertail coverts show between its legs and its trousers read less; the eagle's bill meets its
+face with a small step at the cere; the toes wrap a perch of the radius the perch frame gives (a perch
+without a radius gets half a toe); the calling pose's throat puff lifts the whole front of the neck;
+the hummingbird's call is Anna's hummingbird's (no free mountain-gem recording); AAC (.m4a) decodes in
+Chromium and Safari, other browsers fall back to the synthesised song if they can't; the owl's disc reads well from the front and three-quarter but its
 cheek is a little lumpy in exact profile; head shapes are smoother than life (no eagle brow
 shelf beyond the brow feathers, no robin forehead angle); the macaw's bill is broader now but its
 lower mandible is still small; atlas-LOD / GLB birds keep the bone wing folded beside the body

@@ -119,7 +119,9 @@ class Builder {
       const pw = lerp(1.25, 2.1, f.round);
       const tipT = clamp((v - 0.5) / 0.5, 0, 1);
       const close = Math.pow(Math.max(1 - Math.pow(tipT, pw), 0), 1 / pw);
-      const prof = f.scallop ? 1 : rows === 4 ? lerp(0.5, 1, smoothstep(0, 0.5, v)) * close : lerp(0.4, 1, smoothstep(0, f.widen ?? 0.12, v)) * (last ? 0.42 : Math.pow(Math.max(1 - Math.pow(clamp((v - 0.8) / 0.2, 0, 1), 2.2), 0), 0.45));
+      let prof = f.scallop ? 1 : rows === 4 ? lerp(0.5, 1, smoothstep(0, 0.5, v)) * close : lerp(0.4, 1, smoothstep(0, f.widen ?? 0.12, v)) * (last ? 0.42 : Math.pow(Math.max(1 - Math.pow(clamp((v - 0.8) / 0.2, 0, 1), 2.2), 0), 0.45));
+      // (kit) lanceolate feathers (an eagle's hood, hackles): the vane narrows steadily to a point
+      if (f.point > 0 && !f.scallop) prof *= lerp(1, Math.pow(1 - smoothstep(0.28, 1, v), 0.85), f.point);
       for (let c = 0; c < cols; c++) {
         const u = cols === 1 ? 0 : (c / (cols - 1)) * 2 - 1;
         const side = u < 0 ? 1 - f.asym : 1 + f.asym;
@@ -379,6 +381,7 @@ function specFromLook(look, rng, shade = 1, gold = 0, goldHex = 0x6a6420, glit =
     iriPower: look.iriPower * (0.8 + rng() * 0.5),
     loose: look.loose ?? 0,
     round: look.round,
+    point: look.point ?? 0,
     cup: look.cup,
     channel: look.channel === 'gorget' ? CH_GORGET : look.channel === 'crown' ? CH_CROWN : CH_NONE,
     tint: j,
@@ -472,7 +475,7 @@ function addContour(b, ctx, rng) {
     const a = ((ang % TAU) + TAU) % TAU;
     return a <= Math.PI ? a / Math.PI : (TAU - a) / Math.PI;
   };
-  const skinAt = (p) => loft.skinOf(loft.sOfPoint(p));
+  const skinAt = (p) => loft.skinAt(p);
 
   // --- pass 1: odometers. rowS[r][bin] = the s at which direction `bin` starts its r-th row
   const BINS = 240;
@@ -804,7 +807,7 @@ function addGorget(b, ctx, rng) {
   const dir = new THREE.Vector3();
   const nrm = new THREE.Vector3();
   const iriN = new THREE.Vector3();
-  const skinAt = (p) => loft.skinOf(loft.sOfPoint(p));
+  const skinAt = (p) => loft.skinAt(p);
 
   const inner = look.arcHue ? col(look.arcHue[0]) : null;
   const outer = look.arcHue ? col(look.arcHue[1]) : null;
@@ -1574,7 +1577,7 @@ function buildFuzz(ctx, layers = 3, rings = 120, segs = 80) {
       iriNormal(iriN, g.n, look);
       // small feathers, short fuzz: the head must not wear a halo
       P.copy(g.p).addScaledVector(g.n, height * (0.5 + 0.5 * Math.min(fuzz * 2, 1)) * clamp(width / 0.03, 0.4, 1));
-      const sk = loft.skin(g.s);
+      const sk = loft.skinOf(loft.toKit(g.s), -Math.cos(g.a));
       b.pos.push(P.x, P.y, P.z);
       b.nor.push(g.n.x, g.n.y, g.n.z);
       b.uv.push((j / segs) * COLUMNS, g.d);

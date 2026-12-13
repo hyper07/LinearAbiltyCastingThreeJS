@@ -4,10 +4,10 @@
       "file": "hummingbird.glb",
       "species": "Purple-throated mountain-gem",
       "latin": "Lampornis calolaemus",
-      "bytes": 3056580,
-      "triangles": 39140,
-      "vertices": 31759,
-      "bones": 83,
+      "bytes": 3220440,
+      "triangles": 41212,
+      "vertices": 33041,
+      "bones": 99,
       "lod": "hero",
       "perchRadius": 0.0028,
       "atlas": "512×1024",
@@ -20,7 +20,7 @@
         {
           "name": "TakeOff",
           "seconds": 0.9,
-          "tracks": 78
+          "tracks": 94
         },
         {
           "name": "Fly",
@@ -35,7 +35,7 @@
         {
           "name": "Land",
           "seconds": 3.5,
-          "tracks": 80
+          "tracks": 96
         }
       ],
       "size": {
@@ -52,10 +52,10 @@
       "file": "robin.glb",
       "species": "European robin",
       "latin": "Erithacus rubecula",
-      "bytes": 2801204,
-      "triangles": 32908,
-      "vertices": 25203,
-      "bones": 95,
+      "bytes": 2965508,
+      "triangles": 34980,
+      "vertices": 26485,
+      "bones": 111,
       "lod": "hero",
       "perchRadius": 0.0066,
       "atlas": "512×512",
@@ -68,7 +68,7 @@
         {
           "name": "TakeOff",
           "seconds": 0.9,
-          "tracks": 90
+          "tracks": 106
         },
         {
           "name": "Fly",
@@ -83,7 +83,7 @@
         {
           "name": "Land",
           "seconds": 3.5,
-          "tracks": 93
+          "tracks": 109
         }
       ],
       "size": {
@@ -100,10 +100,10 @@
       "file": "sparrow.glb",
       "species": "House sparrow (male)",
       "latin": "Passer domesticus",
-      "bytes": 2899232,
-      "triangles": 34168,
-      "vertices": 26463,
-      "bones": 95,
+      "bytes": 3063296,
+      "triangles": 36240,
+      "vertices": 27745,
+      "bones": 111,
       "lod": "hero",
       "perchRadius": 0.0066,
       "atlas": "512×1024",
@@ -116,7 +116,7 @@
         {
           "name": "TakeOff",
           "seconds": 0.9,
-          "tracks": 90
+          "tracks": 106
         },
         {
           "name": "Fly",
@@ -131,7 +131,7 @@
         {
           "name": "Land",
           "seconds": 3.5,
-          "tracks": 92
+          "tracks": 108
         }
       ],
       "size": {
@@ -148,10 +148,10 @@
       "file": "kingfisher.glb",
       "species": "Common kingfisher",
       "latin": "Alcedo atthis",
-      "bytes": 2833740,
-      "triangles": 34412,
-      "vertices": 26651,
-      "bones": 97,
+      "bytes": 2998588,
+      "triangles": 36484,
+      "vertices": 27933,
+      "bones": 113,
       "lod": "hero",
       "perchRadius": 0.005,
       "atlas": "512×512",
@@ -164,7 +164,7 @@
         {
           "name": "TakeOff",
           "seconds": 0.9,
-          "tracks": 92
+          "tracks": 108
         },
         {
           "name": "Fly",
@@ -179,7 +179,7 @@
         {
           "name": "Land",
           "seconds": 3.5,
-          "tracks": 94
+          "tracks": 110
         }
       ],
       "size": {
@@ -196,10 +196,10 @@
       "file": "bluejay.glb",
       "species": "Blue jay",
       "latin": "Cyanocitta cristata",
-      "bytes": 2941720,
-      "triangles": 35644,
-      "vertices": 27930,
-      "bones": 95,
+      "bytes": 3105636,
+      "triangles": 37716,
+      "vertices": 29212,
+      "bones": 111,
       "lod": "hero",
       "perchRadius": 0.0099,
       "atlas": "512×512",
@@ -212,7 +212,7 @@
         {
           "name": "TakeOff",
           "seconds": 0.9,
-          "tracks": 90
+          "tracks": 106
         },
         {
           "name": "Fly",
@@ -227,7 +227,7 @@
         {
           "name": "Land",
           "seconds": 3.5,
-          "tracks": 92
+          "tracks": 108
         }
       ],
       "size": {
@@ -244,10 +244,10 @@
       "file": "swallow.glb",
       "species": "Barn swallow",
       "latin": "Hirundo rustica",
-      "bytes": 2742232,
-      "triangles": 35452,
-      "vertices": 27857,
-      "bones": 91,
+      "bytes": 2906184,
+      "triangles": 37524,
+      "vertices": 29139,
+      "bones": 107,
       "lod": "hero",
       "perchRadius": 0.005,
       "atlas": "512×512",
@@ -260,7 +260,7 @@
         {
           "name": "TakeOff",
           "seconds": 0.9,
-          "tracks": 86
+          "tracks": 102
         },
         {
           "name": "Fly",
@@ -275,7 +275,7 @@
         {
           "name": "Land",
           "seconds": 3.5,
-          "tracks": 88
+          "tracks": 104
         }
       ],
       "size": {
@@ -292,10 +292,10 @@
       "file": "macaw.glb",
       "species": "Scarlet macaw",
       "latin": "Ara macao",
-      "bytes": 2928860,
-      "triangles": 36104,
-      "vertices": 28343,
-      "bones": 97,
+      "bytes": 3093280,
+      "triangles": 38176,
+      "vertices": 29625,
+      "bones": 113,
       "lod": "hero",
       "perchRadius": 0.022,
       "atlas": "512×512",
@@ -308,7 +308,7 @@
         {
           "name": "TakeOff",
           "seconds": 0.9,
-          "tracks": 92
+          "tracks": 108
         },
         {
           "name": "Fly",
@@ -318,7 +318,7 @@
         {
           "name": "Land",
           "seconds": 3.5,
-          "tracks": 94
+          "tracks": 110
         }
       ],
       "size": {
@@ -335,10 +335,10 @@
       "file": "barnowl.glb",
       "species": "Barn owl",
       "latin": "Tyto alba",
-      "bytes": 2702272,
-      "triangles": 31640,
-      "vertices": 23457,
-      "bones": 101,
+      "bytes": 2914420,
+      "triangles": 34170,
+      "vertices": 25413,
+      "bones": 117,
       "lod": "hero",
       "perchRadius": 0.0143,
       "atlas": "512×512",
@@ -351,7 +351,7 @@
         {
           "name": "TakeOff",
           "seconds": 0.9,
-          "tracks": 96
+          "tracks": 112
         },
         {
           "name": "Fly",
@@ -366,7 +366,7 @@
         {
           "name": "Land",
           "seconds": 3.5,
-          "tracks": 98
+          "tracks": 114
         }
       ],
       "size": {
@@ -383,10 +383,10 @@
       "file": "eagle.glb",
       "species": "Bald eagle",
       "latin": "Haliaeetus leucocephalus",
-      "bytes": 3134972,
-      "triangles": 40104,
-      "vertices": 32119,
-      "bones": 105,
+      "bytes": 3228392,
+      "triangles": 40990,
+      "vertices": 32445,
+      "bones": 121,
       "lod": "hero",
       "perchRadius": 0.0385,
       "atlas": "512×512",
@@ -399,7 +399,7 @@
         {
           "name": "TakeOff",
           "seconds": 0.9,
-          "tracks": 100
+          "tracks": 116
         },
         {
           "name": "Fly",
@@ -414,7 +414,7 @@
         {
           "name": "Land",
           "seconds": 3.5,
-          "tracks": 102
+          "tracks": 118
         }
       ],
       "size": {
@@ -425,7 +425,7 @@
       "wingbeatHz": 2.6,
       "flight": "soar",
       "iridescent": null,
-      "featherVertices": 24762
+      "featherVertices": 23046
     }
   },
   "textures": {

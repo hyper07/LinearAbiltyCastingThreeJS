@@ -586,7 +586,8 @@ test('neck carriage: zero-sum over the neck, so the head keeps its angle and onl
   const headOf = () => {
     rig.root.updateMatrixWorld(true);
     const q = rig.bones.head.getWorldQuaternion(new THREE.Quaternion());
-    return { q, p: rig.bones.head.getWorldPosition(new THREE.Vector3()) };
+    // (the middle of the head: the head bone itself pivots low at the back of the skull)
+    return { q, p: rig.headCentre.clone().sub(rig.bones.head.userData.bind).applyMatrix4(rig.bones.head.matrixWorld) };
   };
   applyPose(rig, pose);
   const a = headOf();
@@ -594,7 +595,10 @@ test('neck carriage: zero-sum over the neck, so the head keeps its angle and onl
   applyPose(rig, pose);
   const b = headOf();
   assert.ok(a.q.angleTo(b.q) < 1e-6, `head angle kept (${a.q.angleTo(b.q)})`);
-  assert.ok(b.p.y > a.p.y && b.p.z < a.p.z, 'the head rises and draws back over the breast');
+  // (round 4: the head turns on the atlas at the back of the skull, so bending it back down swings
+  // its middle a touch forward; it must still rise and stay over the breast)
+  const L = rig.profile.L;
+  assert.ok(b.p.y > a.p.y + 0.03 * L && b.p.z < a.p.z + 0.02 * L, 'the head rises and stays over the breast');
 });
 
 test('folded wings and tails by species: wingtip reach, a shallow raptor wedge, the closed fan', () => {
@@ -611,4 +615,75 @@ test('folded wings and tails by species: wingtip reach, a shallow raptor wedge, 
   assert.ok(w[w.length - 1] / w[0] > 0.72 && w[w.length - 1] / w[0] < 0.85, 'a shallow wedge');
   // a closed eagle tail fans wider than the default
   assert.ok(SPECIES.eagle.tail.closedFan > 1.5);
+});
+
+// ------------------------------------------------------------------ round 4: neck, legs, calls
+import { spineSkin } from '../../src/shared/birds/body.js';
+import { toeLayout, NECK_SHARE } from '../../src/shared/birds/rig.js';
+import { headYawLimit, callStyle } from '../../src/shared/birds/perch.js';
+import { callEnvelope, envelopeAt } from '../../src/shared/birds/calls.js';
+import { readFileSync, statSync } from 'node:fs';
+
+test('neck: a head turn is spread over the neck; the skin binds two or three bones, the throat lagging toward the neck', () => {
+  for (const k of ['yaw', 'pitch', 'roll', 'neck']) assert.ok(Math.abs(NECK_SHARE[k].reduce((a, b) => a + b, 0) - 1) < 1e-9, k);
+  assert.ok(Math.max(...NECK_SHARE.yaw) < 0.42, 'no one joint takes most of the turn');
+  const rig = createRig(resolveSpecies('eagle'));
+  const pv = rig.stations.pivot;
+  assert.ok(pv.head > rig.profile.headStart && pv.head < rig.eyes.L.s, 'the head pivots at the back of the skull');
+  for (let s = 0; s <= 1; s += 0.01) {
+    const w = spineSkin(rig, s, 0).reduce((a, [, x]) => a + x, 0);
+    assert.ok(Math.abs(w - 1) < 1e-6, `weights sum to 1 at ${s}`);
+  }
+  const mid = (pv.neck2 + pv.head) / 2;
+  const headW = (v) => spineSkin(rig, mid, v).find(([b]) => b === rig.index.head)?.[1] ?? 0;
+  assert.ok(headW(-1) < headW(1) - 0.1, 'the throat follows the head less than the nape does');
+  assert.equal(spineSkin(rig, 0.99, -1).find(([b]) => b === rig.index.head)?.[1], 1, 'the face is rigid with the head');
+});
+
+test('head turns: each species within its real range', () => {
+  assert.equal(headYawLimit(resolveSpecies('barnowl')), 135);
+  assert.equal(headYawLimit(resolveSpecies('eagle')), 150);
+  for (const id of ['robin', 'sparrow', 'swallow', 'bluejay', 'kingfisher', 'hummingbird']) {
+    const y = headYawLimit(resolveSpecies(id));
+    assert.ok(y >= 110 && y <= 130, `${id} ${y}`);
+  }
+});
+
+test('feet: toe layouts by kind, and gripping toes wrap round the perch', () => {
+  assert.deepEqual(toeLayout(resolveSpecies('macaw')).yaw.map((y) => Math.abs(y) > 90), [false, false, true, true], 'zygodactyl: two forward, two back');
+  assert.ok(toeLayout(resolveSpecies('barnowl')).yaw[2] > 90, "an owl's outer toe turned back");
+  assert.ok(toeLayout(resolveSpecies('robin')).yaw.filter((y) => Math.abs(y) > 90).length === 1, 'anisodactyl: one hallux behind');
+  const rig = createRig(resolveSpecies('robin'));
+  assert.equal(rig.legs.L.toes[1].userData.toe.bones.length, 3, 'three phalanges');
+  const pose = createPose();
+  pose.legs.grip = 1;
+  pose.legs.radius = 0.006;
+  applyPose(rig, pose);
+  rig.root.updateMatrixWorld(true);
+  const tip = rig.legs.L.toes[1].userData.toe.bones[2].getWorldPosition(new THREE.Vector3());
+  const foot = rig.legs.L.foot.getWorldPosition(new THREE.Vector3());
+  assert.ok(tip.y < foot.y - 0.004, 'the middle toe curls down the front of the perch');
+});
+
+test('calls: the envelope follows the sound; every recording is freely licensed, small and credited', () => {
+  const sr = 8000;
+  const x = new Float32Array(sr);
+  for (let i = 4000; i < 6000; i++) x[i] = Math.sin(i * 0.3) * 0.5;
+  const env = callEnvelope(x, sr, 100);
+  assert.ok(envelopeAt(env, 100, 0.2) < 0.05, 'quiet: the bill closed');
+  assert.ok(envelopeAt(env, 100, 0.6) > 0.8, 'loud: open');
+  assert.ok(envelopeAt(env, 100, 0.95) < 0.2, 'closes again after the note');
+  const doc = JSON.parse(readFileSync(new URL('../../public/assets/birds/calls/calls.json', import.meta.url)));
+  let total = 0;
+  for (const id of SPECIES_IDS) {
+    const c = doc.calls.find((k) => k.species === id);
+    assert.ok(c, `${id} has a call`);
+    assert.ok(/^(CC0|CC BY(-SA)? [\d.]+|Public domain)$/.test(c.licence) && !/NC|ND/.test(c.licence), `${id}: ${c.licence}`);
+    assert.ok(c.recordist && /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(c.source) && c.call, `${id} credited`);
+    const size = statSync(new URL(`../../public/assets/birds/calls/${c.file}`, import.meta.url)).size;
+    assert.ok(size < 200_000, `${id} ${size} bytes`);
+    total += size;
+    assert.ok(callStyle(resolveSpecies(id)).open > 0.3, `${id} opens its bill to call`);
+  }
+  assert.ok(total < 3_000_000);
 });

@@ -229,8 +229,8 @@ export class Loft {
   }
 
   /** The kit's spine binding at a kit s (0…1). */
-  skinOf(s01) {
-    const sk = spineSkin(this.rig, clamp(s01, 0, 1));
+  skinOf(s01, v = 0) {
+    const sk = spineSkin(this.rig, clamp(s01, 0, 1), v);
     const bones = [0, 0, 0, 0], weights = [0, 0, 0, 0];
     let sum = 0;
     for (let i = 0; i < Math.min(4, sk.length); i++) {
@@ -240,6 +240,19 @@ export class Loft {
     }
     for (let i = 0; i < 4; i++) weights[i] /= sum || 1;
     return { bones, weights };
+  }
+
+  /** −1 (belly line) … 1 (back line): how high a point (lab units) lies in its section */
+  vOfPoint(p, s01 = this.sOfPoint(p)) {
+    const f = this.profile.frame(s01, this._f);
+    const dy = p.y / this.unit - f.y;
+    return clamp(dy / (dy < 0 ? f.rv : f.rd), -1, 1);
+  }
+
+  /** the kit's spine binding of a point in lab units (where it lies along and up the body) */
+  skinAt(p) {
+    const s01 = this.sOfPoint(p);
+    return this.skinOf(s01, this.vOfPoint(p, s01));
   }
 
   /** kit s of a point in lab units (the kit loft runs straight along z) */

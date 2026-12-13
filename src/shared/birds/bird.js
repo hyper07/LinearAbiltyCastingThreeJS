@@ -161,7 +161,10 @@ export function createBird(speciesIn, options = {}) {
     size: Math.max(sp.size.length, sp.size.span * 0.6),
     /** World-space head position. */
     headPosition(out = new THREE.Vector3()) {
-      return rig.bones.head.getWorldPosition(out);
+      // (the head bone pivots at the back of the skull: report the middle of the head)
+      const h = rig.bones.head;
+      h.updateWorldMatrix(true, false);
+      return out.copy(rig.headCentre).sub(h.userData.bind).applyMatrix4(h.matrixWorld);
     },
     dispose() {
       for (const m of Object.values(meshes)) for (const mesh of Object.values(m)) root.remove(mesh);
@@ -199,6 +202,11 @@ function createCoat(info, atlas, coverage) {
 export function coatPose(u, pose) {
   const spread = (w) => clamp((0.98 - w.fold) / 0.2, 0, 1);
   u.uFluff.value = pose.fluff * 0.35;
+  // a calling bird's throat swells: the coat's lift wave along the body (0 bill … 7 tail root),
+  // strongest over the throat and the front of the neck
+  const th = clamp(pose.throat ?? 0, 0, 1.5) * 0.34;
+  const L = u.uLift?.value;
+  if (L) { L[0] = th * 0.25; L[1] = th; L[2] = th * 0.7; L[3] = th * 0.15; L[4] = L[5] = L[6] = L[7] = 0; }
   u.uWingSpread.value.set(spread(pose.wingL), spread(pose.wingR));
   const lL = Math.max(0, pose.wingL.lift), lR = Math.max(0, pose.wingR.lift);
   u.uWingLift.value.set(lL, lR);

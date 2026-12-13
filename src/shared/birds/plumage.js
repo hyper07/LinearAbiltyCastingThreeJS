@@ -136,9 +136,9 @@ export function createPlumage(rig, { lod = 'hero', atlas = null, density = 1, ti
       const len = clamp(P * lenK, L * 0.025, L * 0.3) * (s < 0.12 ? 1.6 : 1);
       const w = len * 0.62;
       const nAround = Math.max(6, Math.ceil(P / (w * (lod === 'hero' ? 0.52 : 0.6))));
-      const skin = spineSkin(rig, s);
       for (let k = 0; k < nAround; k++) {
         const th = ((k + (row % 2) * 0.5 + (rng() - 0.5) * 0.45) / nAround) * Math.PI * 2;
+        const skin = spineSkin(rig, s, -Math.cos(th));
         // rows are staggered and broken up, so their tips never line up into bands
         const sF = clamp(s + (rng() - 0.5) * (len * 0.3) / L, 0, 0.99);
         const { phi } = thetaToPhi(th);
@@ -181,7 +181,7 @@ export function createPlumage(rig, { lod = 'hero', atlas = null, density = 1, ti
         const N = new THREE.Vector3().crossVectors(A, C).normalize();
         o.addScaledVector(A, -len * 0.08);
         const sEnd = Math.max(0, sF - (fLen * 0.9) / L);
-        place(o, A, C, N, fLen, `look.${lookName}`, 'contour', (f) => spineSkin(rig, lerp(sF, sEnd, f)), { lift: n, iri: irisOf(lookName), tint: 0.93 + 0.14 * rng() });
+        place(o, A, C, N, fLen, `look.${lookName}`, 'contour', (f) => spineSkin(rig, lerp(sF, sEnd, f), -Math.cos(th)), { lift: n, iri: irisOf(lookName), tint: 0.93 + 0.14 * rng() });
         counts.contour++;
       }
       s += (len * (lod === 'hero' ? 0.3 : 0.38)) / L;

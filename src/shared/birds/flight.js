@@ -18,6 +18,8 @@ import { headAngles } from './rig.js';
 
 const D = Math.PI / 180;
 const UP = new THREE.Vector3(0, 1, 0);
+/** how high the foot bone sits over the perch's top, in toe radii (the sole's pad under it) */
+const FOOT_LIFT = 1.25;
 
 /** Read a perch (object with at(out), or a plain frame) into `out`. */
 export function perchFrame(perch, out = { point: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), tangent: new THREE.Vector3(1, 0, 0), radius: 0.02 }) {
@@ -117,9 +119,13 @@ export function createFlightController(bird, options = {}) {
     // the bird's left along the perch (left = up × forward, forward = facing side of the perch)
     const fwd = tmp.crossVectors(f.up, f.tangent).multiplyScalar(facing);
     const side = new THREE.Vector3().crossVectors(f.up, fwd).dot(f.tangent) >= 0 ? 1 : -1;
-    P.legs.footL.copy(f.point).addScaledVector(f.tangent, spread * side).applyMatrix4(inv);
-    P.legs.footR.copy(f.point).addScaledVector(f.tangent, -spread * side).applyMatrix4(inv);
+    // (the foot sits ON the perch: its sole a toe's thickness above the top, so the toes wrap
+    // round the outside of the branch instead of sinking into it; the bark is knobbly: a margin)
+    const lift = (bird.rig.legs.L.toeRadius ?? 0) * FOOT_LIFT + (f.radius ?? 0) * 0.1;
+    P.legs.footL.copy(f.point).addScaledVector(f.tangent, spread * side).addScaledVector(f.up, lift).applyMatrix4(inv);
+    P.legs.footR.copy(f.point).addScaledVector(f.tangent, -spread * side).addScaledVector(f.up, lift).applyMatrix4(inv);
     P.legs.up.copy(f.up).transformDirection(inv);
+    P.legs.radius = (f.radius ?? 0) * 1.1 + (bird.rig.legs.L.toeRadius ?? 0) * (FOOT_LIFT - 1);
   }
   function resetPose() {
     P.hips.pitch = 0; P.hips.roll = 0; P.hips.crouch = 0;

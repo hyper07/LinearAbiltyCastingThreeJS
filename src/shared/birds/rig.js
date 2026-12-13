@@ -22,6 +22,13 @@ const D = Math.PI / 180;
 export const LID_OPEN = 1.75;
 /** how deep the eyeball's centre lies under the skin, in eye radii */
 export const EYE_DEPTH = 0.6;
+/** how far below the neck's axis the head's pivot (the atlas) sits, in throat radii */
+export const HEAD_PIVOT_LOW = 0.35;
+/** the closed tail seen from the side (round 4): each rectrix's root a step higher toward the centre
+ * (× tail length) and each outer one rolled down under its neighbour (degrees at the outermost) —
+ * a stack with depth, as a real closed tail and its coverts read, not a stick */
+export const TAIL_STACK = 0.009;
+export const TAIL_ROOF = 24;
 
 // ------------------------------------------------------------------ body profile
 
@@ -138,9 +145,12 @@ function keyedProfile(species) {
     const e = { s, y: cv.y(s) * L, w: cv.w(s) * L, rd: cv.rd(s) * L, rv: cv.rv(s) * L, n: cv.n(s) };
     if (s === 1) {
       // the bill base: never narrower than the bill that grows from it
-      e.w = Math.max(e.w, species.beak.width * 0.62);
-      e.rd = Math.max(e.rd, species.beak.depth * 0.6);
-      e.rv = Math.max(e.rv, species.beak.depth * 0.5);
+      // (a raptor's bill sits in its cere and bare lores: the face may end a touch inside the bill's
+      // base, so no ring of skin stands out round it)
+      const k = species.beak.shape === 'hook' ? 0.8 : 1;
+      e.w = Math.max(e.w, species.beak.width * 0.62 * k);
+      e.rd = Math.max(e.rd, species.beak.depth * 0.6 * k);
+      e.rv = Math.max(e.rv, species.beak.depth * 0.5 * k);
     }
     if (s <= bodyEnd) { W = Math.max(W, e.w); rd0 = Math.max(rd0, e.rd); rv0 = Math.max(rv0, e.rv); }
     if (s >= headStart) H = Math.max(H, (e.rd + e.rv) / 2, e.w);
@@ -208,9 +218,9 @@ export function thetaToPhi(theta) {
 // ------------------------------------------------------------------ skeleton
 
 /** Spine bone stations along s, from the profile. */
-export function spineStations(profile) {
+export function spineStations(profile, eyeS = null) {
   const p = profile;
-  return {
+  const st = {
     tail: 0.03,
     hips: p.bodyEnd * 0.3,
     chest: p.bodyEnd * 0.78,
@@ -218,6 +228,15 @@ export function spineStations(profile) {
     neck2: (p.neckS + p.headStart) / 2,
     head: 1 - (1 - p.headStart) * 0.62,
   };
+  // where the bones pivot (round 4). The stations above stay the coat's landmarks (loft.js maps the
+  // lab's s onto them); the joints sit where a bird bends: the neck's base low in the shoulders,
+  // the head on the atlas at the back of the skull (it pivoted mid-skull, so a head held level on
+  // an upright body bent the skull itself and creased the throat), the neck evenly between
+  const eye = eyeS ?? 1 - (1 - p.headStart) * 0.36;
+  const head = p.headStart + (eye - p.headStart) * 0.3;
+  const neck1 = p.bodyEnd * 0.93;
+  st.pivot = { hips: st.hips, chest: st.chest, neck1, neck2: (neck1 + head) / 2, head };
+  return st;
 }
 
 /**
@@ -261,13 +280,38 @@ export function perchStance(species, profile) {
   return { pitch, q, rootY, rootZ, hip, heel, tibio, tarsus: b, low, show };
 }
 
+/** the phalanges' share of a toe's length (three bones; the claw grows past the last) */
+export const TOE_SEGMENTS = [0.42, 0.33, 0.25];
+/** tarsus radius (m) from the mass: robin 0.8 mm, eagle 8.5 mm */
+export const tarsusRadius = (species) => 0.0045 * Math.pow(species.size.mass, 0.42);
+/** a toe's radius (m): raptors' are thick and padded */
+export const toeRadius = (species) => tarsusRadius(species) * (species.legs.feet === 'raptor' ? 0.85 : species.legs.feet === 'zygodactyl' ? 0.8 : 0.7);
+
+/**
+ * How a species' toes are laid out (yaw in degrees from forward for the left foot, + out to its
+ * side; lengths × legs.toe; claw lengths × the toe). Anisodactyl (most birds): inner, middle,
+ * outer forward, the hallux behind; zygodactyl (parrots): the 2nd and 3rd forward, the outer
+ * (4th) and the hallux behind; owls hold the reversible outer toe back and out; kingfishers'
+ * (syndactyl) middle and outer toes are joined most of their length and lie together.
+ */
+export function toeLayout(species) {
+  const feet = species.legs.feet;
+  const owl = feet === 'raptor' && (species.eye.forward ?? 0) > 0.8;
+  if (feet === 'zygodactyl') return { yaw: [-14, 12, 158, -162], length: [0.9, 1, 0.92, 0.66], claw: [0.24, 0.24, 0.24, 0.26], hallux: 3 };
+  if (owl) return { yaw: [-22, 0, 118, 180], length: [0.86, 1, 0.82, 0.62], claw: [0.36, 0.38, 0.34, 0.4], hallux: 3 };
+  if (feet === 'raptor') return { yaw: [-26, 0, 26, 180], length: [0.8, 1, 0.78, 0.72], claw: [0.42, 0.36, 0.3, 0.5], hallux: 3 };
+  if (species.id === 'kingfisher' || species.legs.syndactyl) return { yaw: [-30, 4, 14, 180], length: [0.6, 1, 0.9, 0.5], claw: [0.22, 0.22, 0.22, 0.24], hallux: 3 };
+  return { yaw: [-24, 0, 24, 180], length: [0.82, 1, 0.82, 0.66], claw: [0.24, 0.22, 0.22, 0.36], hallux: 3 };
+}
+
 /**
  * Build the skeleton (bones in bind pose, positions root-local) and the
  * measurements the geometry builders need.
  */
 export function createRig(species) {
   const profile = bodyProfile(species);
-  const st = spineStations(profile);
+  const st = spineStations(profile, species.body.outline?.eye?.[0]);
+  const pv = st.pivot;
   const bones = {};
   const list = [];
   const make = (name, parent, pos) => {
@@ -288,11 +332,14 @@ export function createRig(species) {
     return new THREE.Vector3(0, f.y + dy, f.z);
   };
   const root = make('root', null, new THREE.Vector3());
-  const hips = make('hips', root, at(st.hips));
-  const chest = make('chest', hips, at(st.chest));
-  const neck1 = make('neck1', chest, at(st.neck1));
-  const neck2 = make('neck2', neck1, at(st.neck2));
-  const head = make('head', neck2, at(st.head));
+  const hips = make('hips', root, at(pv.hips));
+  const chest = make('chest', hips, at(pv.chest));
+  const neck1 = make('neck1', chest, at(pv.neck1));
+  const neck2 = make('neck2', neck1, at(pv.neck2));
+  // (the head turns on the atlas: low and at the back of the skull, so a head bent down on an
+  // upright body swings its chin in without crushing the throat)
+  const fh = fr(pv.head);
+  const head = make('head', neck2, new THREE.Vector3(0, fh.y - fh.rv * HEAD_PIVOT_LOW, fh.z));
   const fBill = fr(1);
   const billBase = new THREE.Vector3(0, fBill.y - fBill.rv * 0.15, fBill.z);
   make('jaw', head, billBase.clone().add(new THREE.Vector3(0, -species.beak.depth * 0.08, -species.beak.depth * 0.1)));
@@ -350,7 +397,7 @@ export function createRig(species) {
   for (let side = -1; side <= 1; side += 2) {
     for (let i = 0; i < nSide; i++) {
       const x = side * ((i + 0.5) / nSide) * tailW * 0.5;
-      const b = make(`rect${side > 0 ? 'L' : 'R'}${i}`, tail, tail.userData.bind.clone().add(new THREE.Vector3(x, (nSide - i) * species.tail.length * 0.004, -species.tail.length * 0.02)));
+      const b = make(`rect${side > 0 ? 'L' : 'R'}${i}`, tail, tail.userData.bind.clone().add(new THREE.Vector3(x, (nSide - i) * species.tail.length * TAIL_STACK, -species.tail.length * 0.02)));
       b.userData.rectrix = { side, index: i, length: rl[i], x };
       rect.push(b);
     }
@@ -370,18 +417,24 @@ export function createRig(species) {
     const ankle = make(`ankle${S}`, leg, hip.clone().add(new THREE.Vector3(0, -tibio, 0)));
     const foot = make(`foot${S}`, ankle, ankle.userData.bind.clone().add(new THREE.Vector3(0, -legLen, 0)));
     const toes = [];
-    const feet = species.legs.feet;
-    // toe directions (yaw, degrees from forward): anisodactyl 3 forward + hallux back;
-    // zygodactyl (parrots) 2 forward 2 back; owls hold the outer toe sideways
-    const yaws = feet === 'zygodactyl' ? [-18, 18, 160, -160] : feet === 'raptor' && species.eye.forward > 0.8 ? [-12, 22, 180, -80] : [-24, 0, 24, 180];
+    const lay = toeLayout(species);
     for (let i = 0; i < 4; i++) {
       const t = make(`toe${S}${i}`, foot, foot.userData.bind.clone());
-      const yaw = side * yaws[i] * D;
+      const yaw = side * lay.yaw[i] * D;
       const dir = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-      t.userData.toe = { yaw, dir, axis: new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize(), length: species.legs.toe * (i === 1 ? 1 : yaws[i] > 120 || yaws[i] < -120 ? 0.62 : 0.82) };
+      const length = species.legs.toe * lay.length[i];
+      // the phalanges: three bones along the toe (so it can wrap a perch), the claw on the last
+      const seg = TOE_SEGMENTS.map((f) => f * length);
+      const bones = [t];
+      let at0 = foot.userData.bind.clone();
+      for (let k = 1; k < 3; k++) {
+        at0 = at0.clone().addScaledVector(dir, seg[k - 1]);
+        bones.push(make(`toe${S}${i}_${k}`, bones[k - 1], at0));
+      }
+      t.userData.toe = { yaw, dir, axis: new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize(), length, seg, bones, hallux: lay.hallux === i, claw: lay.claw[i] };
       toes.push(t);
     }
-    legs[S] = { leg, ankle, foot, toes, hip, tibio, tarsus: legLen };
+    legs[S] = { leg, ankle, foot, toes, hip, tibio, tarsus: legLen, toeRadius: toeRadius(species) };
   }
 
   // wings
@@ -451,9 +504,11 @@ export function createRig(species) {
   const lean = Math.min(30, Math.atan2(profile.W * 0.5, secLen) / D);
   const foldRoll = 90 - Math.atan2(Math.max(0, profile.W - shoulderX), secLen * 0.8) / D - 2 - lean;
   root.updateMatrixWorld(true);
+  // the middle of the head (the old head station), for cameras and attention: bind, root-local
+  const headCentre = at(st.head);
   const skeleton = new THREE.Skeleton(list);
   const index = Object.fromEntries(list.map((b, i) => [b.name, i]));
-  return { species, profile, stations: st, bones, list, index, skeleton, root, wings, legs, eyes, disc, rectrices: rect, tail, halfSpan, billBase, nP, nS, nT, foldRoll, stance };
+  return { species, profile, stations: st, bones, list, index, skeleton, root, wings, legs, eyes, disc, rectrices: rect, tail, halfSpan, billBase, nP, nS, nT, foldRoll, stance, headCentre };
 }
 
 // ------------------------------------------------------------------ an owl's facial disc
@@ -522,13 +577,15 @@ export function createPose() {
     head: { yaw: 0, pitch: 0, roll: 0 },
     neck: { pitch: 0, extend: 0, carriage: 0 },
     jaw: 0,
+    // the throat feathers puffed out (0…1): a calling bird's swelling throat (hero coat)
+    throat: 0,
     crest: 0,
     blink: 0,
     fluff: 0,
     tail: { pitch: 0, yaw: 0, fan: 0, lift: 0 },
     wingL: wing(),
     wingR: wing(),
-    legs: { mode: 'hang', footL: new THREE.Vector3(), footR: new THREE.Vector3(), grip: 0, spread: 0, up: new THREE.Vector3(0, 1, 0), tuck: 0 },
+    legs: { mode: 'hang', footL: new THREE.Vector3(), footR: new THREE.Vector3(), grip: 0, spread: 0, up: new THREE.Vector3(0, 1, 0), tuck: 0, radius: null },
     shake: 0,
   };
 }
@@ -545,6 +602,8 @@ const ARM_FOLD = { h: 78, e: -156, w: 166 };
 const FOLD_ROLL = 76; // the folded wing lies against the flank (leaning out with it)
 /** how the neck's carriage is shared over neck1, neck2, head (sums to 0: the head's angle is kept) */
 export const CARRIAGE = [0.6, 0.4, -1];
+/** how a head turn (yaw, pitch, roll) and a neck pitch are shared over neck1, neck2, head (each sums to 1) */
+export const NECK_SHARE = { yaw: [0.3, 0.38, 0.32], pitch: [0.3, 0.36, 0.34], roll: [0.25, 0.35, 0.4], neck: [0.3, 0.3, 0.4] };
 
 function wingBones(rig, S, w) {
   const W = rig.wings[S];
@@ -658,10 +717,10 @@ export function applyPose(rig, pose) {
   B.hips.position.copy(B.hips.userData.bind).y -= P.hips.crouch;
   qAxis(X, -P.chest.pitch, B.chest.quaternion);
   B.chest.scale.setScalar(1 + P.chest.breath * 0.025);
-  // head turn shared over the neck: the head itself takes the most (birds turn the head, not the neck)
+  // a head turn is spread over the whole neck (round 4: the head took half of it at one joint, so
+  // the skin and the coat over it creased there); the shoulders and the body stay still
   const yaw = P.head.yaw, pitch = P.head.pitch, roll = P.head.roll;
-  const share = [0.22, 0.3, 0.48];
-  const neckShare = [0.3, 0.3, 0.4];
+  const neckShare = NECK_SHARE.neck;
   const neckBones = [B.neck1, B.neck2, B.head];
   // carriage: the perched neck's S — the base of the neck raised, the head turned back down by
   // as much (the shares sum to 0), so the head keeps its angle and only its place moves: up
@@ -669,7 +728,7 @@ export function applyPose(rig, pose) {
   const car = P.neck.carriage ?? 0;
   const neckP = [P.neck.pitch * neckShare[0] + car * CARRIAGE[0], P.neck.pitch * neckShare[1] + car * CARRIAGE[1], P.neck.pitch * neckShare[2] + car * CARRIAGE[2]];
   for (let i = 0; i < 3; i++) {
-    _e.set(-(pitch * share[i] + neckP[i]), yaw * share[i], roll * share[i] + (i === 2 ? P.shake * 0.6 : 0), 'YXZ');
+    _e.set(-(pitch * NECK_SHARE.pitch[i] + neckP[i]), yaw * NECK_SHARE.yaw[i], roll * NECK_SHARE.roll[i] + (i === 2 ? P.shake * 0.6 : 0), 'YXZ');
     neckBones[i].quaternion.setFromEuler(_e);
   }
   B.neck2.position.copy(B.neck2.userData.bind).sub(B.neck1.userData.bind).multiplyScalar(1 + P.neck.extend);
@@ -694,7 +753,7 @@ export function applyPose(rig, pose) {
     const n = rig.rectrices.length / 2;
     const ang = R.side * ((R.index + 0.5) / n) * n * lerp(restFan, maxFan, fanK) * D;
     qAxis(Y, -ang, b.quaternion);
-    b.quaternion.multiply(qAxis(Z, -R.side * (R.index / n) * 16 * D * (1 - 0.7 * fanK), _q));
+    b.quaternion.multiply(qAxis(Z, -R.side * (R.index / n) * TAIL_ROOF * D * (1 - 0.7 * fanK), _q));
     b.quaternion.multiply(qAxis(X, -P.tail.lift * (R.index / n) * 0.2, _q));
   }
   wingBones(rig, 'L', P.wingL);
@@ -714,14 +773,30 @@ export function applyPose(rig, pose) {
       L.foot.quaternion.identity();
     }
   }
+  // toes: each phalanx bends about the toe's own axis; gripping, they wrap the perch (its radius,
+  // pose.legs.radius, else about half a toe): the bend at each joint is the arc its segments
+  // make round a cylinder whose curvature along the toe is cos² of the toe's angle to the perch
   for (const S of ['L', 'R']) {
+    const tr = rig.legs[S].toeRadius ?? 0;
     for (const toe of rig.legs[S].toes) {
       const T = toe.userData.toe;
       if (!T.axis) continue;
-      // curl: + rolls the toe down round the perch (all four, the hallux too)
-      const curl = lerp(-0.12, 1.45, clamp(legs.grip, 0, 1)) + (legs.mode === 'tuck' ? 0.9 : 0);
-      toe.quaternion.setFromAxisAngle(T.axis, curl);
-      if (legs.spread) toe.quaternion.premultiply(_q.setFromAxisAngle(Y, T.yaw * legs.spread * 0.35));
+      const g = clamp(legs.grip, 0, 1);
+      const R = Math.max(1e-4, (legs.radius ?? T.length * 0.55) + tr);
+      const c2 = Math.max(0.25, Math.cos(T.yaw) ** 2);
+      const seg = T.seg ?? [T.length];
+      const tuck = legs.mode === 'tuck' ? 1 : 0;
+      for (let k = 0; k < (T.bones?.length ?? 1); k++) {
+        const b = T.bones ? T.bones[k] : toe;
+        // the arc to this joint: half the segment before it and half the one after (the first
+        // starts tangent on top of the perch), capped so a long toe on a thin twig still closes
+        const arc = ((k > 0 ? seg[k - 1] : 0) + seg[k]) / 2;
+        const wrap = Math.min(1.1, (arc * c2) / R);
+        const open = k === 0 ? -0.18 : -0.06;
+        const curl = lerp(open, wrap, g) + tuck * (k === 0 ? 0.5 : 0.45);
+        b.quaternion.setFromAxisAngle(T.axis, curl);
+        if (k === 0 && legs.spread) b.quaternion.premultiply(_q.setFromAxisAngle(Y, T.yaw * legs.spread * 0.35));
+      }
     }
   }
 }
