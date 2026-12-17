@@ -1,0 +1,23 @@
+html, body { margin: 0; height: 100%; background: #14161d; color: #e9ecf3; font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; overflow: hidden; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+.panel { position: fixed; top: 12px; left: 12px; bottom: 12px; width: 300px; overflow-y: auto; background: rgba(20, 22, 30, 0.86); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 12px 14px; backdrop-filter: blur(6px); }
+.panel h1 { font-size: 15px; margin: 0 0 2px; }
+.panel .sub { color: #9aa3b5; margin: 0 0 10px; font-size: 12px; }
+.panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #b7c0d4; margin: 14px 0 6px; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.panel button, .panel select { background: #252a38; color: #e9ecf3; border: 1px solid #343b4f; border-radius: 7px; padding: 5px 9px; font: inherit; cursor: pointer; }
+.panel button:hover { background: #2f3547; }
+.panel button.on { background: #3d5bd9; border-color: #5c78ec; }
+.panel input[type=color] { width: 34px; height: 26px; border: none; background: none; padding: 0; cursor: pointer; }
+.grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-top: 6px; }
+.grid .cap { aspect-ratio: 1; border-radius: 50%; cursor: pointer; border: 2px solid transparent; background-size: cover; position: relative; }
+.grid .cap.on { border-color: #fff; }
+.grid canvas.cap, .grid img.cap { width: 100%; height: auto; display: block; }
+.vfx { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.vfx canvas { width: 100%; aspect-ratio: 1; object-fit: contain; background: #0b0c10; border-radius: 6px; cursor: pointer; border: 1px solid #2a2f3d; }
+.vfx canvas.on { border-color: #fff; }
+.note { color: #8f98ab; font-size: 11.5px; margin: 6px 0 0; }
+.credits { position: fixed; right: 12px; bottom: 10px; max-width: 520px; text-align: right; font-size: 11px; color: #9aa3b5; background: rgba(20, 22, 30, 0.7); padding: 6px 10px; border-radius: 8px; }
+.credits a { color: #c3cbe0; }
+.stat { position: fixed; right: 12px; top: 10px; font-size: 12px; color: #b7c0d4; background: rgba(20, 22, 30, 0.7); padding: 5px 9px; border-radius: 8px; }
+@media (max-width: 720px) { .panel { width: auto; right: 12px; bottom: auto; max-height: 45vh; } .credits { max-width: 90vw; } }

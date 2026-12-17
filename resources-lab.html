@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#14161d" />
+<title>Resources lab — what we kept from the three.js resources list</title>
+<!-- Proof page for knowledge/threejs-resources.md (the study of
+     github.com/Fasani/three-js-resources): matcaps (ours + nidorx/matcaps),
+     yomotsu/camera-controls fly-to, a Bad TV / VHS / CRT pass after Felix
+     Turner, a GPU particle emitter after ShaderParticleEngine, procedural VFX
+     textures after EffectTextureMaker, and Three D Scans statues.
+     WebGL2. Code: src/shared/resourceslab/. Add ?spector for Spector.js. -->
+<link rel="icon" href="data:," />
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Three objects and a museum statue shaded with matcaps, a fire of GPU particles beside them, on a dark stage. Drag to orbit, scroll to zoom."></canvas>
+<script type="module">
+  import('/src/shared/resourceslab/main.js').catch((error) => {
+    console.error(error);
+    document.body.insertAdjacentHTML('beforeend', `<p style="position:fixed;top:1em;left:1em;color:#fff;font:14px system-ui">Unable to start: ${error.message}</p>`);
+  });
+</script>
+</body>
+</html>

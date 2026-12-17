@@ -2516,6 +2516,87 @@
    "tags": ["threejs", "examples", "site", "files.json", "tags", "screenshots", "workflow", "reference"],
    "from": "threejs-examples-study",
    "path": "knowledge/threejs-examples-study.md"
+  },
+  {
+   "id": "tech.threejs-resources",
+   "kind": "guide",
+   "title": "The three.js resources list (Fasani/three-js-resources), studied: what is alive, moved, licensed, kept",
+   "summary": "Every entry checked 2026-12-16 — link, move (hdri/texture/3dmodelhaven → Poly Haven; poly.google dead → Icosa Gallery), licence, official API, what this repo already has, how to use it. Kept: matcaps, camera-controls, Bad TV/CRT, GPU particles, VFX textures, Spector hook, Three D Scans, Freesound fetcher. Learnt only: jbouny/ocean, Shader.lab, magicshader, crayon.js. Table of every entry in §13.",
+   "tags": ["resources", "three.js", "links", "assets", "licences", "fonts", "models", "sounds", "textures", "hdri", "books", "communities", "tools", "plugins"],
+   "path": "knowledge/threejs-resources.md",
+   "from": "threejs-resources"
+  },
+  {
+   "id": "tech.matcap-when",
+   "kind": "technique",
+   "title": "When a matcap is the right material (and when it is not)",
+   "summary": "One texture lookup by view-space normal, lights and reflections baked in: cheapest look for low-GPU tiers, clay/plush/toy characters, icons, sculpt views. The highlight follows the camera (no sun direction, no shadows); add an AO map or vertex colours for crevices; poor on big flat floors. Ship procedural looks, prototype with the nidorx library. §2.",
+   "tags": ["matcap", "material", "low gpu", "performance", "stylised", "clay", "plush", "toy", "icons"],
+   "path": "knowledge/threejs-resources.md",
+   "from": "threejs-resources"
+  },
+  {
+   "id": "tech.gpu-particle-emitter",
+   "kind": "technique",
+   "title": "ShaderParticleEngine approach: particles computed from age in the vertex shader, modernised",
+   "summary": "Write attributes once at birth (position, velocity, birth time, life, seeds); age = uTime − birth in the shader; values over life as 4-key uniforms; drag as e^(−k·t) on launch velocity; instanced quads, not gl.POINTS; ring buffer + addUpdateRange so only new slots upload. Use for effects; use ping-pong float textures (tech.gpu-particles) when particles must interact. §4.2.",
+   "tags": ["particles", "gpu", "vertex shader", "instancing", "emitter", "shaderparticleengine", "performance", "vfx"],
+   "path": "knowledge/threejs-resources.md",
+   "from": "threejs-resources"
+  },
+  {
+   "id": "tech.crt-post-order",
+   "kind": "technique",
+   "title": "Retro screen effects go after OutputPass (display-referred)",
+   "summary": "Grain, snow and scanlines added in linear light before the sRGB encode are multiplied up in the shadows and look like salt noise; a CRT/VHS pass belongs after OutputPass, on the encoded image, as a real screen works. Bad TV = noise-driven row offsets travelling up the screen (cubic burst) + roll; VHS = R/B sampled apart; CRT = barrel curve, scanline sine, 3-px RGB mask. §4.1.",
+   "tags": ["crt", "vhs", "post", "outputpass", "color space", "srgb", "scanlines", "grain", "order"],
+   "path": "knowledge/threejs-resources.md",
+   "from": "threejs-resources"
+  },
+  {
+   "id": "tech.shadertoy-porting",
+   "kind": "technique",
+   "title": "Porting a Shadertoy-style shader to three (and the licence trap)",
+   "summary": "Map iResolution/iTime/iMouse/iChannel0-3 to uniforms, call mainImage(fragColor, gl_FragCoord.xy) from main, draw on a full-screen triangle or a mesh with vUv*resolution. Shadertoy's default licence is CC BY-NC-SA 3.0 and lo-th/Shader.lab has no licence: learn the idea, write it again, never paste into a game. §4.4.",
+   "tags": ["shadertoy", "shader", "glsl", "port", "raymarching", "sdf", "licence", "shader.lab"],
+   "path": "knowledge/threejs-resources.md",
+   "from": "threejs-resources"
+  },
+  {
+   "id": "tech.ocean-choices",
+   "kind": "technique",
+   "title": "jbouny/ocean vs three Water/Water2 vs our toon sea",
+   "summary": "jbouny/ocean (MIT) is the ancestor of three's Water.js: planar mirror + four scrolling normal-map samples + sun specular — nothing to port. Realistic sea/lake: Water.js; rivers/pools: Water2 (flow map); stylised ocean with boats: src/shared/toonsea; diorama lake: nature-kit. §4.3.",
+   "tags": ["ocean", "water", "sea", "reflection", "mirror", "water.js", "water2", "toon sea", "jbouny"],
+   "path": "knowledge/threejs-resources.md",
+   "from": "threejs-resources"
+  },
+  {
+   "id": "tech.node-post-graphs",
+   "kind": "technique",
+   "title": "Node-graph post-processing (crayon.js) and what replaced it",
+   "summary": "crayon.js (MIT) wired SceneNode → filters → screen with an executor; today use EffectComposer passes on WebGL2 or TSL node post on WebGPU (pass(), bloom(), ao() as expressions). Its sketchy/edge NPR is covered by vendor/diorama toon/outline passes and OutlinePass. §4.6.",
+   "tags": ["post", "node", "graph", "tsl", "effectcomposer", "npr", "edges", "sketchy", "crayon"],
+   "path": "knowledge/threejs-resources.md",
+   "from": "threejs-resources"
+  },
+  {
+   "id": "tech.asset-sources-2026",
+   "kind": "technique",
+   "title": "Free 3D/texture/sound/font sources in 2026: alive, moved, licence, API, script or by hand",
+   "summary": "Poly Haven (CC0, API) has HDRIs/models/textures; ambientCG (CC0, API); Kenney (CC0, by hand); Mixamo (login); Poly dead → Icosa Gallery; Sketchfab (API token; CC BY via the Objaverse mirror); TurboSquid/Flaticon/Freepik/FreePBR/ZapSplat refuse scripts or need logins → by hand, credited; Freesound API key → CC0/CC BY only; fonts: prefer OFL via @fontsource. §6–9, §13.",
+   "tags": ["assets", "sources", "licence", "cc0", "cc by", "api", "models", "textures", "sounds", "fonts", "free", "poly haven", "sketchfab", "kenney"],
+   "path": "knowledge/threejs-resources.md",
+   "from": "threejs-resources"
+  },
+  {
+   "id": "tech.postprocessing-pmndrs",
+   "kind": "technique",
+   "title": "pmndrs/postprocessing (ex vanruesc): when to use it here",
+   "summary": "Zlib, v6.39, peer three ≥0.168 <0.188 (r185 fine). Merges many effects into one EffectPass (SMAA, bloom, SSAO, tone mapping) — consider for a new WebGL2 page stacking many effects; our games use three's EffectComposer and WebGPU uses TSL post. Not installed. §11.",
+   "tags": ["postprocessing", "pmndrs", "effects", "bloom", "smaa", "ssao", "composer", "webgl2"],
+   "path": "knowledge/threejs-resources.md",
+   "from": "threejs-resources"
   }
  ]
 }

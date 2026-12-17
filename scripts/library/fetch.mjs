@@ -6,6 +6,7 @@
  *   npm run library:fetch -- --sources polyhaven,kaykit
  *   npm run library:fetch -- --max-gb 10 --res 2k
  *   npm run library:fetch -- --materials 20       # more ambientCG terrain materials per query
+ *   npm run library:fetch -- --sources matcaps,threedscans,freesound   # the three.js-resources picks
  *
  * Safe to re-run: finished files are skipped, so an interrupted run resumes
  * where it stopped and a later run only picks up what is new upstream.
@@ -13,11 +14,14 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Budget, LIBRARY, formatBytes, log, readManifest, writeManifest } from './lib.mjs';
-import { SOURCES } from './sources.mjs';
+import { SOURCES as MODEL_SOURCES } from './sources.mjs';
+import { RESOURCE_SOURCES } from './resources.mjs';
 import { buildCatalog } from './index.mjs';
 
+/** Model sources plus the resources learnt from the three.js resources list (matcaps, scans, Freesound with a key). */
+const SOURCES = { ...MODEL_SOURCES, ...RESOURCE_SOURCES };
 /** Smallest first, so a fresh library has usable models within a minute. */
-const DEFAULT_ORDER = ['kaykit', 'polygonalmind', 'ambientcg', 'extras', 'rigged', 'polyhaven', 'inbox'];
+const DEFAULT_ORDER = ['kaykit', 'polygonalmind', 'ambientcg', 'extras', 'matcaps', 'rigged', 'threedscans', 'polyhaven', 'inbox', 'freesound'];
 const STATUS = path.join(LIBRARY, 'status.json');
 const LOCK = path.join(LIBRARY, '.fetch.lock');
 

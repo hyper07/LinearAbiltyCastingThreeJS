@@ -10,7 +10,7 @@
  * The catalog is what the game and the AI map planner choose from, so a model
  * that is not in it does not exist as far as they are concerned.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { open, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +22,15 @@ import { musicTracks, withMusicCredits } from '../music/lib.mjs';
 /* ---------------------------------------------------------------------- */
 /* glTF inspection                                                         */
 /* ---------------------------------------------------------------------- */
+
+/** Credits of the non-model resources (matcaps, Freesound), appended to library/CREDITS.md. */
+function resourceCredits() {
+  return ['matcaps', 'sounds/freesound']
+    .map((dir) => path.join(LIBRARY, ...dir.split('/'), 'CREDITS.md'))
+    .filter((file) => existsSync(file))
+    .map((file) => `\n${readFileSync(file, 'utf8').replace(/^# /, '## ')}`)
+    .join('');
+}
 
 async function readGltfJson(file) {
   if (/\.gltf$/i.test(file)) return JSON.parse(await readFile(file, 'utf8'));
@@ -218,7 +227,7 @@ export async function buildCatalog() {
   };
   await writeFile(path.join(LIBRARY, 'catalog.json'), JSON.stringify(catalog));
   // The local model generator, when installed (npm run modelgen:setup), keeps its credits here too.
-  const creditsText = credits(models, materials);
+  const creditsText = credits(models, materials) + resourceCredits();
   // So does the local music generator (npm run music:setup), with the tracks in public/audio/bgm.
   const withMusic = existsSync(path.join(LIBRARY, 'tools', 'ace-step')) ? withMusicCredits(creditsText, musicTracks()) : creditsText;
   await writeFile(path.join(LIBRARY, 'CREDITS.md'), existsSync(path.join(LIBRARY, 'tools', 'trellis-mac')) ? withToolCredits(withMusic) : withMusic);
