@@ -42,6 +42,12 @@ what · §12 checklist.
   are written in the song's beats (`RATE` 1.5 counts a beat), smooth: held poses, sine ease,
   hips→chest→arms→head follow-through (`glide`, `swell`, `held`, `turnAt`, `LAG`; motion-study
   §6.3), under 6 rad/s (the fox's robot hits 8.5).
+- `src/shared/motion/acting.js` (pure, closed form in t — replays identically): the animation principles as
+  functions — easing family, `kick`/`ring` settles, `jump`/`take`/`anticipate`, `squash(sq, 3)`,
+  `overlap`/`drag` for ears, tails and props, `detwin(seed)` so crowds and paws never move in unison, and
+  `actedTimeline(table, { base, lags })`: emotions that act their changes (eyes lead, blink-swap, take,
+  overshoot settle) on any rig's channels. Learnt with the `painted-animation` skill
+  (`knowledge/painted-animation.md` §4, §8).
 - `src/shared/motion/retarget.js`: `aimRetarget` (humanoid clip → one-bone limbs),
   `bakePoseClip`, `compressClip`, `maskClip`; `clipTools.js` (pure) for keys, masks,
   root motion.

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#1b1820" />
+<title>Painted Studio — The Lantern Seed</title>
+<!-- The painted-animation kit's proof page (src/shared/painted/, learnt from John Heibel's
+     ClaudeAnimationBase, MIT): a 12-second hand-painted short starring Dumpling, our own plush,
+     with a scrubber, and Dumpling's model sheets (emotions; views, motion and hats). Canvas 2D,
+     every frame a pure function of time. Code: src/shared/painted/studio/. Review tool:
+     scripts/painted/render.mjs. -->
+<link rel="icon" href="data:," />
+<style>
+  :root { --ink: #2b2233; --paper: #f3ebdc; --muted: #8c8296; --line: rgba(243, 235, 220, .16); --accent: #efa77c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #1b1820; color: #eee6f2; font: 14px/1.45 Georgia, 'Iowan Old Style', 'Palatino Linotype', serif; }
+  main { max-width: 1320px; margin: 0 auto; padding: 14px 16px 24px; display: grid; gap: 10px; }
+  header { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: .02em; }
+  header span { color: var(--muted); font-style: italic; }
+  #view { width: 100%; height: auto; aspect-ratio: 16 / 9; display: block; background: var(--paper); border-radius: 6px; box-shadow: 0 10px 40px rgba(0, 0, 0, .45); }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  #scrub { flex: 1; min-width: 200px; accent-color: var(--accent); }
+  #clock { font: 12px ui-monospace, Menlo, monospace; color: var(--muted); min-width: 220px; }
+  button { font: inherit; color: inherit; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button:hover { background: rgba(255, 255, 255, .12); }
+  button[aria-pressed='true'] { background: rgba(239, 167, 124, .22); border-color: rgba(239, 167, 124, .5); }
+  kbd { font: 600 11px ui-monospace, Menlo, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  #help { background: rgba(255, 255, 255, .05); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+  #help p { margin: 4px 0; }
+  footer { color: var(--muted); font-size: 12.5px; }
+  footer a { color: #d9c9e6; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Painted Studio</h1><span>The Lantern Seed — a hand-painted short, starring Dumpling</span></header>
+  <canvas id="view" width="960" height="540" aria-label="The painted film"></canvas>
+  <div class="bar">
+    <button id="play" aria-pressed="false">Play</button>
+    <input id="scrub" type="range" min="0" max="12" step="0.0417" value="0" aria-label="Time" />
+    <span id="clock">loading…</span>
+  </div>
+  <div class="bar">
+    <button data-loop="" aria-pressed="true">Film <kbd>1</kbd></button>
+    <button data-loop="emotions" aria-pressed="false">Emotions sheet <kbd>2</kbd></button>
+    <button data-loop="views" aria-pressed="false">Views, motion &amp; hats <kbd>3</kbd></button>
+    <button id="helpBtn">How to use <kbd>H</kbd></button>
+  </div>
+  <section id="help" hidden>
+    <p><kbd>Space</kbd> play or pause (playback is drawn on twos, 12 drawings a second) · <kbd>←</kbd> <kbd>→</kbd> one frame · <kbd>Home</kbd> <kbd>End</kbd> · drag the bar to scrub.</p>
+    <p><kbd>1</kbd> the film · <kbd>2</kbd> every emotion, alive · <kbd>3</kbd> the five drawn key views, the motion helpers and the hats.</p>
+    <p>Every frame is a pure function of time: scrubbing anywhere draws the same picture the renderer does. Review sheets: <code>node scripts/painted/render.mjs --sheet=…</code>.</p>
+  </section>
+  <footer>Painted with <code>src/shared/painted/</code>, after <a href="https://github.com/JohnHeibel/ClaudeAnimationBase">ClaudeAnimationBase</a> by John Heibel (MIT). Dumpling and the film are original.</footer>
+</main>
+<script type="module" src="/src/shared/painted/studio/main.js"></script>
+</body>
+</html>
