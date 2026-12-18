@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "predev": "node scripts/library/resources-ensure.mjs --background",
-    "dev": "vite",
+    "dev": "node --max-old-space-size=8192 node_modules/vite/bin/vite.js",
     "prebuild": "node scripts/library/ensure.mjs && node scripts/library/resources-ensure.mjs && node scripts/voice/ensure.mjs",
     "build": "vite build && node scripts/circuitlab.mjs build",
     "postbuild": "node scripts/precompress.mjs",
